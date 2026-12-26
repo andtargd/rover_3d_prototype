@@ -1,0 +1,153 @@
+class_name Wheel
+extends Node3D
+## Колесо на луче: подвеска, сцепление, тяга. Начало узла - ступица при полном сжатии.
+
+const CORNER_STIFFNESS := 8.0 # боковая сила на радиан увода, в долях нагрузки
+const RELAXATION := 0.4       # м, на этом пути шина набирает боковую силу
+const RAY_LIFT := 0.5         # запас луча вверх, чтобы не провалиться сквозь рельеф
+const LOCKED_GRIP := 0.45     # сцепление заблокированного колеса
+const SPIN_GRIP := 0.75       # сцепление ведущего колеса, пока мотор его срывает
+const DRIVE_SIDE_LOSS := 0.4  # сколько бокового сцепления съедает тяга на пределе: заносит ведущую ось
+const ANTI_PITCH := 0.5       # 0 - честные клевки и вставание на дыбы, 1 - без них
+const BRAKE_GRIP := 0.85      # сила тормоза в долях нагрузки
+
+var data: WheelData
+var driven := false
+var steer_sign := 0.0 # 1 - по рулю, -1 - против, 0 - не рулит
+var is_rear := false
+
+var grounded := false
+var load_force := 0.0
+var compression := 0.0
+var sliding := false
+var surface: SurfaceData
+var on_bridge := false      # для звука: под колесом железный настил
+
+var _bristle := Vector2.ZERO # деформация шины в пятне контакта: x - вбок, y - вдоль
+var _spin: Node3D
+var _dust: CPUParticles3D
+var _query := PhysicsRayQueryParameters3D.new()
+
+func setup(wheel_data: WheelData) -> void:
+	data = wheel_data
+	_query.collision_mask = 1
+	_spin = Node3D.new()
+	add_child(_spin)
+	_add_cylinder(data.radius, data.width, Color("1d1a18"))
+	_add_cylinder(data.radius * 0.55, data.width + 0.02, Color("8f5a35"))
+	# Планка на диске: по ней видно вращение.
+	var bar := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(data.width + 0.05, data.radius * 1.5, 0.07)
+	box.material = Look.flat(Color("3a2a20"))
+	bar.mesh = box
+	_spin.add_child(bar)
+	if DisplayServer.get_name() != "headless":
+		_dust = Dust.make(data)
+		add_child(_dust)
+
+func _add_cylinder(radius: float, width: float, color: Color) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = width
+	mesh.radial_segments = 16
+	mesh.rings = 1
+	mesh.material = Look.flat(color)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.rotation.z = PI / 2
+	_spin.add_child(node)
+
+func reset() -> void:
+	_bristle = Vector2.ZERO
+
+func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, brake: float, locked: bool, steer: float) -> void:
+	rotation.y = steer * steer_sign
+	var basis_now := body.global_basis
+	var up := basis_now.y
+	var hub := body.global_transform * position
+	_query.from = hub + up * RAY_LIFT
+	_query.to = hub - up * (data.travel + data.radius)
+	var hit := body.get_world_3d().direct_space_state.intersect_ray(_query)
+
+	grounded = not hit.is_empty() and up.dot(hit.normal) > 0.2
+	if not grounded:
+		compression = move_toward(compression, 0.0, 3.0 * dt)
+		load_force = 0.0
+		sliding = false
+		_bristle = Vector2.ZERO
+		_place_visual(drive_force * 0.01 * dt)
+		_update_dust(0.0)
+		return
+
+	var contact: Vector3 = hit.position
+	var normal: Vector3 = hit.normal
+	compression = data.travel + data.radius - (contact - hub).dot(-up)
+	surface = track.surface_at(contact)
+	on_bridge = hit.collider is Bridge
+
+	var com := body.global_transform * body.center_of_mass
+	var velocity := body.linear_velocity + body.angular_velocity.cross(contact - com)
+
+	# Подвеска: жёсткость × сжатие - демпфер × скорость; за пределом хода - жёсткий отбойник.
+	load_force = data.stiffness * compression - data.damping * velocity.dot(normal)
+	load_force += data.stiffness * 4.0 * maxf(0.0, compression - data.travel)
+	load_force = clampf(load_force, 0.0, data.stiffness * data.travel * 4.0)
+
+	var forward := (-(basis_now * basis).z).slide(normal).normalized()
+	var side := forward.cross(normal)
+	var v_long := velocity.dot(forward)
+	var v_side := velocity.dot(side)
+
+	var limit := surface.grip * load_force
+	if locked:
+		limit *= LOCKED_GRIP
+	elif sliding and absf(drive_force) > limit * 0.5:
+		limit *= SPIN_GRIP
+	var force := Vector2.ZERO
+	if load_force > 1.0:
+		var k := CORNER_STIFFNESS * load_force / RELAXATION
+		var c := 1.2 * sqrt(k * load_force / 9.8)
+		_bristle.x += v_side * dt
+		if not locked:
+			_bristle.x /= 1.0 + absf(v_long) / RELAXATION * dt
+		var usage := clampf(absf(drive_force) / limit, 0.0, 1.0)
+		var side_limit := limit * (1.0 - DRIVE_SIDE_LOSS * usage * usage)
+		_bristle.x = clampf(_bristle.x, -side_limit / k, side_limit / k)
+		force.x = clampf(-(k * _bristle.x + c * v_side), -side_limit, side_limit)
+
+		var brake_limit := limit if locked else brake * BRAKE_GRIP * load_force
+		if brake_limit > 0.0:
+			_bristle.y = clampf(_bristle.y + v_long * dt, -brake_limit / k, brake_limit / k)
+			force.y = clampf(-(k * _bristle.y + c * v_long), -brake_limit, brake_limit)
+		else:
+			_bristle.y = 0.0
+		if not locked:
+			force.y += drive_force
+		force.y -= surface.rolling_for(data.radius) * load_force * clampf(v_long / 0.5, -1.0, 1.0)
+
+		# Продольная и боковая силы вместе не превышают μ × нагрузка.
+		sliding = force.length() > limit
+		if sliding:
+			force = force.limit_length(limit)
+
+	var arm := contact - body.global_position
+	body.apply_force(normal * load_force + side * force.x, arm)
+	# Продольная сила приложена выше пятна контакта, ближе к центру масс.
+	body.apply_force(forward * force.y, arm + normal * (com - contact).dot(normal) * ANTI_PITCH)
+	_place_visual(0.0 if locked else v_long * dt)
+	_update_dust(velocity.length() + (4.0 if sliding and velocity.length() > 1.0 else 0.0))
+
+func _place_visual(distance: float) -> void:
+	_spin.position.y = -data.travel + minf(compression, data.travel + 0.05)
+	_spin.rotate_x(-distance / data.radius)
+
+func _update_dust(speed: float) -> void:
+	if not _dust:
+		return
+	_dust.emitting = speed > 2.5
+	if _dust.emitting:
+		_dust.position.y = _spin.position.y - data.radius * 0.8
+		_dust.speed_scale = clampf(speed / 8.0, 0.6, 1.4)
+		_dust.color = surface.dust

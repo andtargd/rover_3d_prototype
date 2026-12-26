@@ -1,0 +1,41 @@
+[gd_scene load_steps=7 format=3]
+
+[sub_resource type="PhysicsMaterial" id="material"]
+friction = 1.0
+rough = true
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(0.45, 0.34, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="wood"]
+albedo_color = Color(0.85, 0.6, 0.22, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="wood_dark"]
+albedo_color = Color(0.35, 0.2, 0.1, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="mesh"]
+material = SubResource("wood")
+size = Vector3(0.45, 0.34, 0.45)
+
+[sub_resource type="BoxMesh" id="strap"]
+size = Vector3(0.46, 0.06, 0.46)
+
+[node name="CargoBox" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 37.5
+physics_material_override = SubResource("material")
+can_sleep = false
+angular_damp = 1.0
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("mesh")
+
+[node name="Strap" type="MeshInstance3D" parent="."]
+mesh = SubResource("strap")
+material_override = SubResource("wood_dark")

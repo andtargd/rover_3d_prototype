@@ -1,0 +1,153 @@
+@tool
+class_name Track
+extends Node3D
+## Основа карты: сетка высот 1 м, меш, столкновения. Рельеф задают наследники.
+
+const PACKED := preload("res://data/surfaces/packed.tres")
+const CHUNK := 70             # сторона куска меша, м
+
+var half := 90               # полуразмер карты, м
+var _noise := FastNoiseLite.new()
+var _heights := PackedFloat32Array()
+var _zones: Array[SurfaceZone] = []
+
+func _ready() -> void:
+	_noise.seed = 7
+	_noise.frequency = 0.035
+	for node in find_children("*", "SurfaceZone"):
+		_zones.append(node)
+	_prepare()
+	_make_heights()
+	_make_terrain()
+	# Всё, что стоит на карте, опускается на рельеф. В редакторе не трогаем, чтобы сдвиг не сохранился в сцену.
+	if Engine.is_editor_hint():
+		return
+	for node in find_children("*", "Node3D"):
+		if node is Rock or node is Debris or node is Checkpoint or node is Label3D:
+			node.global_position.y += ground(node.global_position.x, node.global_position.z)
+	_decorate()
+
+## Подготовка до расчёта высот.
+func _prepare() -> void:
+	pass
+
+func _decorate() -> void:
+	pass
+
+func _shape(_x: float, _z: float) -> float:
+	return 0.0
+
+## Мелкие неровности: добавляются после сглаживания.
+func _detail(_x: int, _z: int) -> float:
+	return 0.0
+
+func routes() -> Array[Route]:
+	var list: Array[Route] = []
+	for node in find_children("*", "Route"):
+		list.append(node)
+	return list
+
+## Посёлки с заказами; есть только на карте доставки.
+func settlements() -> Array[Settlement]:
+	var list: Array[Settlement] = []
+	for node in find_children("*", "Settlement"):
+		list.append(node)
+	return list
+
+func surface_at(point: Vector3) -> SurfaceData:
+	for zone in _zones:
+		if zone.contains(point):
+			return zone.surface
+	return PACKED
+
+## Высота земли в точке (по сетке, с интерполяцией).
+func ground(x: float, z: float) -> float:
+	var side := half * 2 + 1
+	var fx := clampf(x + half, 0.0, side - 1.001)
+	var fz := clampf(z + half, 0.0, side - 1.001)
+	var i := int(fz) * side + int(fx)
+	var tx := fx - int(fx)
+	return lerpf(lerpf(_heights[i], _heights[i + 1], tx), lerpf(_heights[i + side], _heights[i + side + 1], tx), fz - int(fz))
+
+func _dunes(x: float, z: float) -> float:
+	return _noise.get_noise_2d(x, z)
+
+func _rim(x: float, z: float) -> float:
+	var out := maxf(absf(x), absf(z)) - (half - 12.0)
+	return 0.0 if out <= 0.0 else out * out * 0.09
+
+func _make_heights() -> void:
+	var side := half * 2 + 1
+	var raw := PackedFloat32Array()
+	raw.resize(side * side)
+	for j in side:
+		for i in side:
+			raw[j * side + i] = _shape(i - half, j - half)
+	# Один проход сглаживания скругляет переломы склонов.
+	_heights = raw.duplicate()
+	for j in range(1, side - 1):
+		for i in range(1, side - 1):
+			var c := j * side + i
+			_heights[c] = raw[c] * 0.4 + (raw[c - 1] + raw[c + 1] + raw[c - side] + raw[c + side]) * 0.15 + _detail(i - half, j - half)
+
+func _make_terrain() -> void:
+	var side := half * 2 + 1
+	var material := Look.flat(Color.WHITE)
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	# Меш нарезан на куски: то, что за спиной, не рисуется.
+	for z in range(0, side - 1, CHUNK):
+		for x in range(0, side - 1, CHUNK):
+			_make_chunk(x, z, mini(CHUNK, side - 1 - x), mini(CHUNK, side - 1 - z), material)
+
+	var map := HeightMapShape3D.new()
+	map.map_width = side
+	map.map_depth = side
+	map.map_data = _heights
+	var shape := CollisionShape3D.new()
+	shape.shape = map
+	var body := StaticBody3D.new()
+	body.add_child(shape)
+	add_child(body)
+
+func _make_chunk(from_x: int, from_z: int, width: int, depth: int, material: Material) -> void:
+	var side := half * 2 + 1
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for j in range(from_z, from_z + depth + 1):
+		for i in range(from_x, from_x + width + 1):
+			var x := i - half
+			var z := j - half
+			points.append(Vector3(x, _heights[j * side + i], z))
+			var dx := _heights[j * side + mini(i + 1, side - 1)] - _heights[j * side + maxi(i - 1, 0)]
+			var dz := _heights[mini(j + 1, side - 1) * side + i] - _heights[maxi(j - 1, 0) * side + i]
+			var normal := Vector3(-dx, 2.0, -dz).normalized()
+			normals.append(normal)
+			colors.append(_color(Vector3(x, 0, z), normal))
+	var row := width + 1
+	for j in depth:
+		for i in width:
+			var a := j * row + i
+			indices.append_array([a, a + 1, a + row, a + 1, a + row + 1, a + row])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, material)
+	var view := MeshInstance3D.new()
+	view.mesh = mesh
+	add_child(view)
+
+func _color(point: Vector3, normal: Vector3) -> Color:
+	for zone in _zones:
+		if zone.contains(to_global(point)):
+			# Рябь, чтобы глубокий песок читался издалека.
+			return zone.tint.darkened(0.12 if int(floorf(point.z / 2.0)) % 2 else 0.0)
+	var sand := Color("a87a52").lerp(Color("bd9063"), _noise.get_noise_2d(point.x * 3.0, point.z * 3.0) + 0.5)
+	return sand.lerp(Color("7f5238"), smoothstep(0.97, 0.85, normal.y))

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LayoutData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/layout_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Горой"
+note = "На ярус выше куба: больше всего мест, но узкая машина легко опрокидывается и теряет верх"
+extra_tiers = 1
+wall = 0.36
+race_rows = 1

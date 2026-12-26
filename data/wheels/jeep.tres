@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WheelData" load_steps=2 format=3 uid="uid://drda3b1vcvwob"]
+
+[ext_resource type="Script" path="res://data/wheel_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Джип"
+radius = 0.55
+width = 0.34
+mass = 30.0
+max_drive = 2050.0
+travel = 0.4
+stiffness = 15000.0
+damping = 1600.0

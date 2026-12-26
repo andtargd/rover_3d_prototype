@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PloughData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/plough_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Шипы"
+note = "Убивают с 15 км/ч. До трёх тел застревают: сбросить быстрым задним ходом"
+kind = 1
+mass = 40.0
+depth = 0.5
+clearance = 0.4
+kill_speed = 4.2
+shock = 1.0
+capacity = 3

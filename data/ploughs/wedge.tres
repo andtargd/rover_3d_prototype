@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PloughData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/plough_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Клин"
+note = "Раскидывает зомби в стороны и почти не теряет скорость, но убивает редко"
+kind = 0
+mass = 60.0
+depth = 0.6
+clearance = 0.3
+kill_speed = 14.0
+shock = 0.25
+capacity = 0

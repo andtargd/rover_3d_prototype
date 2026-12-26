@@ -1,0 +1,78 @@
+class_name Hud
+extends CanvasLayer
+
+@onready var _build: Label = %Build
+@onready var _drive: Label = %Drive
+@onready var _cargo: Label = %Cargo
+@onready var _fps: Label = %Fps
+@onready var _guide: Control = %Guide
+@onready var _arrow: Polygon2D = %Arrow
+@onready var _distance: Label = %Distance
+@onready var _orders: Label = %Orders
+@onready var _prompt: Label = %Prompt
+@onready var _keys: Label = %Keys
+
+const NOTICE_TIME := 4.0
+const KEYS := "WASD или стрелки: езда · Пробел: ручник · Мышь: осмотреться\nR: %s · Backspace: заново · %s"
+var _notice := ""
+var _notice_until := 0
+
+func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camera3D, horde: Horde) -> void:
+	var build := vehicle.build
+	_build.text = "%s: %s\nМасса с грузом %d кг, центр масс %.2f м над землёй" % [
+		build.title + (" + " + build.plough.title.to_lower() if build.plough else ""), build.character, roundi(vehicle.total_mass()),
+		vehicle.rest_height(vehicle.loaded_center().y)]
+	_build.text = _build.text.replace(".", ",")
+	_drive.text = "%d км/ч" % roundi(vehicle.speed_kmh())
+	_cargo.text = "Ящики %d из %d\n%02d:%04.1f\n%s" % [
+		vehicle.cargo.count(), vehicle.cargo.capacity, int(time) / 60, fmod(time, 60.0), vehicle.surface_name()]
+	_orders.hide()
+	_prompt.hide()
+	_keys.text = KEYS % ["на колёса у последних флажков", "1–3: машина · Tab: гараж"]
+	if vehicle.cargo.count() == 0 and not vehicle.cargo.strapped:
+		_cargo.text = "Груз потерян. Backspace: заново\n" + _cargo.text
+	if vehicle.health < Vehicle.HEALTH or horde.killed > 0 or not horde.zombies.is_empty():
+		_cargo.text = "Прочность %d\nЗомби сбито: %d\n" % [ceili(vehicle.health), horde.killed] + _cargo.text
+		if horde.carried.size() > 0:
+			_cargo.text = ("В ковше: %d. Раздавите о скалу\n" if build.plough.kind == PloughData.Kind.SCOOP
+				else "На шипах: %d. Сбросьте быстрым задним ходом\n") % horde.carried.size() + _cargo.text
+		if horde.hanging() > 0:
+			_cargo.text = "Висят: %d. Стряхните резким поворотом\n" % horde.hanging() + _cargo.text
+	_guide.visible = target != null
+	if target:
+		_point_to(target, "Финиш" if target.finish else "Точка", vehicle, camera)
+	_fps.text = "%d кадров/с" % Engine.get_frames_per_second()
+
+## Доставка: список заказов, стрелка на выбранный посёлок, подсказка во дворе.
+func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, stop_speed: float, trading: bool, career: Career) -> void:
+	var lines: Array[String] = ["Жетоны: %d" % career.money]
+	for order in dispatcher.active:
+		lines.append("%s: %s, %d из %d, %s" % [order.to.title, order.goods.to_lower(), order.left, order.boxes, Career.amount(order.pay(order.left))])
+	if dispatcher.destinations().size() > 1:
+		lines.append("Q: стрелка на другой посёлок")
+	lines.append(dispatcher.summary())
+	_orders.text = "\n".join(lines)
+	_orders.show()
+	_guide.visible = dispatcher.target != null
+	if dispatcher.target:
+		_point_to(dispatcher.target, dispatcher.target.title, vehicle, camera)
+	var town := dispatcher.town_at(vehicle.global_position)
+	_keys.text = KEYS % ["в последний посёлок", "Tab: гараж" if town else "Tab: гараж в Кордоне, заказы сбросятся"]
+	var text := ""
+	if Time.get_ticks_msec() < _notice_until:
+		text = _notice
+	elif town:
+		text = "E: заказы, %s" % town.title if vehicle.speed_kmh() <= stop_speed else "Остановитесь, чтобы открыть заказы"
+	_prompt.text = text
+	_prompt.visible = text != "" and not trading
+
+## Показать сообщение на несколько секунд.
+func notice(text: String) -> void:
+	_notice = text
+	_notice_until = Time.get_ticks_msec() + int(NOTICE_TIME * 1000.0)
+
+func _point_to(target: Node3D, title: String, vehicle: Vehicle, camera: Camera3D) -> void:
+	var way := target.global_position - vehicle.global_position
+	var ahead := -camera.global_basis.z
+	_arrow.rotation = Vector2(ahead.x, ahead.z).angle_to(Vector2(way.x, way.z))
+	_distance.text = "%s %d м" % [title, roundi(Vector2(way.x, way.z).length())]

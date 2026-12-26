@@ -1,0 +1,1233 @@
+[
+ {
+  "path": "engine/moto_idle",
+  "when": "Мотор «Мото»: холостой ход, газ не нажат",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "engine/moto_idle.ogg",
+    "seconds": 3.84
+   }
+  ]
+ },
+ {
+  "path": "engine/moto_run",
+  "when": "Мотор «Мото» под нагрузкой: громкость по газу, высота по скорости",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "engine/moto_run.ogg",
+    "seconds": 3.75
+   }
+  ]
+ },
+ {
+  "path": "engine/moto_start",
+  "when": "Мотор «Мото» заводится: выезд из гаража, новый заезд",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "engine/moto_start.ogg",
+    "seconds": 1.87
+   }
+  ]
+ },
+ {
+  "path": "engine/car_idle",
+  "when": "Мотор «Легковой»: холостой ход, газ не нажат",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "engine/car_idle.ogg",
+    "seconds": 4.0
+   }
+  ]
+ },
+ {
+  "path": "engine/car_run",
+  "when": "Мотор «Легковой» под нагрузкой: громкость по газу, высота по скорости",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "engine/car_run.ogg",
+    "seconds": 3.84
+   }
+  ]
+ },
+ {
+  "path": "engine/car_start",
+  "when": "Мотор «Легковой» заводится: выезд из гаража, новый заезд",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "engine/car_start.ogg",
+    "seconds": 2.13
+   }
+  ]
+ },
+ {
+  "path": "engine/jeep_idle",
+  "when": "Мотор «Джип»: холостой ход, газ не нажат",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "engine/jeep_idle.ogg",
+    "seconds": 4.11
+   }
+  ]
+ },
+ {
+  "path": "engine/jeep_run",
+  "when": "Мотор «Джип» под нагрузкой: громкость по газу, высота по скорости",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "engine/jeep_run.ogg",
+    "seconds": 4.0
+   }
+  ]
+ },
+ {
+  "path": "engine/jeep_start",
+  "when": "Мотор «Джип» заводится: выезд из гаража, новый заезд",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "engine/jeep_start.ogg",
+    "seconds": 2.39
+   }
+  ]
+ },
+ {
+  "path": "engine/damaged",
+  "when": "Прочность ниже 50: слой поверх мотора, стук и перебои",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "engine/damaged.ogg",
+    "seconds": 4.0
+   }
+  ]
+ },
+ {
+  "path": "engine/died",
+  "when": "Прочность 0: мотор глохнет, заезд окончен",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "engine/died.ogg",
+    "seconds": 2.57
+   }
+  ]
+ },
+ {
+  "path": "wheels/roll_packed",
+  "when": "Качение по укатанной дороге",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "wheels/roll_packed.ogg",
+    "seconds": 5.0
+   }
+  ]
+ },
+ {
+  "path": "wheels/roll_sand",
+  "when": "Качение по глубокому песку: глухое шуршание",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "wheels/roll_sand.ogg",
+    "seconds": 5.0
+   }
+  ]
+ },
+ {
+  "path": "wheels/roll_salt",
+  "when": "Качение по соляной корке: сухой хруст",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "wheels/roll_salt.ogg",
+    "seconds": 5.0
+   }
+  ]
+ },
+ {
+  "path": "wheels/roll_bridge",
+  "when": "Качение по мосту: ржавые листы гремят под колёсами",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "wheels/roll_bridge.ogg",
+    "seconds": 4.0
+   }
+  ]
+ },
+ {
+  "path": "wheels/skid_dirt",
+  "when": "Занос и ручник на дороге: колёса гребут гравий",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "wheels/skid_dirt.ogg",
+    "seconds": 4.0
+   }
+  ]
+ },
+ {
+  "path": "wheels/skid_salt",
+  "when": "Занос на соли: звонкий скрежет корки",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "wheels/skid_salt.ogg",
+    "seconds": 4.0
+   }
+  ]
+ },
+ {
+  "path": "wheels/skid_screech",
+  "when": "Визг резины: занос на мосту и на твёрдых плитах посёлка",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "wheels/skid_screech.ogg",
+    "seconds": 3.01
+   }
+  ]
+ },
+ {
+  "path": "wheels/spin_sand",
+  "when": "Колёса буксуют в песке: газ есть, машина стоит",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "wheels/spin_sand.ogg",
+    "seconds": 4.0
+   }
+  ]
+ },
+ {
+  "path": "wheels/handbrake_on",
+  "when": "Ручник затянут (нажат пробел)",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "wheels/handbrake_on.ogg",
+    "seconds": 0.39
+   }
+  ]
+ },
+ {
+  "path": "wheels/handbrake_off",
+  "when": "Ручник отпущен",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "wheels/handbrake_off.ogg",
+    "seconds": 0.28
+   }
+  ]
+ },
+ {
+  "path": "wheels/suspension",
+  "when": "Подвеска пробита до отбойника: приземление, глубокая яма",
+  "origin": "Kenney + синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "wheels/suspension_1.ogg",
+    "seconds": 0.63
+   },
+   {
+    "file": "wheels/suspension_2.ogg",
+    "seconds": 0.71
+   },
+   {
+    "file": "wheels/suspension_3.ogg",
+    "seconds": 0.71
+   }
+  ]
+ },
+ {
+  "path": "crash/light",
+  "when": "Задел скалу или обломок, до 15 км/ч",
+  "origin": "Kenney",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "crash/light_1.ogg",
+    "seconds": 0.49
+   },
+   {
+    "file": "crash/light_2.ogg",
+    "seconds": 0.63
+   },
+   {
+    "file": "crash/light_3.ogg",
+    "seconds": 0.44
+   }
+  ]
+ },
+ {
+  "path": "crash/medium",
+  "when": "Удар о скалу, 15-35 км/ч",
+  "origin": "Kenney + синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "crash/medium_1.ogg",
+    "seconds": 0.68
+   },
+   {
+    "file": "crash/medium_2.ogg",
+    "seconds": 0.64
+   },
+   {
+    "file": "crash/medium_3.ogg",
+    "seconds": 0.72
+   }
+  ]
+ },
+ {
+  "path": "crash/heavy",
+  "when": "Удар о скалу быстрее 35 км/ч",
+  "origin": "Kenney + синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "crash/heavy_1.ogg",
+    "seconds": 1.32
+   },
+   {
+    "file": "crash/heavy_2.ogg",
+    "seconds": 1.27
+   },
+   {
+    "file": "crash/heavy_3.ogg",
+    "seconds": 1.15
+   }
+  ]
+ },
+ {
+  "path": "crash/debris",
+  "when": "Удар об остов машины, трубы, бочки: гулкое железо",
+  "origin": "Kenney + синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "crash/debris_1.ogg",
+    "seconds": 1.03
+   },
+   {
+    "file": "crash/debris_2.ogg",
+    "seconds": 1.04
+   },
+   {
+    "file": "crash/debris_3.ogg",
+    "seconds": 1.06
+   }
+  ]
+ },
+ {
+  "path": "crash/scrape",
+  "when": "Борт или навеска трётся о скалу",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "crash/scrape.ogg",
+    "seconds": 3.0
+   }
+  ]
+ },
+ {
+  "path": "crash/rollover",
+  "when": "Машина легла на бок или на крышу",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "crash/rollover.ogg",
+    "seconds": 1.69
+   }
+  ]
+ },
+ {
+  "path": "crash/plough_dig",
+  "when": "Навеска цепляет землю или кочку",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "crash/plough_dig_1.ogg",
+    "seconds": 0.5
+   },
+   {
+    "file": "crash/plough_dig_2.ogg",
+    "seconds": 0.66
+   }
+  ]
+ },
+ {
+  "path": "cargo/load",
+  "when": "Ящик поставлен в кузов: взят заказ",
+  "origin": "Kenney",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "cargo/load_1.ogg",
+    "seconds": 0.36
+   },
+   {
+    "file": "cargo/load_2.ogg",
+    "seconds": 0.39
+   },
+   {
+    "file": "cargo/load_3.ogg",
+    "seconds": 0.41
+   }
+  ]
+ },
+ {
+  "path": "cargo/unload",
+  "when": "Ящик сдан в посёлке",
+  "origin": "Kenney",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "cargo/unload_1.ogg",
+    "seconds": 0.51
+   },
+   {
+    "file": "cargo/unload_2.ogg",
+    "seconds": 0.52
+   }
+  ]
+ },
+ {
+  "path": "cargo/bump",
+  "when": "Ящики стучат друг о друга и о борт",
+  "origin": "Kenney",
+  "count": 4,
+  "loop": false,
+  "files": [
+   {
+    "file": "cargo/bump_1.ogg",
+    "seconds": 0.26
+   },
+   {
+    "file": "cargo/bump_2.ogg",
+    "seconds": 0.28
+   },
+   {
+    "file": "cargo/bump_3.ogg",
+    "seconds": 0.26
+   },
+   {
+    "file": "cargo/bump_4.ogg",
+    "seconds": 0.28
+   }
+  ]
+ },
+ {
+  "path": "cargo/drop",
+  "when": "Ящик упал на землю",
+  "origin": "Kenney + синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "cargo/drop_1.ogg",
+    "seconds": 0.44
+   },
+   {
+    "file": "cargo/drop_2.ogg",
+    "seconds": 0.48
+   },
+   {
+    "file": "cargo/drop_3.ogg",
+    "seconds": 0.5
+   }
+  ]
+ },
+ {
+  "path": "cargo/strap_snap",
+  "when": "Ремень лопнул, ящик сорвался с места",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "cargo/strap_snap_1.ogg",
+    "seconds": 0.44
+   },
+   {
+    "file": "cargo/strap_snap_2.ogg",
+    "seconds": 0.44
+   }
+  ]
+ },
+ {
+  "path": "cargo/lost",
+  "when": "Ящик потерян: сигнал игроку",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "cargo/lost.ogg",
+    "seconds": 0.33
+   }
+  ]
+ },
+ {
+  "path": "zombie/idle",
+  "when": "Стоит рядом и не видит машину: тихий хрип, изредка",
+  "origin": "синтез",
+  "count": 4,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/idle_1.ogg",
+    "seconds": 1.28
+   },
+   {
+    "file": "zombie/idle_2.ogg",
+    "seconds": 1.68
+   },
+   {
+    "file": "zombie/idle_3.ogg",
+    "seconds": 1.08
+   },
+   {
+    "file": "zombie/idle_4.ogg",
+    "seconds": 1.49
+   }
+  ]
+ },
+ {
+  "path": "zombie/notice",
+  "when": "Заметил машину: глаза загорелись",
+  "origin": "синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/notice_1.ogg",
+    "seconds": 0.79
+   },
+   {
+    "file": "zombie/notice_2.ogg",
+    "seconds": 0.94
+   },
+   {
+    "file": "zombie/notice_3.ogg",
+    "seconds": 0.69
+   }
+  ]
+ },
+ {
+  "path": "zombie/chase",
+  "when": "Бежит за машиной: рычание, раз в 1-3 с",
+  "origin": "синтез",
+  "count": 4,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/chase_1.ogg",
+    "seconds": 0.69
+   },
+   {
+    "file": "zombie/chase_2.ogg",
+    "seconds": 0.84
+   },
+   {
+    "file": "zombie/chase_3.ogg",
+    "seconds": 0.59
+   },
+   {
+    "file": "zombie/chase_4.ogg",
+    "seconds": 0.93
+   }
+  ]
+ },
+ {
+  "path": "zombie/grab",
+  "when": "Уцепился за борт",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/grab_1.ogg",
+    "seconds": 0.56
+   },
+   {
+    "file": "zombie/grab_2.ogg",
+    "seconds": 0.73
+   }
+  ]
+ },
+ {
+  "path": "zombie/strike",
+  "when": "Висящий бьёт машину, прочность падает",
+  "origin": "Kenney + синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/strike_1.ogg",
+    "seconds": 0.76
+   },
+   {
+    "file": "zombie/strike_2.ogg",
+    "seconds": 0.9
+   },
+   {
+    "file": "zombie/strike_3.ogg",
+    "seconds": 0.74
+   }
+  ]
+ },
+ {
+  "path": "zombie/throw_box",
+  "when": "Висящий выкидывает ящик из кузова",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/throw_box_1.ogg",
+    "seconds": 0.61
+   },
+   {
+    "file": "zombie/throw_box_2.ogg",
+    "seconds": 0.61
+   }
+  ]
+ },
+ {
+  "path": "zombie/hit",
+  "when": "Машина сбила зомби: он падает и потом встанет (10-25 км/ч)",
+  "origin": "Kenney + синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/hit_1.ogg",
+    "seconds": 0.74
+   },
+   {
+    "file": "zombie/hit_2.ogg",
+    "seconds": 0.55
+   },
+   {
+    "file": "zombie/hit_3.ogg",
+    "seconds": 0.6
+   }
+  ]
+ },
+ {
+  "path": "zombie/kill",
+  "when": "Насмерть сбит, раздавлен о скалу: сухой хруст",
+  "origin": "Kenney + синтез",
+  "count": 4,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/kill_1.ogg",
+    "seconds": 0.64
+   },
+   {
+    "file": "zombie/kill_2.ogg",
+    "seconds": 0.68
+   },
+   {
+    "file": "zombie/kill_3.ogg",
+    "seconds": 0.67
+   },
+   {
+    "file": "zombie/kill_4.ogg",
+    "seconds": 0.74
+   }
+  ]
+ },
+ {
+  "path": "zombie/crumble",
+  "when": "Тело рассыпается в песок",
+  "origin": "синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/crumble_1.ogg",
+    "seconds": 1.48
+   },
+   {
+    "file": "zombie/crumble_2.ogg",
+    "seconds": 1.7
+   },
+   {
+    "file": "zombie/crumble_3.ogg",
+    "seconds": 1.87
+   }
+  ]
+ },
+ {
+  "path": "zombie/step",
+  "when": "Шаг бегущего зомби по песку, для ближайших",
+  "origin": "Kenney",
+  "count": 4,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/step_1.ogg",
+    "seconds": 0.19
+   },
+   {
+    "file": "zombie/step_2.ogg",
+    "seconds": 0.18
+   },
+   {
+    "file": "zombie/step_3.ogg",
+    "seconds": 0.21
+   },
+   {
+    "file": "zombie/step_4.ogg",
+    "seconds": 0.15
+   }
+  ]
+ },
+ {
+  "path": "zombie/shake_off",
+  "when": "Стряхнули: слетел с борта",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "zombie/shake_off_1.ogg",
+    "seconds": 0.93
+   },
+   {
+    "file": "zombie/shake_off_2.ogg",
+    "seconds": 0.99
+   }
+  ]
+ },
+ {
+  "path": "plough/wedge",
+  "when": "Клин отбросил зомби в сторону",
+  "origin": "Kenney + синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "plough/wedge_1.ogg",
+    "seconds": 0.52
+   },
+   {
+    "file": "plough/wedge_2.ogg",
+    "seconds": 0.71
+   },
+   {
+    "file": "plough/wedge_3.ogg",
+    "seconds": 0.52
+   }
+  ]
+ },
+ {
+  "path": "plough/spikes",
+  "when": "Зомби насажен на шипы",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "plough/spikes_1.ogg",
+    "seconds": 0.45
+   },
+   {
+    "file": "plough/spikes_2.ogg",
+    "seconds": 0.39
+   }
+  ]
+ },
+ {
+  "path": "plough/spikes_clear",
+  "when": "Тела слетели с шипов на заднем ходу",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "plough/spikes_clear.ogg",
+    "seconds": 0.93
+   }
+  ]
+ },
+ {
+  "path": "plough/scoop",
+  "when": "Зомби упал в ковш",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "plough/scoop_1.ogg",
+    "seconds": 0.85
+   },
+   {
+    "file": "plough/scoop_2.ogg",
+    "seconds": 0.85
+   }
+  ]
+ },
+ {
+  "path": "plough/scoop_crush",
+  "when": "Ковш упёрся в скалу: все, кто внутри, раздавлены",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "plough/scoop_crush.ogg",
+    "seconds": 1.3
+   }
+  ]
+ },
+ {
+  "path": "garage/open",
+  "when": "Открыт гараж",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "garage/open.ogg",
+    "seconds": 1.27
+   }
+  ]
+ },
+ {
+  "path": "garage/wheel",
+  "when": "Поставлено другое колесо или число колёс: гайковёрт",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "garage/wheel_1.ogg",
+    "seconds": 0.9
+   },
+   {
+    "file": "garage/wheel_2.ogg",
+    "seconds": 0.85
+   }
+  ]
+ },
+ {
+  "path": "garage/engine",
+  "when": "Поставлен другой мотор: тяжёлый стук и трещотка",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "garage/engine.ogg",
+    "seconds": 0.78
+   }
+  ]
+ },
+ {
+  "path": "garage/frame",
+  "when": "Сменилась рама",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "garage/frame.ogg",
+    "seconds": 1.12
+   }
+  ]
+ },
+ {
+  "path": "garage/plough",
+  "when": "Поставлена или снята навеска",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "garage/plough.ogg",
+    "seconds": 0.82
+   }
+  ]
+ },
+ {
+  "path": "garage/part",
+  "when": "Сменился привод, рулевые, укладка или место груза",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "garage/part_1.ogg",
+    "seconds": 0.41
+   },
+   {
+    "file": "garage/part_2.ogg",
+    "seconds": 0.39
+   }
+  ]
+ },
+ {
+  "path": "garage/buy",
+  "when": "Куплены детали: касса и жетоны",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "garage/buy.ogg",
+    "seconds": 1.08
+   }
+  ]
+ },
+ {
+  "path": "garage/denied",
+  "when": "Не хватает жетонов, груз не влезает, кнопка заблокирована",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "garage/denied.ogg",
+    "seconds": 0.24
+   }
+  ]
+ },
+ {
+  "path": "garage/reset",
+  "when": "Прогресс стёрт («Начать сначала»)",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "garage/reset.ogg",
+    "seconds": 0.97
+   }
+  ]
+ },
+ {
+  "path": "delivery/orders_open",
+  "when": "Открыта доска заказов в посёлке",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "delivery/orders_open.ogg",
+    "seconds": 0.19
+   }
+  ]
+ },
+ {
+  "path": "delivery/orders_close",
+  "when": "Доска заказов закрыта",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "delivery/orders_close.ogg",
+    "seconds": 0.36
+   }
+  ]
+ },
+ {
+  "path": "delivery/order_take",
+  "when": "Заказ взят: печать на накладной",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "delivery/order_take.ogg",
+    "seconds": 0.33
+   }
+  ]
+ },
+ {
+  "path": "delivery/pay",
+  "when": "Заказ сдан, жетоны начислены",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "delivery/pay.ogg",
+    "seconds": 1.1
+   }
+  ]
+ },
+ {
+  "path": "delivery/order_lost",
+  "when": "Заказ потерян: не осталось ни одного ящика",
+  "origin": "синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "delivery/order_lost.ogg",
+    "seconds": 1.35
+   }
+  ]
+ },
+ {
+  "path": "delivery/target",
+  "when": "Q: стрелка показывает на другой посёлок",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "delivery/target.ogg",
+    "seconds": 0.22
+   }
+  ]
+ },
+ {
+  "path": "delivery/arrive",
+  "when": "Въезд во двор посёлка: рында на воротах",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "delivery/arrive.ogg",
+    "seconds": 2.48
+   }
+  ]
+ },
+ {
+  "path": "delivery/guard_shot",
+  "when": "Охрана посёлка убивает зомби: выстрел с эхом",
+  "origin": "синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "delivery/guard_shot_1.ogg",
+    "seconds": 1.53
+   },
+   {
+    "file": "delivery/guard_shot_2.ogg",
+    "seconds": 1.55
+   },
+   {
+    "file": "delivery/guard_shot_3.ogg",
+    "seconds": 1.52
+   }
+  ]
+ },
+ {
+  "path": "route/checkpoint",
+  "when": "Пройдены флажки маршрута",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "route/checkpoint.ogg",
+    "seconds": 0.9
+   }
+  ]
+ },
+ {
+  "path": "route/finish",
+  "when": "Финиш, груз довезён",
+  "origin": "синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "route/finish.ogg",
+    "seconds": 2.56
+   }
+  ]
+ },
+ {
+  "path": "route/fail",
+  "when": "Заезд не засчитан или машина сломана",
+  "origin": "синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "route/fail.ogg",
+    "seconds": 2.41
+   }
+  ]
+ },
+ {
+  "path": "route/respawn",
+  "when": "R: машина снова на колёсах",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "route/respawn.ogg",
+    "seconds": 0.85
+   }
+  ]
+ },
+ {
+  "path": "ambience/desert",
+  "when": "Ветер в пустыне, звучит всегда",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "ambience/desert.ogg",
+    "seconds": 14.0
+   }
+  ]
+ },
+ {
+  "path": "ambience/speed_wind",
+  "when": "Встречный ветер: громкость по скорости, от 25 км/ч",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "ambience/speed_wind.ogg",
+    "seconds": 6.0
+   }
+  ]
+ },
+ {
+  "path": "ambience/settlement",
+  "when": "Посёлок: генератор за стеной, скрип флюгера, ветер",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "ambience/settlement.ogg",
+    "seconds": 12.0
+   }
+  ]
+ },
+ {
+  "path": "ui/click",
+  "when": "Нажата любая кнопка; особые звуки ложатся поверх",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "ui/click.ogg",
+    "seconds": 0.04
+   }
+  ]
+ },
+ {
+  "path": "ui/hover",
+  "when": "Курсор наведён на кнопку",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "ui/hover.ogg",
+    "seconds": 0.04
+   }
+  ]
+ },
+ {
+  "path": "ui/back",
+  "when": "Гараж: возврат к своей машине без некупленных деталей",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "ui/back.ogg",
+    "seconds": 0.06
+   }
+  ]
+ },
+ {
+  "path": "ui/warning",
+  "when": "Предупреждение: «Стереть всё?», прочность ниже 25",
+  "origin": "Kenney",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "ui/warning.ogg",
+    "seconds": 0.32
+   }
+  ]
+ }
+]

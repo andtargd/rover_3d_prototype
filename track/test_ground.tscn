@@ -1,0 +1,232 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://track/test_ground.gd" id="1"]
+[ext_resource type="Script" path="res://track/rock.gd" id="2"]
+[ext_resource type="Script" path="res://track/checkpoint.gd" id="3"]
+[ext_resource type="Script" path="res://track/surface_zone.gd" id="4"]
+[ext_resource type="Resource" path="res://data/surfaces/deep_sand.tres" id="5"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.45, 0.36, 0.38, 1)
+sky_horizon_color = Color(0.95, 0.68, 0.42, 1)
+sky_curve = 0.2
+ground_bottom_color = Color(0.5, 0.32, 0.2, 1)
+ground_horizon_color = Color(0.95, 0.68, 0.42, 1)
+sun_angle_max = 12.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.85, 0.65, 0.55, 1)
+ambient_light_energy = 0.4
+fog_enabled = true
+fog_light_color = Color(0.92, 0.66, 0.42, 1)
+fog_density = 0.004
+fog_sky_affect = 0.0
+
+[node name="TestGround" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-38, 50, 0)
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 0.8
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 45.0
+
+[node name="DeepSand" type="Node3D" parent="."]
+position = Vector3(0, 0, 42)
+script = ExtResource("4")
+surface = ExtResource("5")
+size = Vector2(36, 30)
+tint = Color(0.88, 0.77, 0.56, 1)
+
+[node name="WallA" type="StaticBody3D" parent="."]
+position = Vector3(-34, 0, -13.575)
+script = ExtResource("2")
+size = Vector3(2.0, 3.0, 6.850)
+
+[node name="WallB" type="StaticBody3D" parent="."]
+position = Vector3(-34, 0, -4.725)
+script = ExtResource("2")
+size = Vector3(2.0, 2.4, 6.250)
+
+[node name="WallC" type="StaticBody3D" parent="."]
+position = Vector3(-34, 0, 4.175)
+script = ExtResource("2")
+size = Vector3(2.0, 2.7, 5.150)
+
+[node name="WallD" type="StaticBody3D" parent="."]
+position = Vector3(-34, 0, 14.125)
+script = ExtResource("2")
+size = Vector3(2.0, 3.1, 5.750)
+
+[node name="ChicaneA" type="StaticBody3D" parent="."]
+position = Vector3(-46, 0, -6.900)
+script = ExtResource("2")
+size = Vector3(2.0, 2.6, 10.200)
+
+[node name="ChicaneB" type="StaticBody3D" parent="."]
+position = Vector3(-46, 0, 6.900)
+script = ExtResource("2")
+size = Vector3(2.0, 2.9, 10.200)
+
+[node name="ChicaneC" type="StaticBody3D" parent="."]
+position = Vector3(-53, 0, -1.900)
+script = ExtResource("2")
+size = Vector3(2.0, 2.8, 10.200)
+
+[node name="ChicaneD" type="StaticBody3D" parent="."]
+position = Vector3(-53, 0, 10.400)
+script = ExtResource("2")
+size = Vector3(2.0, 2.4, 7.200)
+
+[node name="Start" type="Area3D" parent="."]
+position = Vector3(0, 0, 0)
+rotation_degrees = Vector3(0, 0, 0)
+script = ExtResource("3")
+width = 9.0
+
+[node name="HillFoot" type="Area3D" parent="."]
+position = Vector3(0, 0, -19)
+rotation_degrees = Vector3(0, 0, 0)
+script = ExtResource("3")
+width = 34.0
+
+[node name="HillTop" type="Area3D" parent="."]
+position = Vector3(0, 0, -50)
+rotation_degrees = Vector3(0, 0, 0)
+script = ExtResource("3")
+width = 34.0
+
+[node name="SlopeSouth" type="Area3D" parent="."]
+position = Vector3(41, 0, 37)
+rotation_degrees = Vector3(0, 0, 0)
+script = ExtResource("3")
+width = 9.0
+
+[node name="SlopeNorth" type="Area3D" parent="."]
+position = Vector3(41, 0, -40)
+rotation_degrees = Vector3(0, 180, 0)
+script = ExtResource("3")
+width = 9.0
+
+[node name="NarrowEast" type="Area3D" parent="."]
+position = Vector3(-26, 0, 0)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("3")
+width = 26.0
+
+[node name="NarrowWest" type="Area3D" parent="."]
+position = Vector3(-61, 0, 5)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("3")
+width = 12.0
+
+[node name="SandNorth" type="Area3D" parent="."]
+position = Vector3(0, 0, 22)
+rotation_degrees = Vector3(0, 180, 0)
+script = ExtResource("3")
+width = 20.0
+
+[node name="SandSouth" type="Area3D" parent="."]
+position = Vector3(0, 0, 62)
+rotation_degrees = Vector3(0, 0, 0)
+script = ExtResource("3")
+width = 20.0
+
+[node name="Sign15" type="Label3D" parent="."]
+position = Vector3(-13, 3.2, -20)
+rotation_degrees = Vector3(0, 0, 0)
+pixel_size = 0.012
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "15°"
+font_size = 96
+outline_size = 24
+
+[node name="Sign22" type="Label3D" parent="."]
+position = Vector3(0, 3.2, -20)
+rotation_degrees = Vector3(0, 0, 0)
+pixel_size = 0.012
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "22°"
+font_size = 96
+outline_size = 24
+
+[node name="Sign30" type="Label3D" parent="."]
+position = Vector3(13, 3.2, -20)
+rotation_degrees = Vector3(0, 0, 0)
+pixel_size = 0.012
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "30°"
+font_size = 96
+outline_size = 24
+
+[node name="SignSlope" type="Label3D" parent="."]
+position = Vector3(41, 3.6, 36)
+rotation_degrees = Vector3(0, 0, 0)
+pixel_size = 0.012
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "Косогор 15–28°"
+font_size = 96
+outline_size = 24
+
+[node name="SignA" type="Label3D" parent="."]
+position = Vector3(-32.5, 4, -9)
+rotation_degrees = Vector3(0, 90, 0)
+pixel_size = 0.012
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "2,3 м"
+font_size = 96
+outline_size = 24
+
+[node name="SignB" type="Label3D" parent="."]
+position = Vector3(-32.5, 4, 0)
+rotation_degrees = Vector3(0, 90, 0)
+pixel_size = 0.012
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "3,2 м"
+font_size = 96
+outline_size = 24
+
+[node name="SignC" type="Label3D" parent="."]
+position = Vector3(-32.5, 4, 9)
+rotation_degrees = Vector3(0, 90, 0)
+pixel_size = 0.012
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "4,5 м"
+font_size = 96
+outline_size = 24
+
+[node name="SignSand" type="Label3D" parent="."]
+position = Vector3(0, 3.2, 24)
+rotation_degrees = Vector3(0, 180, 0)
+pixel_size = 0.012
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "Глубокий песок"
+font_size = 96
+outline_size = 24

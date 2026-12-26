@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SurfaceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/surface_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Соляная корка"
+grip = 0.35
+rolling = 0.008
+radius_effect = 0.0
+dust = Color(0.95, 0.92, 0.88, 0.55)

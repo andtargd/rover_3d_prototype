@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/zombie_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+mass = 80.0
+sight = 30.0
+sight_angle = 120.0
+hearing_quiet = 8.0
+hearing_loud = 20.0
+wake_radius = 6.0
+notice_time = 0.6
+give_up = 8.0
+speed = 5.0
+grab_speed = 2.8
+kill_speed = 7.0
+ram_damage = 2.0
+down_time = 2.0
+drag = 220.0
+strike_time = 3.0
+strike_damage = 1.0
+shake_accel = 4.0

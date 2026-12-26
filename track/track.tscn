@@ -1,0 +1,647 @@
+[gd_scene load_steps=30 format=3 uid="uid://trq1nm2t0fxb"]
+
+[ext_resource type="Script" path="res://track/route_map.gd" id="1"]
+[ext_resource type="Script" path="res://track/road.gd" id="2"]
+[ext_resource type="Script" path="res://track/route.gd" id="3"]
+[ext_resource type="Script" path="res://track/checkpoint.gd" id="4"]
+[ext_resource type="Script" path="res://track/rock.gd" id="5"]
+[ext_resource type="Script" path="res://track/bridge.gd" id="6"]
+[ext_resource type="Script" path="res://track/debris.gd" id="7"]
+[ext_resource type="Resource" uid="uid://dku8aayjoigon" path="res://data/surfaces/deep_sand.tres" id="deep_sand"]
+[ext_resource type="Resource" path="res://data/surfaces/packed.tres" id="packed"]
+[ext_resource type="Resource" path="res://data/surfaces/salt.tres" id="salt"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.45, 0.36, 0.38, 1)
+sky_horizon_color = Color(0.95, 0.68, 0.42, 1)
+sky_curve = 0.2
+ground_bottom_color = Color(0.5, 0.32, 0.2, 1)
+ground_horizon_color = Color(0.95, 0.68, 0.42, 1)
+sun_angle_max = 12.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.85, 0.65, 0.55, 1)
+ambient_light_energy = 0.4
+fog_enabled = true
+fog_light_color = Color(0.92, 0.66, 0.42, 1)
+fog_density = 0.004
+fog_sky_affect = 0.0
+
+[sub_resource type="Curve3D" id="SlalomA"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 7.333, 0, 0, -86, 0, 80, -7.229, 0, 1.234, 6.653, 0, -1.136, -64, 0, 80, -6.671, 0, -1.026, 7.859, 0, 1.209, -45, 0, 73, -7.951, 0, 0, 7.951, 0, 0, -25, 0, 86, -7.951, 0, 0, 7.951, 0, 0, -5, 0, 73, -7.951, 0, 0, 7.951, 0, 0, 15, 0, 86, -7.941, 0, 0.397, 7.599, 0, -0.38, 35, 0, 73, -7.547, 0, -0.968, 6.588, 0, 0.845, 55, 0, 84, -5.222, 0, 4.103, 4.812, 0, -3.781, 74, 0, 78, -0.407, 0, 6.106, 0.347, 0, -5.206, 83, 0, 62, 3.799, 0, 3.576, -2.475, 0, -2.33, 76, 0, 48, 3.397, 0, 0.131, 0, 0, 0, 66, 0, 46),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 12
+
+[sub_resource type="Curve3D" id="SlalomSalt"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -7.02, 0, -0.091, 66, 0, 46, 7.017, 0, 0.214, -8.389, 0, -0.255, 45, 0, 47.6, 8.393, 0, 0, -8.393, 0, 0, 20, 0, 44.6, 8.39, 0, -0.226, -9.013, 0, 0.243, -5, 0, 47.6, 8.865, 0, 1.643, 0, 0, 0, -32, 0, 46),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="SlalomRoad"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -2.816, 0, -4.224, 66, 0, 46, 3.757, 0, 3.415, -4.215, 0, -3.832, 60, 0, 32, 5.686, 0, -0.345, -6.251, 0, 0.379, 44, 0, 26, 6.263, 0, 0, -6.872, 0, 0, 27, 0, 34, 6.872, 0, 0, -6.566, 0, 0, 8, 0, 26, 6.391, 0, -1.504, -5.192, 0, 1.222, -10, 0, 34, 4.682, 0, -2.554, -3.926, 0, 2.141, -26, 0, 34, 2.945, 0, -3.366, 0, 0, 0, -32, 0, 46),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
+
+[sub_resource type="Curve3D" id="SlalomB"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -5.235, 0, -1.745, -32, 0, 46, 5.353, 0, -1.338, -6.178, 0, 1.545, -47, 0, 39, 6.165, 0, -1.598, -5.051, 0, 1.309, -60, 0, 53, 3.927, 0, 3.436, -4.316, 0, -3.776, -74, 0, 46, 2.059, 0, 5.353, -1.436, 0, -3.733, -84, 0, 32, 0, 0, 4, 0, 0, 0, -84, 0, 20),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="HillA"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -6.667, 0, 1, 92, 0, 8, 6.738, 0, -0.204, -4.382, 0, 0.133, 72, 0, 11, 4.347, 0, 0.567, -3.322, 1.333, -0.433, 59, 0, 9, 3.35, -1.333, 0, -3.35, -1.333, 0, 49, 4, 8, 3.339, 1.333, -0.267, -4.995, 0, 0.4, 39, 0, 9, 4.938, 0, 0.851, -5.003, 0, -0.863, 24, 0, 10, 3.396, 0, 3.774, -3.247, 0, -3.608, 10, 0, 4, -1.594, 0, 4.584, 1.643, 0, -4.722, 6, 0, -10, -4.989, 0, 0.333, 6.423, 0, -0.428, 18, 0, -19, -6.091, 0, -2.084, 6.585, 0, 2.253, 36, 0, -12, -6.837, 0, 1.302, 0, 0, 0, 56, 0, -6),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 11
+
+[sub_resource type="Curve3D" id="HillSteep"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 1.612, 0, -2.15, 56, 0, -6, -0.112, 0, 2.685, 0.222, 3, -5.329, 57, 0, -14, 0.705, -3, 5.287, -0.641, 0, -4.811, 57, 9, -30, 2.75, 0, 3.999, 0, 0, 0, 53, 9, -44),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="HillSand"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 6.032, 0, -0.232, 56, 0, -6, -5.792, 0, 1.703, 6.396, 0.2, -1.881, 74, 0, -4, -3.567, -0.2, 5.632, 3.255, 0.933, -5.139, 90, 0.6, -16, 1.121, -0.933, 5.979, -1.022, 1.133, -5.453, 93, 3.4, -34, 5.001, -1.133, 2.401, -4.846, 0.733, -2.326, 84, 6.8, -48, 5.331, -0.733, -0.688, -5.003, 0, 0.646, 68, 9, -46, 5.04, 0, -0.21, 0, 0, 0, 53, 9, -44),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
+
+[sub_resource type="Curve3D" id="HillB"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -5.007, -0.5, -0.209, 53, 9, -44, 4.769, 0.5, 1.538, -5.824, -1.333, -1.879, 38, 7.5, -45, 3.936, 1.333, 4.685, -3.594, -0.433, -4.279, 22, 3.5, -54, -0.763, 0.433, 5.535, 0.72, 0.1, -5.221, 17, 2.2, -70, -4.385, -0.1, 2.924, 0, 0, 0, 26, 2.5, -83),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="HillSide"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 5.122, 0.233, -1.63, 26, 2.5, -83, -5.366, -0.233, 0.316, 5.99, 0, -0.352, 42, 3.2, -85, -5.99, 0, -0.352, 5.366, -0.233, 0.316, 60, 3.2, -85, -5.003, 0.233, -1.965, 0, 0, 0, 76, 2.5, -83),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="HillC"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 4.376, -0.367, 1.989, 76, 2.5, -83, -2.913, 0.367, -3.824, 2.748, -0.267, 3.606, 88, 1.4, -75, -0.475, 0.267, -4.509, 0.221, -0.067, 2.097, 92, 0.6, -62, 0.667, 0.067, -2, 0, 0, 0, 90, 0.4, -56),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="RocksA"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 8, 0, 1.333, -86, 0, 6, -8.108, 0, -0.176, 7.399, 0, 0.161, -62, 0, 10, -7.399, 0, -0.185, 6.144, 0, 0.154, -40, 0, 7, -6.057, 0, 1.044, 4.669, 0, -0.805, -22, 0, 11, -0.976, 0, 4.636, 0.838, 0, -3.982, -11, 0, 2, 3.828, 0, 1.378, -5.654, 0, -2.035, -18, 0, -8, 5.972, 0, -0.664, -6.046, 0, 0.672, -36, 0, -7, 5.973, 0, 1.149, -3.703, 0, -0.712, -54, 0, -4, 1.687, 0, 3.373, -1.193, 0, -2.385, -62, 0, -12, 0, 0, 2.667, 0, 0, 0, -62, 0, -20),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 10
+
+[sub_resource type="Curve3D" id="RocksNarrow"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, -4.667, -62, 0, -20, 0, 0, 4.667, 0, 0, -5.333, -62, 0, -34, -0.409, 0, 5.318, 0, 0, 0, -62, 0, -50),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="RocksField"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -4.604, 0, -1.535, -62, 0, -20, 4.243, 0, 2.357, -4.962, 0, -2.757, -76, 0, -24, 2.108, 0, 5.27, -1.773, 0, -4.431, -89, 0, -35, -3.055, 0, 3.666, 2.699, 0, -3.239, -86, 0, -49, -4.213, 0, 0.176, 4.12, 0, -0.172, -74, 0, -53, -4.091, 0, -0.511, 0, 0, 0, -62, 0, -50),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="RocksB"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0.167, 0, -3.346, -62, 0, -50, -1.361, 0, 3.061, 1.439, 0, -3.238, -61, 0, -60, -3.103, 0, 1.712, 2.189, 0, -1.208, -54, 0, -68, -2.5, 0, 0, 0, 0, 0, -46.5, 0, -68),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="RocksC"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 4.798, 0, -1.107, -33.5, 0, -68, -4.908, 0, -0.401, 4.519, 0, 0.369, -20, 0, -74, -1.382, 0, -4.318, 1.754, 0, 5.48, -9, 0, -66, 2.961, 0, -4.934, -2.473, 0, 4.122, -12, 0, -49, 3.804, 0, -2.939, -3.549, 0, 2.742, -24, 0, -41, 2.395, 0, -3.792, -1.815, 0, 2.874, -34, 0, -32, 0.667, 0, -3.333, 0, 0, 0, -36, 0, -22),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
+
+[sub_resource type="Curve3D" id="Ravine"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, -0.167, 4.667, -40, -4.5, -98, 0, 0.167, -4.667, 0, 0, 10.667, -40, -5, -84, 0.267, 0, -10.663, -0.067, 0.333, 2.687, -40, -5, -52, 0.333, -0.333, -2.667, 0, 0, 0, -41, -4, -44),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[node name="Track" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.642788, -0.471624, 0.603651, 0, 0.788011, 0.615662, -0.766044, -0.39574, 0.506524, 0, 0, 0)
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 0.8
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 45.0
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="Salt" type="Label3D" parent="Signs"]
+transform = Transform3D(-0.0993196, 0, 0.995056, 0, 1, 0, -0.995056, 0, -0.0993196, 57, 3.4, 48)
+pixel_size = 0.009
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "Соль"
+font_size = 96
+outline_size = 24
+
+[node name="Road" type="Label3D" parent="Signs"]
+transform = Transform3D(0.60042, 0, 0.799685, 0, 1, 0, -0.799685, 0, 0.60042, 61, 3.4, 36)
+pixel_size = 0.009
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "Дорога"
+font_size = 96
+outline_size = 24
+
+[node name="Steep" type="Label3D" parent="Signs"]
+transform = Transform3D(0.995056, 0, -0.0993197, 0, 1, 0, 0.0993197, 0, 0.995056, 56.5, 3.4, -11)
+pixel_size = 0.009
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "30°"
+font_size = 96
+outline_size = 24
+
+[node name="Sand" type="Label3D" parent="Signs"]
+transform = Transform3D(-0.0993196, 0, -0.995056, 0, 1, 0, 0.995056, 0, -0.0993196, 68, 3.4, -4.5)
+pixel_size = 0.009
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "Песок"
+font_size = 96
+outline_size = 24
+
+[node name="Narrow" type="Label3D" parent="Signs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 3.4, -25)
+pixel_size = 0.009
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "2,4 м"
+font_size = 96
+outline_size = 24
+
+[node name="Field" type="Label3D" parent="Signs"]
+transform = Transform3D(0.28736, 0, 0.957823, 0, 1, 0, -0.957823, 0, 0.28736, -72, 3.4, -23)
+pixel_size = 0.009
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "Камни"
+font_size = 96
+outline_size = 24
+
+[node name="Roads" type="Node3D" parent="."]
+
+[node name="SlalomA" type="Path3D" parent="Roads"]
+curve = SubResource("SlalomA")
+script = ExtResource("2")
+surface = ExtResource("packed")
+
+[node name="SlalomSalt" type="Path3D" parent="Roads"]
+curve = SubResource("SlalomSalt")
+script = ExtResource("2")
+surface = ExtResource("salt")
+width = 14.0
+shoulder = 5.0
+
+[node name="SlalomRoad" type="Path3D" parent="Roads"]
+curve = SubResource("SlalomRoad")
+script = ExtResource("2")
+surface = ExtResource("packed")
+
+[node name="SlalomB" type="Path3D" parent="Roads"]
+curve = SubResource("SlalomB")
+script = ExtResource("2")
+surface = ExtResource("packed")
+
+[node name="HillA" type="Path3D" parent="Roads"]
+curve = SubResource("HillA")
+script = ExtResource("2")
+surface = ExtResource("packed")
+
+[node name="HillSteep" type="Path3D" parent="Roads"]
+curve = SubResource("HillSteep")
+script = ExtResource("2")
+surface = ExtResource("packed")
+width = 7.0
+shoulder = 5.0
+
+[node name="HillSand" type="Path3D" parent="Roads"]
+curve = SubResource("HillSand")
+script = ExtResource("2")
+surface = ExtResource("deep_sand")
+width = 9.0
+shoulder = 5.0
+
+[node name="HillB" type="Path3D" parent="Roads"]
+curve = SubResource("HillB")
+script = ExtResource("2")
+surface = ExtResource("packed")
+
+[node name="HillSide" type="Path3D" parent="Roads"]
+curve = SubResource("HillSide")
+script = ExtResource("2")
+surface = ExtResource("packed")
+shoulder = 7.0
+bank = 24.0
+
+[node name="HillC" type="Path3D" parent="Roads"]
+curve = SubResource("HillC")
+script = ExtResource("2")
+surface = ExtResource("packed")
+
+[node name="RocksA" type="Path3D" parent="Roads"]
+curve = SubResource("RocksA")
+script = ExtResource("2")
+surface = ExtResource("packed")
+bumps = 0.25
+
+[node name="RocksNarrow" type="Path3D" parent="Roads"]
+curve = SubResource("RocksNarrow")
+script = ExtResource("2")
+surface = ExtResource("packed")
+width = 6.0
+shoulder = 4.0
+
+[node name="RocksField" type="Path3D" parent="Roads"]
+curve = SubResource("RocksField")
+script = ExtResource("2")
+surface = ExtResource("packed")
+width = 9.0
+bumps = 0.75
+
+[node name="RocksB" type="Path3D" parent="Roads"]
+curve = SubResource("RocksB")
+script = ExtResource("2")
+surface = ExtResource("packed")
+bumps = 0.2
+
+[node name="RocksC" type="Path3D" parent="Roads"]
+curve = SubResource("RocksC")
+script = ExtResource("2")
+surface = ExtResource("packed")
+bumps = 0.45
+
+[node name="Ravine" type="Path3D" parent="Roads"]
+curve = SubResource("Ravine")
+script = ExtResource("2")
+surface = ExtResource("deep_sand")
+width = 4.0
+shoulder = 3.0
+
+[node name="Rocks" type="Node3D" parent="."]
+
+[node name="Rock1" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -45, 0, 77.3)
+script = ExtResource("5")
+size = Vector3(2.4, 2.8, 3)
+
+[node name="Rock2" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -45, 0, 68.7)
+script = ExtResource("5")
+size = Vector3(2.4, 2.24, 3)
+
+[node name="Rock3" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -25, 0, 90.3)
+script = ExtResource("5")
+size = Vector3(2.4, 2.8, 3)
+
+[node name="Rock4" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -25, 0, 81.7)
+script = ExtResource("5")
+size = Vector3(2.4, 2.24, 3)
+
+[node name="Rock5" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -5, 0, 77.3)
+script = ExtResource("5")
+size = Vector3(2.4, 2.8, 3)
+
+[node name="Rock6" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -5, 0, 68.7)
+script = ExtResource("5")
+size = Vector3(2.4, 2.24, 3)
+
+[node name="Rock7" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 15, 0, 90.3)
+script = ExtResource("5")
+size = Vector3(2.4, 2.8, 3)
+
+[node name="Rock8" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 15, 0, 81.7)
+script = ExtResource("5")
+size = Vector3(2.4, 2.24, 3)
+
+[node name="Rock9" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 35, 0, 77.3)
+script = ExtResource("5")
+size = Vector3(2.4, 2.8, 3)
+
+[node name="Rock10" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 35, 0, 68.7)
+script = ExtResource("5")
+size = Vector3(2.4, 2.24, 3)
+
+[node name="Rock11" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-0.241922, 0, 0.970296, 0, 1, 0, -0.970296, 0, -0.241922, -48.04, 0, 34.83)
+script = ExtResource("5")
+size = Vector3(2.4, 2.8, 3)
+
+[node name="Rock12" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(-0.241922, 0, 0.970296, 0, 1, 0, -0.970296, 0, -0.241922, -45.96, 0, 43.17)
+script = ExtResource("5")
+size = Vector3(2.4, 2.24, 3)
+
+[node name="Rock13" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(0.241922, 0, 0.970296, 0, 1, 0, -0.970296, 0, 0.241922, -58.96, 0, 48.83)
+script = ExtResource("5")
+size = Vector3(2.4, 2.8, 3)
+
+[node name="Rock14" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(0.241922, 0, 0.970296, 0, 1, 0, -0.970296, 0, 0.241922, -61.04, 0, 57.17)
+script = ExtResource("5")
+size = Vector3(2.4, 2.24, 3)
+
+[node name="Rock15" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 45, 0, 43.2)
+script = ExtResource("5")
+size = Vector3(2, 2.2, 2)
+
+[node name="Rock16" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 20, 0, 49)
+script = ExtResource("5")
+size = Vector3(2, 2.2, 2)
+
+[node name="Rock17" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, -5, 0, 43.2)
+script = ExtResource("5")
+size = Vector3(2, 2.2, 2)
+
+[node name="Rock18" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.2, 0, -27)
+script = ExtResource("5")
+size = Vector3(3.2, 3, 3.4)
+
+[node name="Rock19" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 0, -27)
+script = ExtResource("5")
+size = Vector3(3.2, 2.4, 3.4)
+
+[node name="Rock20" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58.7, 0, -33)
+script = ExtResource("5")
+size = Vector3(3.2, 3, 3.4)
+
+[node name="Rock21" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.3, 0, -33)
+script = ExtResource("5")
+size = Vector3(3.2, 2.4, 3.4)
+
+[node name="Rock22" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.6, 0, -39)
+script = ExtResource("5")
+size = Vector3(3.2, 3, 3.4)
+
+[node name="Rock23" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.2, 0, -39)
+script = ExtResource("5")
+size = Vector3(3.2, 2.4, 3.4)
+
+[node name="Rock24" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.2, 0, -45)
+script = ExtResource("5")
+size = Vector3(3.2, 3, 3.4)
+
+[node name="Rock25" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 0, -45)
+script = ExtResource("5")
+size = Vector3(3.2, 2.4, 3.4)
+
+[node name="Debris" type="Node3D" parent="."]
+
+[node name="Debris1" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -70, 0, 72)
+script = ExtResource("7")
+
+[node name="Debris2" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(-0.173648, 0, 0.984808, 0, 1, 0, -0.984808, 0, -0.173648, -15, 0, 70)
+script = ExtResource("7")
+kind = 3
+
+[node name="Debris3" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 62, 0, 92)
+script = ExtResource("7")
+
+[node name="Debris4" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, 0.984808, 92, 0, 48)
+script = ExtResource("7")
+kind = 2
+
+[node name="Debris5" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.642788, 0, 0.766044, 0, 1, 0, -0.766044, 0, 0.642788, 54, 0, 40)
+script = ExtResource("7")
+kind = 1
+
+[node name="Debris6" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, -68, 0, 60)
+script = ExtResource("7")
+kind = 2
+
+[node name="Debris7" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 22, 0, -4)
+script = ExtResource("7")
+
+[node name="Debris8" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.173648, 0, 0.984808, 0, 1, 0, -0.984808, 0, 0.173648, 38, 0, -24)
+script = ExtResource("7")
+kind = 3
+
+[node name="Debris9" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66, 0, -22)
+script = ExtResource("7")
+kind = 2
+
+[node name="Debris10" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.5, 0, 0.866025, 0, 1, 0, -0.866025, 0, 0.5, 8, 0, -62)
+script = ExtResource("7")
+kind = 1
+
+[node name="Debris11" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(-0.0871558, 0, 0.996195, 0, 1, 0, -0.996195, 0, -0.0871558, 52, 0, -93)
+script = ExtResource("7")
+
+[node name="Debris12" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.258819, 0, 0.965926, 0, 1, 0, -0.965926, 0, 0.258819, -30, 0, -20)
+script = ExtResource("7")
+
+[node name="Debris13" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, 0.984808, -52, 0, -32)
+script = ExtResource("7")
+kind = 3
+
+[node name="Debris14" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, -97, 0, -46)
+script = ExtResource("7")
+
+[node name="Debris15" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.766044, 0, 0.642788, 0, 1, 0, -0.642788, 0, 0.766044, -48, 0, -60)
+script = ExtResource("7")
+kind = 2
+
+[node name="Debris16" type="StaticBody3D" parent="Debris"]
+transform = Transform3D(0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.939693, -20, 0, -58)
+script = ExtResource("7")
+kind = 1
+
+[node name="Routes" type="Node3D" parent="."]
+
+[node name="Slalom" type="Node3D" parent="Routes"]
+script = ExtResource("3")
+title = "Слалом"
+
+[node name="Start" type="Area3D" parent="Routes/Slalom"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -80, 0, 80)
+script = ExtResource("4")
+
+[node name="Point1" type="Area3D" parent="Routes/Slalom"]
+transform = Transform3D(-0.669131, 0, -0.743145, 0, 1, 0, 0.743145, 0, -0.669131, 5, 0, 79.5)
+script = ExtResource("4")
+width = 10.0
+
+[node name="Point2" type="Area3D" parent="Routes/Slalom"]
+transform = Transform3D(0.980615, 0, 0.195946, 0, 1, 0, -0.195946, 0, 0.980615, 83, 0, 62)
+script = ExtResource("4")
+width = 10.0
+
+[node name="Point3" type="Area3D" parent="Routes/Slalom"]
+transform = Transform3D(0.0993197, 0, 0.995056, 0, 1, 0, -0.995056, 0, 0.0993197, 68, 0, 46.5)
+script = ExtResource("4")
+width = 14.0
+
+[node name="Point4" type="Area3D" parent="Routes/Slalom"]
+transform = Transform3D(0.371368, 0, 0.928486, 0, 1, 0, -0.928486, 0, 0.371368, -34, 0, 44.8)
+script = ExtResource("4")
+width = 14.0
+
+[node name="Finish" type="Area3D" parent="Routes/Slalom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -84, 0, 24)
+script = ExtResource("4")
+finish = true
+
+[node name="Hill" type="Node3D" parent="Routes"]
+script = ExtResource("3")
+title = "Холм"
+
+[node name="Start" type="Area3D" parent="Routes/Hill"]
+transform = Transform3D(-0.0993196, 0, 0.995056, 0, 1, 0, -0.995056, 0, -0.0993196, 87, 0, 8.8)
+script = ExtResource("4")
+
+[node name="Point1" type="Area3D" parent="Routes/Hill"]
+transform = Transform3D(0.669131, 0, 0.743145, 0, 1, 0, -0.743145, 0, 0.669131, 10, 0, 4)
+script = ExtResource("4")
+
+[node name="Point2" type="Area3D" parent="Routes/Hill"]
+transform = Transform3D(-0.330514, 0, -0.943801, 0, 1, 0, 0.943801, 0, -0.330514, 36, 0, -12)
+script = ExtResource("4")
+
+[node name="Point3" type="Area3D" parent="Routes/Hill"]
+transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 50, 0, -44.2)
+script = ExtResource("4")
+
+[node name="Point4" type="Area3D" parent="Routes/Hill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, -69)
+script = ExtResource("4")
+
+[node name="Point5" type="Area3D" parent="Routes/Hill"]
+transform = Transform3D(0.0993197, 0, -0.995056, 0, 1, 0, 0.995056, 0, 0.0993197, 28, 0, -83.3)
+script = ExtResource("4")
+
+[node name="Point6" type="Area3D" parent="Routes/Hill"]
+transform = Transform3D(-0.481754, 0, -0.876307, 0, 1, 0, 0.876307, 0, -0.481754, 80, 0, -81)
+script = ExtResource("4")
+
+[node name="Finish" type="Area3D" parent="Routes/Hill"]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 92, 0, -61)
+script = ExtResource("4")
+finish = true
+
+[node name="Rocks" type="Node3D" parent="Routes"]
+script = ExtResource("3")
+title = "Камни"
+
+[node name="Start" type="Area3D" parent="Routes/Rocks"]
+transform = Transform3D(-0.0993196, 0, -0.995056, 0, 1, 0, 0.995056, 0, -0.0993196, -81, 0, 7)
+script = ExtResource("4")
+
+[node name="Point1" type="Area3D" parent="Routes/Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 2)
+script = ExtResource("4")
+
+[node name="Point2" type="Area3D" parent="Routes/Rocks"]
+transform = Transform3D(-0.0993196, 0, 0.995056, 0, 1, 0, -0.995056, 0, -0.0993196, -50, 0, -5)
+script = ExtResource("4")
+
+[node name="Point3" type="Area3D" parent="Routes/Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 0, -19)
+script = ExtResource("4")
+width = 10.0
+
+[node name="Point4" type="Area3D" parent="Routes/Rocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -62, 0, -52)
+script = ExtResource("4")
+width = 10.0
+
+[node name="Point5" type="Area3D" parent="Routes/Rocks"]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -49.5, 0, -68)
+script = ExtResource("4")
+width = 8.0
+
+[node name="Point6" type="Area3D" parent="Routes/Rocks"]
+transform = Transform3D(0.28736, 0, -0.957823, 0, 1, 0, 0.957823, 0, 0.28736, -30, 0, -69.5)
+script = ExtResource("4")
+width = 8.0
+
+[node name="Point7" type="Area3D" parent="Routes/Rocks"]
+transform = Transform3D(-0.894154, 0, 0.447759, 0, 1, 0, -0.447759, 0, -0.894154, -12, 0, -49)
+script = ExtResource("4")
+
+[node name="Finish" type="Area3D" parent="Routes/Rocks"]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -36, 0, -25)
+script = ExtResource("4")
+finish = true
+
+[node name="Bridge" type="StaticBody3D" parent="."]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -40, 0, -68)
+script = ExtResource("6")
+length = 17.0
+width = 3.4

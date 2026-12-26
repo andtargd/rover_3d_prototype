@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PloughData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/plough_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Ковш"
+note = "Сгребает до трёх зомби: раздавите их о скалу, пока не вылезли"
+kind = 2
+mass = 120.0
+depth = 0.8
+clearance = 0.32
+kill_speed = 7.0
+shock = 1.0
+capacity = 3

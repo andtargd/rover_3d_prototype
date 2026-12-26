@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="LayoutData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/layout_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "По краям"
+note = "Две стопки, кабина между ними: мест как у куба, но груз почти не слетает при ударе. Поворачивает ленивее"
+rows = 1
+split = true
+movable = false
