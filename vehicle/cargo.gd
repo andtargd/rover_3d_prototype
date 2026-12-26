@@ -26,20 +26,21 @@ var _lost := {}
 var _zone: Area3D
 var _vehicle: RigidBody3D
 var _plan: Blueprint         # где стоит каждый ящик
-var _tier := 4               # ящиков в ярусе
 
 func setup(vehicle: RigidBody3D, plan: Blueprint, places: int, on_straps: bool) -> void:
 	_vehicle = vehicle
 	_plan = plan
-	_tier = plan.frame.grid.x * plan.frame.grid.y
 	capacity = places
 	strapped = on_straps
 	_zone = Area3D.new()
 	_zone.collision_layer = 0
 	_zone.collision_mask = 4
-	var tall := maxf(1.1, ceilf(float(places) / _tier) * BOX_HEIGHT + 0.4)
-	var bed := plan.frame.bed_size()
-	Look.collider(_zone, Vector3(bed.x + 0.2, tall, bed.y + 0.2), Vector3(0, plan.bed + tall / 2.0 - 0.05, plan.frame.bed_z))
+	var tall := maxf(1.1, minf(ceilf(float(places) / plan.bay.tier()), plan.bay.grid.z) * BOX_HEIGHT + 0.4)
+	var bed := plan.bay.size()
+	Look.collider(_zone, Vector3(bed.x + 0.2, tall, bed.y + 0.2), Vector3(0, plan.bed + tall / 2.0 - 0.05, plan.bed_z))
+	if plan.bay.rack: # решётка над кабиной
+		bed = plan.bay.rack_size()
+		Look.collider(_zone, Vector3(bed.x + 0.2, 1.1, bed.y + 0.2), Vector3(0, plan.rack + 0.5, plan.rack_at))
 	vehicle.add_child(_zone)
 
 ## Положить ящики. Заказ нужен доставке: по нему ящики красятся и сдаются.
@@ -111,6 +112,11 @@ func place() -> void:
 		if strapped:
 			_held[box] = index
 
+## Дотянуться ли до груза с одного раза: в окна салона и на крышу - только со второго.
+func hard_to_reach() -> bool:
+	return _plan.bay.windows or (_plan.bay.rack != Vector2i.ZERO and boxes.all(func(box):
+		return _lost.has(box) or _plan.on_rack(_vehicle.to_local(box.global_position))))
+
 ## Выкинуть ближайший к точке ящик в её сторону. false - в кузове пусто.
 func throw_out(from: Vector3, out: Vector3) -> bool:
 	var best: RigidBody3D
@@ -118,8 +124,9 @@ func throw_out(from: Vector3, out: Vector3) -> bool:
 	for box in boxes:
 		if _lost.has(box) or _outside[box] > 0.0:
 			continue
-		# Верхний ярус раньше нижнего: из-под другого ящика не вытащить.
-		var cost := box.global_position.distance_to(from) - _vehicle.to_local(box.global_position).y * 20.0
+		# Верхний ярус раньше нижнего: из-под другого ящика не вытащить. За ящиком на крыше тянутся в последнюю очередь.
+		var place := _vehicle.to_local(box.global_position)
+		var cost := box.global_position.distance_to(from) + (1000.0 if _plan.on_rack(place) else -place.y * 20.0)
 		if cost < best_cost:
 			best = box
 			best_cost = cost
@@ -159,7 +166,7 @@ func _strap(delta: float) -> void:
 		var index: int = _held[box]
 		var at := base * _plan.slot(index)
 		var shift := at - box.global_position
-		var below := index - _tier
+		var below := _plan.below(index)
 		if shift.length() > STRAP_REACH or base.basis.y.y < TIPPED or (below >= 0 and not filled.has(below)):
 			_held.erase(box)
 			continue

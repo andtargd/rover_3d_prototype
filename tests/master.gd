@@ -1,7 +1,7 @@
 extends "res://tests/stage2.gd"
 ## Приговор мастера против физики: гараж не должен врать о том, как поедет машина.
 ## godot --headless --path . --fixed-fps 60 --script res://tests/master.gd -- 0 12 7
-## Аргументы: номер части, число частей, шаг выборки (1 - все 972 сборки).
+## Аргументы: номер части, число частей, шаг выборки (1 - все сборки).
 ## Подъём, разгон и песок меряются на идеальной плите далеко от карты, поворот - на кочках полигона.
 
 const SPOTS := [[28, 21, 90], [10, 21, 90], [-10, 25, 90], [-20, 21, -90], [0, 21, -90], [20, 24, 180], [-25, 30, 0], [25, 30, 0]]
@@ -34,7 +34,7 @@ func _run() -> void:
 	var list := all_builds()
 	for i in range(part * stride, list.size(), parts * stride):
 		await _judge(list[i])
-	for index in 3:
+	for index in main.BUILDS.size():
 		if index % parts == part:
 			print("       %s: %s" % [main.BUILDS[index].title, Master.new(Blueprint.new(main.BUILDS[index]), 4).verdict()])
 			await _judge(main.BUILDS[index])
@@ -88,7 +88,7 @@ func _judge(build: BuildData) -> void:
 func _check_steering() -> void:
 	var turned: Array[float] = []
 	for mask in [3, BuildData.Axle.MIDDLE, BuildData.Axle.REAR]:
-		var build: BuildData = main.BUILDS[2].duplicate()
+		var build: BuildData = main.BUILDS[APC].duplicate()
 		build.steering = mask
 		await _put(build, 0.0, Master.PACKED)
 		await drive(3.0, 0.5, 1)

@@ -1,7 +1,7 @@
 extends "res://tests/delivery.gd"
 ## Машины с полным кузовом на карте доставки: чем они отличаются на деле.
 ## godot --headless --path . --fixed-fps 60 --script res://tests/fullload.gd -- 0
-## Аргумент: номер готовой машины; 3 - джип на мотоколёсах с легковым мотором, 4 - БТР на легковых с V8.
+## Аргумент: номер готовой машины 0-8; 9 - джип на мотоколёсах с легковым мотором, 10 - БТР на легковых с V8.
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -12,13 +12,13 @@ func _run() -> void:
 	main.set_physics_process(false)
 	main.select_route(main.DELIVERY)
 	await physics_frame
-	var build: BuildData = main.BUILDS[index % 3 + index / 3]
-	if index > 2:
+	var cheap: int = index - main.BUILDS.size()
+	var build: BuildData = main.BUILDS[index if cheap < 0 else [JEEP, APC][cheap]]
+	if cheap >= 0:
 		build = build.duplicate()
-		build.move_to(Garage.FRAMES[index - 2])
 		for slot in ["front_wheel", "middle_wheel", "rear_wheel"]:
-			build.set(slot, Garage.WHEELS[index - 3])
-		build.engine = Garage.ENGINES[index - 2]
+			build.set(slot, Garage.WHEELS[cheap])
+		build.engine = Garage.ENGINES[cheap + 1]
 		build.drive = build.frame.own_drive
 		build.title = build.frame.title + " дешёвый"
 	await _measure(build)

@@ -1,5 +1,5 @@
 extends "res://tests/stage3.gd"
-## Песочница: автопилот проезжает дороги и мосты тремя сборками, часть 0 проверяет камеру и смену карт.
+## Песочница: автопилот проезжает дороги и мосты готовыми сборками, часть 0 проверяет камеру и смену карт.
 ## godot --headless --path . --fixed-fps 60 --script res://tests/sandbox.gd -- 0 7
 ## Аргументы: номер части и число частей. Минус перед дорогой - ехать в обратную сторону.
 
@@ -27,7 +27,7 @@ func _run() -> void:
 	if part == 0:
 		print("Загрузка карты: %d мс" % (Time.get_ticks_msec() - before))
 		await _check_map()
-	for number in TRIPS.size() * 3:
+	for number in TRIPS.size() * main.BUILDS.size():
 		if number % parts == part:
 			await _trip(TRIPS[number % TRIPS.size()], number / TRIPS.size())
 	quit(failed)
@@ -38,6 +38,7 @@ func _trip(roads: Array, index: int) -> void:
 	main.horde.clear()
 	car = main.vehicle
 	_load_car()
+	var loaded := car.cargo.count()
 	var way := path[2] - path[0]
 	car.place(_on_ground(path[1]), Basis(Vector3.UP, atan2(-way.x, -way.z)))
 	at = 0
@@ -56,7 +57,10 @@ func _trip(roads: Array, index: int) -> void:
 			way = path[mini(at + 2, path.size() - 1)] - path[at]
 			car.place(_on_ground(path[at]), Basis(Vector3.UP, atan2(-way.x, -way.z)))
 	var where := car.global_position
-	check(at >= path.size() - 3, "%s %s: %.0f с, ящики %d, конец (%.0f, %.1f, %.0f)%s" % [
+	# О машине, которой не хватает тяги на песок, гараж предупредил: она и должна завязнуть.
+	var sand := roads.any(func(title): return main.track.get_node("Roads/" + title.trim_prefix("-")).surface == Master.SAND)
+	var warned := sand and not Master.new(car.plan, loaded).crosses_sand()
+	check((at >= path.size() - 3) != warned, ("завязла, как и обещал мастер: " if warned else "") + "%s %s: %.0f с, ящики %d, конец (%.0f, %.1f, %.0f)%s" % [
 		main.build.title, " + ".join(roads), time, car.cargo.count(), where.x, where.y, where.z, ", опрокидывалась" if returns else ""])
 
 ## Груз перед поездкой: в песочнице он уже в кузове.

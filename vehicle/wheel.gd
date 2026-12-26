@@ -17,6 +17,7 @@ var travel := 0.25            # подвеска: из крепления оси
 var stiffness := 18000.0
 var damping := 1700.0
 var anti_roll := 0.0
+var max_drive := 2100.0      # больше этой тяги колесо не передаёт; у спаренных вдвое
 var pair: Wheel             # второе колесо оси, у вилки его нет
 var driven := false
 var steer_share := 0.0 # доля поворота руля: 1 - целиком, -1 - в обратную сторону, 0 - не рулит
@@ -31,6 +32,7 @@ var on_bridge := false      # для звука: под колесом желе�
 
 var _bristle := Vector2.ZERO # деформация шины в пятне контакта: x - вбок, y - вдоль
 var _spin: Node3D
+var _wide := 0.2            # ширина всех колёс на ступице
 var _dust: CPUParticles3D
 var _query := PhysicsRayQueryParameters3D.new()
 
@@ -40,15 +42,18 @@ func setup(wheel_data: WheelData, axle: AxleData) -> void:
 	stiffness = axle.stiffness
 	damping = axle.damping
 	anti_roll = axle.anti_roll
+	max_drive = data.max_drive * axle.drive_factor()
 	_query.collision_mask = 1
 	_spin = Node3D.new()
 	add_child(_spin)
-	_add_cylinder(data.radius, data.width, Color("1d1a18"))
-	_add_cylinder(data.radius * 0.55, data.width + 0.02, Color("8f5a35"))
+	_wide = data.width * axle.tyres() + Blueprint.TWIN_GAP * (axle.tyres() - 1)
+	for i in axle.tyres(): # спаренные стоят рядом
+		_add_cylinder(data.radius, data.width, Color("1d1a18"), (i * 2 - axle.tyres() + 1) * (_wide - data.width) / 2.0)
+	_add_cylinder(data.radius * 0.55, _wide + 0.02, Color("8f5a35"))
 	# Планка на диске: по ней видно вращение.
 	var bar := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(data.width + 0.05, data.radius * 1.5, 0.07)
+	box.size = Vector3(_wide + 0.05, data.radius * 1.5, 0.07)
 	box.material = Look.flat(Color("3a2a20"))
 	bar.mesh = box
 	_spin.add_child(bar)
@@ -59,8 +64,8 @@ func setup(wheel_data: WheelData, axle: AxleData) -> void:
 ## Проставка между колесом и бортом: труба с фланцем.
 func add_spacer(length: float, color: Color, flange: Color) -> void:
 	var inner := -signf(position.x)
-	_add_cylinder(0.08, length, color, inner * (data.width + length) / 2.0)
-	_add_cylinder(0.15, 0.03, flange, inner * (data.width / 2.0 + 0.025))
+	_add_cylinder(0.08, length, color, inner * (_wide + length) / 2.0)
+	_add_cylinder(0.15, 0.03, flange, inner * (_wide / 2.0 + 0.025))
 
 func _add_cylinder(radius: float, width: float, color: Color, x := 0.0) -> void:
 	var mesh := CylinderMesh.new()

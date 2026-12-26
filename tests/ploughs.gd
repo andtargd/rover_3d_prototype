@@ -15,7 +15,9 @@ func _run() -> void:
 	main.set_physics_process(false)
 	main.select_route(main.TEST_GROUND)
 	await physics_frame
-	var checks: Array[Callable] = [_garage, _hills.bind(0), _hills.bind(1), _hills.bind(2), _ram_table, _spikes, _scoop, _wedge, _stand]
+	var checks: Array[Callable] = [_garage, _spikes, _wedge, _scoop_rules]
+	for build in main.BUILDS.size():
+		checks.append_array([_hills.bind(build), _ram_table.bind(build), _scoop.bind(build), _stand.bind(build)])
 	for i in checks.size():
 		if i % parts == part:
 			await checks[i].call()
@@ -29,12 +31,12 @@ func fit(build: int, kind: int, x := 0.0, z := 0.0, yaw := 0.0) -> void:
 func _garage() -> void:
 	print("== Гараж")
 	var garage: Garage = main.garage
-	garage.choose(main.BUILDS[1])
+	garage.choose(main.BUILDS[JEEP])
 	garage.set_option("plough", Garage.PLOUGHS[2])
 	check(main.vehicle.build.plough == Garage.PLOUGHS[2] and garage.build.title == "Джип", "ковш ставится, сборка узнаётся")
-	check(is_equal_approx(main.vehicle.mass, main.BUILDS[1].dry_mass() + 120.0), "масса выросла на 120 кг")
-	check(main.BUILDS[1].plough == null, "готовая сборка не испорчена")
-	garage.choose_preset(main.BUILDS[2])
+	check(is_equal_approx(main.vehicle.mass, main.BUILDS[JEEP].dry_mass() + 120.0), "масса выросла на 120 кг")
+	check(main.BUILDS[JEEP].plough == null, "готовая сборка не испорчена")
+	garage.choose_preset(main.BUILDS[APC])
 	check(garage.build.plough == Garage.PLOUGHS[2], "смена сборки сохраняет навеску")
 	check(BuildStore.load_build(main.BUILDS[0]).plough == Garage.PLOUGHS[2], "навеска сохраняется в файл")
 	garage.set_option("plough", null)
@@ -44,22 +46,21 @@ func _garage() -> void:
 	file.erase_section_key("build", "plough")
 	file.save(BuildStore.path)
 	var old := BuildStore.load_build(main.BUILDS[0])
-	check(old.same_as(main.BUILDS[2]) and old.plough == null, "старое сохранение без навески читается")
+	check(old.same_as(main.BUILDS[APC]) and old.plough == null, "старое сохранение без навески читается")
 
 ## Стоит на колёсах и не роняет груз с любой навеской.
-func _stand() -> void:
+func _stand(build: int) -> void:
 	print("== Стоянка")
-	for build in 3:
-		for kind in [1, 2, 3]:
-			await fit(build, kind)
-			car.handbrake = true
-			await wait(1.5)
-			var low := INF
-			for wheel in car.wheels:
-				low = minf(low, wheel.load_force / 9.8)
-			var tilt := rad_to_deg(car.global_basis.y.angle_to(Vector3.UP))
-			check(low > 5.0 and tilt < 6.0 and car.cargo.count() == 4 and car.linear_velocity.length() < 0.05,
-				"%s + %s: наклон %.1f°, на колесе от %d кг, центр масс z %.2f" % [main.build.title, NAMES[kind], tilt, low, car.loaded_center().z])
+	for kind in [1, 2, 3]:
+		await fit(build, kind)
+		car.handbrake = true
+		await wait(1.5)
+		var low := INF
+		for wheel in car.wheels:
+			low = minf(low, wheel.load_force / 9.8)
+		var tilt := rad_to_deg(car.global_basis.y.angle_to(Vector3.UP))
+		check(low > 5.0 and tilt < 6.0 and car.cargo.count() == 4 and car.linear_velocity.length() < 0.05,
+			"%s + %s: наклон %.1f°, на колесе от %d кг, центр масс z %.2f" % [main.build.title, NAMES[kind], tilt, low, car.loaded_center().z])
 
 func _hills(build: int) -> void:
 	print("== Подъёмы, ", main.BUILDS[build].title)
@@ -73,28 +74,27 @@ func _hills(build: int) -> void:
 				check(time < 12.0, "%s: пологий подъём берёт" % NAMES[kind])
 		print("       %s%s" % [NAMES[kind], line])
 
-func _ram_table() -> void:
+func _ram_table(build: int) -> void:
 	print("== Удар: 18 и 40 км/ч")
 	var names := {Zombie.State.DEAD: "погиб", Zombie.State.FALL: "отброшен", Zombie.State.CARRIED: "в навеске"}
-	for build in 3:
-		for kind in 4:
-			var line := ""
-			for speed in [5.0, 11.0]:
-				await fit(build, kind, 0, 8)
-				var zombie := put(0, 1.5)
-				push(speed)
-				car.throttle = 1.0
-				var before: float = speed
-				for i in 120:
-					before = car.linear_velocity.length()
-					await physics_frame
-					if zombie.state not in [Zombie.State.STAND, Zombie.State.NOTICE, Zombie.State.RUN]:
-						break
-				line += "  %s, скорость -%d%%, прочность %d" % [names.get(zombie.state, "?%d" % zombie.state), roundi((1.0 - car.linear_velocity.length() / before) * 100.0), car.health]
-				if kind > 0:
-					check(car.health == 100.0 and zombie.state == [0, Zombie.State.FALL, Zombie.State.CARRIED, Zombie.State.CARRIED][kind],
-						"%s + %s, %d км/ч" % [main.build.title, NAMES[kind], roundi(speed * 3.6)])
-			print("       %s, %s:%s" % [main.build.title, NAMES[kind], line])
+	for kind in 4:
+		var line := ""
+		for speed in [5.0, 11.0]:
+			await fit(build, kind, 0, 8)
+			var zombie := put(0, 1.5)
+			push(speed)
+			car.throttle = 1.0
+			var before: float = speed
+			for i in 120:
+				before = car.linear_velocity.length()
+				await physics_frame
+				if zombie.state not in [Zombie.State.STAND, Zombie.State.NOTICE, Zombie.State.RUN]:
+					break
+			line += "  %s, скорость -%d%%, прочность %d" % [names.get(zombie.state, "?%d" % zombie.state), roundi((1.0 - car.linear_velocity.length() / before) * 100.0), car.health]
+			if kind > 0:
+				check(car.health == 100.0 and zombie.state == [0, Zombie.State.FALL, Zombie.State.CARRIED, Zombie.State.CARRIED][kind],
+					"%s + %s, %d км/ч" % [main.build.title, NAMES[kind], roundi(speed * 3.6)])
+		print("       %s, %s:%s" % [main.build.title, NAMES[kind], line])
 
 ## Поставить зомби в ряд перед носом и проехать.
 func _line_up(count: int, gap := 4.0) -> void:
@@ -104,7 +104,7 @@ func _line_up(count: int, gap := 4.0) -> void:
 
 func _spikes() -> void:
 	print("== Шипы")
-	await fit(1, 2, 0, 20)
+	await fit(JEEP, 2, 0, 20)
 	_line_up(5)
 	await drive(4.0, 1.0, 0.0)
 	check(main.horde.carried.size() == 3, "застряло тел: %d" % main.horde.carried.size())
@@ -114,18 +114,19 @@ func _spikes() -> void:
 	var time := await drive(5.0, -1.0, 0.0, func(): return main.horde.carried.is_empty())
 	check(main.horde.carried.is_empty(), "задний ход сбросил за %.1f с" % time)
 
-func _scoop() -> void:
+func _scoop(build: int) -> void:
 	print("== Ковш")
-	for build in 3:
-		# Стена WallB: x=-34, z=-4.7. Едем к ней с востока.
-		await fit(build, 3, -14, -4.7, 90)
-		for i in 3:
-			put(-20 - i * 2.0, -4.7 + 0.4 * (i - 1))
-		push(6.0)
-		var most := [0]
-		await drive(5.0, 1.0, 0.0, func(): hold_line(false, -4.7, 90); most[0] = maxi(most[0], main.horde.carried.size()); return main.horde.killed > 0)
-		check(most[0] == 3 and main.horde.killed == 3 and car.health == 100.0, "%s: сгрёб %d, раздавил о скалу %d, прочность %.0f" % [main.build.title, most[0], main.horde.killed, car.health])
-	await fit(1, 3, 0, 20)
+	# Стена WallB: x=-34, z=-4.7. Едем к ней с востока.
+	await fit(build, 3, -14, -4.7, 90)
+	for i in 3:
+		put(-20 - i * 2.0, -4.7 + 0.4 * (i - 1))
+	push(6.0)
+	var most := [0]
+	await drive(5.0, 1.0, 0.0, func(): hold_line(false, -4.7, 90); most[0] = maxi(most[0], main.horde.carried.size()); return main.horde.killed > 0)
+	check(most[0] == 3 and main.horde.killed == 3 and car.health == 100.0, "%s: сгрёб %d, раздавил о скалу %d, прочность %.0f" % [main.build.title, most[0], main.horde.killed, car.health])
+
+func _scoop_rules() -> void:
+	await fit(JEEP, 3, 0, 20)
 	_line_up(4)
 	await drive(3.0, 1.0, 0.0)
 	check(main.horde.carried.size() == 3 and car.health == 100.0, "больше трёх не входит, машина цела")
@@ -135,7 +136,7 @@ func _scoop() -> void:
 	check(main.horde.carried.is_empty(), "стоящая машина: вылезли")
 	await wait(4.0)
 	check(main.horde.hanging() > 0, "и снова напали: висят %d" % main.horde.hanging())
-	await fit(1, 3, 0, 20)
+	await fit(JEEP, 3, 0, 20)
 	_line_up(2)
 	await drive(2.0, 1.0, 0.0)
 	main._return_to_checkpoint()
@@ -143,7 +144,7 @@ func _scoop() -> void:
 
 func _wedge() -> void:
 	print("== Клин")
-	await fit(1, 1, 0, 24)
+	await fit(JEEP, 1, 0, 24)
 	_line_up(5)
 	await drive(4.0, 1.0, 0.0)
 	var aside := 0

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="WheelData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WheelData" load_steps=2 format=3 uid="uid://c7m0v7twl6m0b"]
 
 [ext_resource type="Script" path="res://data/wheel_data.gd" id="1"]
 

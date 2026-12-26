@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="FrameData" load_steps=9 format=3 uid="uid://csvp2avjeo87r"]
+
+[ext_resource type="Script" path="res://data/axle_data.gd" id="axle"]
+[ext_resource type="Resource" uid="uid://dttdvndwyvqin" path="res://data/bays/bus.tres" id="bay"]
+[ext_resource type="Resource" path="res://data/bodies/bus.tres" id="body"]
+[ext_resource type="Resource" uid="uid://duugomhh3v4by" path="res://data/engines/diesel.tres" id="e_diesel"]
+[ext_resource type="Resource" uid="uid://c2mvfg5lcap3q" path="res://data/engines/jeep.tres" id="e_jeep"]
+[ext_resource type="Script" path="res://data/frame_data.gd" id="script"]
+
+[sub_resource type="Resource" id="axle0"]
+script = ExtResource("axle")
+kind = 2
+z = -1.95
+arch = 0.55
+twin = false
+traction = 1.0
+mass = 0.0
+travel = 0.35
+stiffness = 26000.0
+damping = 3000.0
+anti_roll = 8000.0
+
+[sub_resource type="Resource" id="axle1"]
+script = ExtResource("axle")
+kind = 2
+z = 1.95
+arch = 0.55
+twin = true
+traction = 1.0
+mass = 0.0
+travel = 0.35
+stiffness = 42000.0
+damping = 4300.0
+anti_roll = 12000.0
+
+[resource]
+script = ExtResource("script")
+title = "Автобус"
+width = 2.4
+nose = -2.85
+tail = 4.15
+design_radius = 0.55
+body = ExtResource("body")
+mass = 1070.0
+center = Vector3(0, 0.76, 0.25)
+air_drag = 22.0
+turn_accel = 5.0
+balance = 0.0
+axles = Array[ExtResource("axle")]([SubResource("axle0"), SubResource("axle1")])
+color = Color(0.86, 0.6, 0.15, 1)
+clearance = 0.5
+own_engine = ExtResource("e_diesel")
+least_engine = ExtResource("e_jeep")
+own_drive = 4
+own_steering = 1
+engine_at = Vector3(0, 0.97, -2)
+engine_below = false
+engine_under_cab = false
+cab_front = -1.35
+cab_height = 0.95
+bed_height = 1.12
+bed_front = 0.16
+own_bay = ExtResource("bay")

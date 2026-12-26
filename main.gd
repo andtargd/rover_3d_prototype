@@ -4,7 +4,13 @@ extends Node3D
 const VEHICLE := preload("res://vehicle/vehicle.tscn")
 const BUILDS: Array[BuildData] = [
 	preload("res://data/builds/tuktuk.tres"),
+	preload("res://data/builds/kei.tres"),
+	preload("res://data/builds/sedan.tres"),
+	preload("res://data/builds/muscle.tres"),
 	preload("res://data/builds/jeep.tres"),
+	preload("res://data/builds/buggy.tres"),
+	preload("res://data/builds/pickup.tres"),
+	preload("res://data/builds/bus.tres"),
 	preload("res://data/builds/apc.tres"),
 ]
 
@@ -247,7 +253,7 @@ func _return_to_checkpoint() -> void:
 	horde.release_all()
 	vehicle.place(last_stop.origin, last_stop.basis)
 	camera.target = vehicle
-	camera.keep_off(build.frame.length())
+	camera.keep_off(vehicle.plan.reach + vehicle.plan.back)
 	camera.snap()
 
 func _physics_process(delta: float) -> void:
@@ -282,18 +288,22 @@ func _axis(plus: Key, plus_alt: Key, minus: Key, minus_alt: Key) -> float:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
+	var preset: int = event.physical_keycode - KEY_1 # 1-9: готовые сборки
 	if garage.visible:
-		match event.physical_keycode:
-			KEY_1: garage.choose_preset(BUILDS[0])
-			KEY_2: garage.choose_preset(BUILDS[1])
-			KEY_3: garage.choose_preset(BUILDS[2])
-			KEY_TAB: _leave_garage()
+		if preset in range(BUILDS.size()):
+			garage.choose_preset(BUILDS[preset])
+		elif event.physical_keycode == KEY_TAB:
+			_leave_garage()
 		return
 	if orders.visible:
 		match event.physical_keycode:
 			KEY_E, KEY_ESCAPE: orders.close()
 			KEY_F: orders.deliver()
 			KEY_TAB: open_garage()
+		return
+	if preset in range(BUILDS.size()):
+		if not dispatcher.towns: # в доставке случайное нажатие сбросило бы все заказы
+			restart(BUILDS[preset].with_plough(build.plough))
 		return
 	if dispatcher.towns:
 		match event.physical_keycode:
@@ -302,12 +312,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				dispatcher.next_target()
 				if dispatcher.target:
 					Sound.play("delivery/target")
-			KEY_1, KEY_2, KEY_3: return # случайное нажатие сбросило бы все заказы
 	match event.physical_keycode:
 		KEY_TAB: open_garage()
-		KEY_1: restart(BUILDS[0].with_plough(build.plough))
-		KEY_2: restart(BUILDS[1].with_plough(build.plough))
-		KEY_3: restart(BUILDS[2].with_plough(build.plough))
 		KEY_BACKSPACE: restart(build)
 		KEY_R:
 			if not finished:

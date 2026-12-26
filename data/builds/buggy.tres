@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=7 format=3 uid="uid://b6u053lnocobq"]
+
+[ext_resource type="Resource" path="res://data/bays/buggy.tres" id="bay"]
+[ext_resource type="Resource" uid="uid://c2mvfg5lcap3q" path="res://data/engines/jeep.tres" id="engine"]
+[ext_resource type="Resource" uid="uid://be2w7q0vxille" path="res://data/frames/buggy.tres" id="frame"]
+[ext_resource type="Script" path="res://data/build_data.gd" id="script"]
+[ext_resource type="Resource" uid="uid://cetakmarvlgnm" path="res://data/wheels/car.tres" id="w_car"]
+[ext_resource type="Resource" uid="uid://drda3b1vcvwob" path="res://data/wheels/jeep.tres" id="w_jeep"]
+
+[resource]
+script = ExtResource("script")
+title = "Багги"
+character = "летит по песку и кочкам, груза мало"
+frame = ExtResource("frame")
+bay = ExtResource("bay")
+front_wheel = ExtResource("w_car")
+middle_wheel = ExtResource("w_jeep")
+rear_wheel = ExtResource("w_jeep")
+third_axle = false
+engine = ExtResource("engine")
+drive = 4
+steering = 1

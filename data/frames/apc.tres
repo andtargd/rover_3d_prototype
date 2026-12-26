@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="FrameData" load_steps=9 format=3 uid="uid://wyeq2povi6ao"]
 
 [ext_resource type="Script" path="res://data/axle_data.gd" id="axle"]
-[ext_resource type="Resource" path="res://data/bays/apc.tres" id="bay"]
-[ext_resource type="Resource" path="res://data/bodies/apc.tres" id="body"]
-[ext_resource type="Resource" path="res://data/engines/diesel.tres" id="e_diesel"]
+[ext_resource type="Resource" uid="uid://bwt3nle50gd2f" path="res://data/bays/apc.tres" id="bay"]
+[ext_resource type="Resource" uid="uid://dv7tx8oa0kvxo" path="res://data/bodies/apc.tres" id="body"]
+[ext_resource type="Resource" uid="uid://duugomhh3v4by" path="res://data/engines/diesel.tres" id="e_diesel"]
 [ext_resource type="Script" path="res://data/frame_data.gd" id="script"]
 
 [sub_resource type="Resource" id="axle0"]
@@ -11,6 +11,9 @@ script = ExtResource("axle")
 kind = 1
 z = -1.52
 arch = 0.55
+twin = false
+traction = 1.0
+mass = 0.0
 travel = 0.4
 stiffness = 26000.0
 damping = 2900.0
@@ -21,6 +24,9 @@ script = ExtResource("axle")
 kind = 1
 z = 0.0
 arch = 0.55
+twin = false
+traction = 1.0
+mass = 0.0
 travel = 0.4
 stiffness = 26000.0
 damping = 2900.0
@@ -31,6 +37,9 @@ script = ExtResource("axle")
 kind = 1
 z = 1.52
 arch = 0.55
+twin = false
+traction = 1.0
+mass = 0.0
 travel = 0.4
 stiffness = 26000.0
 damping = 2900.0
@@ -43,22 +52,23 @@ width = 2.54
 nose = -2.57
 tail = 2.63
 design_radius = 0.55
+body = ExtResource("body")
 mass = 1250.0
 center = Vector3(0, 0.95, 0)
 air_drag = 32.0
 turn_accel = 7.0
 balance = 0.0
 axles = Array[ExtResource("axle")]([SubResource("axle0"), SubResource("axle1"), SubResource("axle2")])
+color = Color(0.36, 0.4, 0.33, 1)
 clearance = 0.46
 own_engine = ExtResource("e_diesel")
 own_drive = 6
 own_steering = 3
 engine_at = Vector3(0, 0.98, -1.3)
 engine_below = false
-grid = Vector3i(2, 4, 2)
+engine_under_cab = false
+cab_front = -0.7
+cab_height = 0.86
 bed_height = 0.8
-bed_z = 1.39
-side_grips = Array[float]([])
-rear_grips = Array[float]([-1.0, -0.35, 0.35, 1.0])
-body = ExtResource("body")
-bay = ExtResource("bay")
+bed_front = 0.39
+own_bay = ExtResource("bay")

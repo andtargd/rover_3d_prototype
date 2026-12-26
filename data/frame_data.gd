@@ -10,7 +10,9 @@ extends Resource
 @export var nose := -1.9
 @export var tail := 2.0
 @export var design_radius := 0.55
-## Масса одной рамы: корпус, отсек, мотор и колёса считаются отдельно.
+## Корпус: кабина с водителем. Он часть рамы и отдельно не меняется.
+@export var body: BodyData
+## Масса рамы с капотом и крыльями: корпус, отсек, мотор и колёса считаются отдельно.
 @export var mass := 250.0
 @export var center := Vector3(0, 0.6, 0)
 ## Сопротивление воздуха, Н/(м/с)²: вместе с мощностью задаёт максимальную скорость.
@@ -21,11 +23,17 @@ extends Resource
 @export var balance := 0.0
 ## Оси спереди назад.
 @export var axles: Array[AxleData] = []
+## Место под третью ось между ними; пусто - её не поставить.
+@export var spare_axle: AxleData
+## Капот, крылья, борта: всё, кроме кабины.
+@export var color := Color("8a4b2a")
 ## Просвет под рамой на колёсах design_radius, м.
 @export var clearance := 0.5
 @export_group("Родное")
 ## Самый большой мотор, под который сделаны место и подвеска. Больший торчит, меньший болтается.
 @export var own_engine: EngineData
+## Самый маленький родной; пусто - любой крупнее Blueprint.LOOSE от большого. Меньший притянут ремнями.
+@export var least_engine: EngineData
 ## Оси, которые рама ведёт и поворачивает без переделок.
 @export_flags("Перед:1", "Середина:2", "Зад:4") var own_drive := 4
 @export_flags("Перед:1", "Середина:2", "Зад:4") var own_steering := 1
@@ -34,26 +42,23 @@ extends Resource
 @export var engine_at := Vector3(0, 0.8, -1.2)
 ## Мотор стоит под отсеком: большой поднимает платформу с грузом.
 @export var engine_below := false
-## Ящиков в ряд, рядов вдоль машины, ярусов.
-@export var grid := Vector3i(2, 2, 2)
-## Пол отсека: высота и z середины.
+## Мотор стоит под кабиной: большой поднимает её вместе с водителем.
+@export var engine_under_cab := false
+## Где начинается кабина: z переднего края и высота пола.
+@export var cab_front := -0.6
+@export var cab_height := 0.77
+## Пол отсека: высота и z переднего края изнутри. Длинный чужой свисает сзади.
 @export var bed_height := 0.9
-@export var bed_z := 1.2
-## Где висят зомби: z мест на каждом борту и x мест сзади.
-@export var side_grips: Array[float] = [0.0]
-@export var rear_grips: Array[float] = [-0.4, 0.4]
-@export_group("Базовые детали")
-@export var body: BodyData
-@export var bay: BayData
+@export var bed_front := 0.7
+## Отсек, с которым рама продаётся.
+@export var own_bay: BayData
 
 const HUB_Y := -0.08         # высота ступицы на ровном месте в координатах машины
-const STEP := 0.48           # м между центрами соседних ящиков
-const PLAY := 0.08           # м, зазор ящиков в отсеке
 
 func length() -> float:
 	return tail - nose
 
-## Биты осей, которые есть у рамы: BuildData.Axle.
+## Биты осей, которые есть у рамы без добавленной третьей: BuildData.Axle.
 func axle_mask() -> int:
 	return 7 if axles.size() == 3 else 5
 
@@ -61,26 +66,6 @@ func axle_mask() -> int:
 func own(property: String) -> int:
 	return own_drive if property == "drive" else own_steering
 
-func capacity() -> int:
-	return grid.x * grid.y * grid.z
-
-## Внутренний размер отсека: ширина и длина, м.
-func bed_size() -> Vector2:
-	return Vector2(grid.x, grid.y) * STEP + Vector2.ONE * PLAY
-
 ## Высота от земли -> y в координатах машины.
 func level(height: float) -> float:
 	return height - design_radius + HUB_Y
-
-## Места одного яруса (x, z). Первыми идут ближние к середине отсека, чтобы неполный груз не перевешивал.
-func slots() -> Array[Vector2]:
-	var order := range(grid.y)
-	order.sort_custom(func(a, b):
-		var far_a := absf(a - (grid.y - 1) / 2.0)
-		var far_b := absf(b - (grid.y - 1) / 2.0)
-		return a < b if is_equal_approx(far_a, far_b) else far_a < far_b)
-	var list: Array[Vector2] = []
-	for row in order:
-		for column in grid.x:
-			list.append(Vector2((column - (grid.x - 1) / 2.0) * STEP, bed_z + (row - (grid.y - 1) / 2.0) * STEP))
-	return list

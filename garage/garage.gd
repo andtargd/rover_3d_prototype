@@ -11,8 +11,25 @@ signal reset_pressed
 
 const FRAMES: Array[FrameData] = [
 	preload("res://data/frames/tuktuk.tres"),
+	preload("res://data/frames/kei.tres"),
+	preload("res://data/frames/sedan.tres"),
+	preload("res://data/frames/muscle.tres"),
 	preload("res://data/frames/jeep.tres"),
+	preload("res://data/frames/buggy.tres"),
+	preload("res://data/frames/pickup.tres"),
+	preload("res://data/frames/bus.tres"),
 	preload("res://data/frames/apc.tres"),
+]
+const BAYS: Array[BayData] = [
+	preload("res://data/bays/tuktuk.tres"),
+	preload("res://data/bays/kei.tres"),
+	preload("res://data/bays/sedan.tres"),
+	preload("res://data/bays/muscle.tres"),
+	preload("res://data/bays/jeep.tres"),
+	preload("res://data/bays/buggy.tres"),
+	preload("res://data/bays/pickup.tres"),
+	preload("res://data/bays/bus.tres"),
+	preload("res://data/bays/apc.tres"),
 ]
 const WHEELS: Array[WheelData] = [
 	preload("res://data/wheels/moto.tres"),
@@ -36,7 +53,9 @@ const PART_SOUNDS := {        # свойство сборки -> звук уст
 }
 const RESET := "Начать сначала"
 const ORBIT_SPEED := 0.008
-const ZOOM_RANGE := Vector2(4.0, 11.0)
+const ZOOM_RANGE := Vector2(4.0, 13.0)
+const COLUMNS := 5           # больше деталей в строке не помещается, остальные - во второй
+const SMALL := 12            # размер букв там, где деталей девять
 
 @onready var _routes: HBoxContainer = %Routes
 @onready var _presets: HBoxContainer = %Presets
@@ -61,12 +80,16 @@ var _buttons: Array = [] # [кнопка, свойство, значение, н
 var _row_nodes := {}      # свойство -> [подпись, строка]
 var _angle := Vector2(-2.5, 0.35) # поворот вокруг машины и высота, рад
 var _distance := 6.5
+var _length := 0.0
 
 func _ready() -> void:
 	# Третьим идёт начало надписи некупленной детали: цена встаёт на место массы.
-	_add_row("Рама", "frame", FRAMES.map(func(f): return ["%s\n%d ящ." % [f.title, f.capacity()], f, f.title + "\n%d жет."]))
+	_add_row("Рама", "frame", FRAMES.map(func(f): return ["%s\n%d кг" % [f.title, f.mass + f.body.mass], f, f.title + "\n%d жет."]))
+	# У отсеков цена и свойства - в подсказке: девять подписей в две строки на экран не влезают.
+	_add_row("Отсек", "bay", BAYS.map(func(b): return ["%s %d" % [b.title, b.capacity()], b]))
 	for axle in [["Передние", "front_wheel"], ["Средние", "middle_wheel"], ["Задние", "rear_wheel"]]:
-		_add_row(axle[0], axle[1], WHEELS.map(func(w): return [w.title, w, w.title + " · %d"]))
+		_add_row(axle[0], axle[1], ([["Нет", null]] if axle[1] == "middle_wheel" else [])
+			+ WHEELS.map(func(w): return [w.title, w, w.title + " · %d"]))
 	for row in [["Ведущие", "drive"], ["Рулевые", "steering"]]:
 		_add_row(row[0], row[1], [["Перед", BuildData.Axle.FRONT, "Перед · %d"], ["Середина", BuildData.Axle.MIDDLE, "Серед. · %d"], ["Зад", BuildData.Axle.REAR, "Зад · %d"]])
 	_add_row("Мотор", "engine", ENGINES.map(func(e): return ["%s\n%d кг" % [e.title, e.mass], e, e.title + "\n%d жет."]))
@@ -92,7 +115,9 @@ func open(start_build: BuildData, presets: Array[BuildData]) -> void:
 	if _preset_builds.is_empty():
 		_preset_builds = presets
 		for i in presets.size():
-			var button := _button("%d  %s" % [i + 1, presets[i].title])
+			var button := _button(str(i + 1)) # номера идут в том же порядке, что рамы под ними
+			button.add_theme_font_size_override("font_size", 14)
+			button.tooltip_text = "%s: %s" % [presets[i].title, presets[i].character]
 			button.pressed.connect(choose_preset.bind(presets[i]))
 			_presets.add_child(button)
 	show()
@@ -113,7 +138,7 @@ func choose_preset(source: BuildData) -> void:
 	choose(source.with_plough(build.plough))
 
 func set_option(property: String, value: Variant) -> void:
-	if not _equal(build.get(property), value):
+	if not _equal(_current(property), value):
 		Sound.play(PART_SOUNDS.get(property, "garage/part"))
 	_put(build, property, value)
 	_apply()
@@ -130,6 +155,10 @@ func toggle_axle(property: String, axle: int) -> void:
 func _put(target: BuildData, property: String, value: Variant) -> void:
 	if property == "frame":
 		target.move_to(value)
+	elif property == "middle_wheel" and target.frame.spare_axle: # вместе с колёсами ставится сама ось
+		if value:
+			target.middle_wheel = value
+		target.set_third_axle(value != null)
 	else:
 		target.set(property, value)
 
@@ -144,10 +173,18 @@ func _trial(item: Array) -> BuildData:
 	_put(trial, item[1], value)
 	return trial
 
+## Что сейчас стоит. Средних колёс нет, пока нет третьей оси.
+func _current(property: String) -> Variant:
+	return null if property == "middle_wheel" and not build.has_middle() else build.get(property)
+
 func _is_axle(property: String) -> bool:
 	return property in ["drive", "steering"]
 
 func show_vehicle(vehicle: Vehicle) -> void:
+	var length := vehicle.plan.reach + vehicle.plan.back
+	if length != _length: # длинную машину видно целиком
+		_distance = clampf(3.6 + length * 0.9, ZOOM_RANGE.x, ZOOM_RANGE.y)
+	_length = length
 	_vehicle = vehicle
 
 func _apply() -> void:
@@ -160,12 +197,14 @@ func _apply() -> void:
 			build.title = _preset_builds[i].title
 			build.character = _preset_builds[i].character
 	for item in _buttons:
-		var on: bool = build.axles_of(item[1]) & item[2] != 0 if _is_axle(item[1]) else _equal(build.get(item[1]), item[2])
+		var on: bool = build.axles_of(item[1]) & item[2] != 0 if _is_axle(item[1]) else _equal(_current(item[1]), item[2])
 		item[0].set_pressed_no_signal(on)
 		if _is_axle(item[1]):
-			item[0].visible = item[2] & build.frame.axle_mask() != 0
+			item[0].visible = item[2] & build.axle_mask() != 0
+		elif item[1] == "middle_wheel" and item[2] == null:
+			item[0].visible = build.frame.spare_axle != null
 	for node in _row_nodes["middle_wheel"]:
-		node.visible = build.has_middle()
+		node.visible = build.has_middle() or build.frame.spare_axle != null
 	_verdict.text = "Мастер: " + Master.new(Blueprint.new(build), _boxes()).verdict()
 	if career:
 		career.keep(build)
@@ -181,10 +220,15 @@ func _boxes() -> int:
 ## Подсказка: что за деталь, как она встанет и что изменится в машине. Считается, когда курсор навели на кнопку.
 func _hint(item: Array) -> String:
 	var on: bool = item[0].button_pressed
+	var price := _price(item)
 	var now := Master.new(Blueprint.new(build), _boxes())
 	var lines: Array[String] = []
 	if item[5]:
 		lines.append(item[5])
+	if price and item[1] == "bay":
+		lines.append("Продаётся вместе с рамой: %d жет." % price)
+	if item[1] == "middle_wheel" and build.frame.spare_axle and item[2]:
+		lines.append("Третья ось под кузовом: %d кг с мостом" % (build.frame.spare_axle.mass + item[2].mass * 2.0))
 	if on and _is_axle(item[1]) and build.axles_of(item[1]) == item[2]:
 		lines.append("Последняя %s ось: сначала включи другую" % ("ведущая" if item[1] == "drive" else "рулевая"))
 	elif not on or _is_axle(item[1]):
@@ -199,16 +243,23 @@ func _hint(item: Array) -> String:
 func can_drive() -> bool:
 	return not career or (career.cost(build) == 0 and aboard <= build.capacity())
 
+## Сколько ещё платить за деталь на кнопке; 0 - куплена или бесплатна.
+func _price(item: Array) -> int:
+	if not career:
+		return 0
+	if _is_axle(item[1]):
+		return 0 if item[2] & build.frame.own(item[1]) else career.price(item[1], Career.EXTRA)
+	var price := career.price(item[1], item[2])
+	if item[1] == "middle_wheel" and item[2] and build.frame.spare_axle:
+		price += career.price("axle", Career.EXTRA)
+	return price
+
 func _show_prices() -> void:
 	%MoneyRow.visible = career != null
 	_reset.text = RESET
 	for item in _buttons:
-		var price := 0
-		if career and not _is_axle(item[1]):
-			price = career.price(item[1], item[2])
-		elif career and not item[2] & build.frame.own(item[1]):
-			price = career.price(item[1], Career.EXTRA)
-		item[0].text = item[4] % price if price else item[3]
+		var price := _price(item)
+		item[0].text = item[4] % price if price and item[4] else item[3]
 		if price:
 			item[0].add_theme_color_override("font_color", Color("ffcc66") if price <= career.money else Color("b58a5c"))
 		else:
@@ -291,8 +342,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _add_row(title: String, property: String, options: Array) -> void:
 	var label := Label.new()
 	label.text = title
+	label.add_theme_font_size_override("font_size", 14)
 	_rows.add_child(label)
-	var row := HBoxContainer.new()
+	var row := GridContainer.new()
+	row.columns = mini(options.size(), COLUMNS)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows.add_child(row)
 	_row_nodes[property] = [label, row]
@@ -304,9 +357,18 @@ func _add_row(title: String, property: String, options: Array) -> void:
 			hint = option[1].note
 		elif option[1] is WheelData:
 			hint = ("Радиус %.2f м, %d кг" % [option[1].radius, option[1].mass]).replace(".", ",")
-			button.add_theme_font_size_override("font_size", 14)
+			button.add_theme_font_size_override("font_size", 14 if options.size() < 4 else 13)
 		elif option[1] is EngineData:
 			hint = "%d кВт, тяга %d Н" % [roundi(option[1].power / 1000.0), option[1].max_force]
+		elif option[1] is BayData:
+			hint = "Ящиков %d, %d кг. Зомби груз %s" % [option[1].capacity(), option[1].mass, "не достают" if not option[1].open else
+				"достают через окна, вдвое реже" if option[1].windows else "с крыши достают вдвое реже" if option[1].rack else "достают"]
+		if options.size() > COLUMNS:
+			button.add_theme_font_size_override("font_size", SMALL)
+			button.add_theme_constant_override("line_spacing", -4)
+		elif property in ["engine", "plough"]:
+			button.add_theme_font_size_override("font_size", 14)
+			button.add_theme_constant_override("line_spacing", -3)
 		row.add_child(button)
 		var item := [button, property, option[1], option[0], option[2] if option.size() > 2 else "", hint]
 		_buttons.append(item)

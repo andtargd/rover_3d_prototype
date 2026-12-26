@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BodyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/body_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+title = "Маслкар"
+mass = 130.0
+center = Vector3(0, 0.4, 0.6)
+health = 100.0
+color = Color(0.2, 0.2, 0.23, 1)
+width = 1.7
+length = 0.94
+height = 1.11
+side_grips = Array[float]([0.5])

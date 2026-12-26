@@ -28,7 +28,7 @@ func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camer
 		vehicle.cargo.count(), vehicle.cargo.capacity, int(time) / 60, fmod(time, 60.0), vehicle.surface_name()]
 	_orders.hide()
 	_prompt.hide()
-	_keys.text = KEYS % ["на колёса у последних флажков", "1–3: машина · Tab: гараж"]
+	_keys.text = KEYS % ["на колёса у последних флажков", "1–9: машина · Tab: гараж"]
 	if vehicle.cargo.count() == 0 and not vehicle.cargo.strapped:
 		_cargo.text = "Груз потерян. Backspace: заново\n" + _cargo.text
 	if vehicle.health < vehicle.build.frame.body.health or horde.killed > 0 or not horde.zombies.is_empty():

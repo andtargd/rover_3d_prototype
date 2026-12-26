@@ -17,27 +17,36 @@ func _run() -> void:
 		_check_store()
 	var number := 0
 	var tried := 0
+	var lost := 0
 	for build in all_builds():
 		number += 1
 		if number % parts != part:
 			continue
 		tried += 1
+		BuildStore.save_build(build)
+		lost += int(not BuildStore.load_build(main.BUILDS[0]).same_as(build))
 		var bad := await _try_build(build)
 		if bad:
 			failed += 1
 			print("  FAIL %s: %s" % [describe(build), bad])
+	check(lost == 0, "сохранение и загрузка этих сборок")
 	print("часть %d: сборок %d, ошибок %d" % [part, tried, failed])
 	quit(mini(failed, 100))
 
-## Все сочетания колёс по осям, моторов и ведущих осей: 972. Рулевые оси и ковш - выборочно: их перебор по кругу
+## Все сочетания колёс по осям, моторов и ведущих осей, у пикапа ещё и с третьей осью: 2376. Рулевые оси, ковш, отсек - выборочно: их перебор по кругу
 ## сдвинут относительно остальных, поэтому каждый вариант встречается с разными деталями.
 func all_builds() -> Array[BuildData]:
 	var list: Array[BuildData] = []
+	var bases: Array[BuildData] = []
 	for frame in Garage.FRAMES:
-		var first := BuildData.new()
-		first.frame = frame
+		for third in [false, true] if frame.spare_axle else [false]:
+			var base := BuildData.new()
+			base.move_to(frame)
+			base.set_third_axle(third)
+			bases.append(base)
+	for first in bases:
 		var options: Array[BuildData] = [first]
-		var masks := range(1, 8).filter(func(mask): return mask & frame.axle_mask() == mask)
+		var masks := range(1, 8).filter(func(mask): return mask & first.axle_mask() == mask)
 		for property: String in Array(first.axle_slots()) + ["engine", "drive"]:
 			var next: Array[BuildData] = []
 			for build in options:
@@ -51,11 +60,13 @@ func all_builds() -> Array[BuildData]:
 				options[i].steering = masks[i / 3 % masks.size()]
 			if i % 7 == 3:
 				options[i].plough = Garage.PLOUGHS[2]
+			if i % 2: # половина сборок - с чужим отсеком; все сочетания отдельно гоняет tests/bays.gd
+				options[i].bay = Garage.BAYS[i / 2 % 9]
 		list.append_array(options)
 	return list
 
 func describe(b: BuildData) -> String:
-	return "%s, %s, %s мотор, привод %d, руль %d, %s" % [b.frame.title,
+	return "%s, отсек %s, %s, %s мотор, привод %d, руль %d, %s" % [b.frame.title, b.bay.title,
 		"/".join(b.axle_wheels().map(func(w): return w.title)), b.engine.title, b.drive, b.steering, b.plough.title if b.plough else "без навески"]
 
 ## Пустая строка - сборка в порядке.
@@ -63,15 +74,20 @@ func _try_build(build: BuildData) -> String:
 	main._rebuild(build)
 	car = main.vehicle
 	car.handbrake = true
+	# Мастер предупредил, что с четырьмя ящиками нос задерёт: такой можно осесть на хвост и буксовать, но не ломать физику.
+	var master := Master.new(car.plan, 4)
+	var heavy_tail := master.most_boxes() < 4
 	await drive(2.0, 0, 0)
+	# Длинный салон автобуса на малой раме качается дольше, но тоже должен замереть.
+	await drive(2.0, 0, 0, func(): return car.linear_velocity.length() < 0.05 and car.angular_velocity.length() < 0.05)
 	if car.cargo.count() < 4:
 		return "на стоянке осталось ящиков: %d" % car.cargo.count()
-	if car.global_basis.y.y < 0.97:
+	if car.global_basis.y.y < 0.97 and not heavy_tail:
 		return "на стоянке наклон %.0f°" % rad_to_deg(acos(car.global_basis.y.y))
-	if car.linear_velocity.length() > 0.05 or car.angular_velocity.length() > 0.05:
+	if not heavy_tail and (car.linear_velocity.length() > 0.05 or car.angular_velocity.length() > 0.05):
 		return "на стоянке не успокоилась: %.2f м/с" % car.linear_velocity.length()
 	for wheel in car.wheels:
-		if not wheel.grounded or wheel.load_force < 50.0:
+		if not heavy_tail and (not wheel.grounded or wheel.load_force < 50.0):
 			return "колесо не держит вес: %s" % str(car.wheels.map(func(w): return roundi(w.load_force / 9.8)))
 		# Перегруженная подвеска может лечь на отбойник, но не продавить его.
 		if wheel.compression > wheel.travel + 0.03:
@@ -88,9 +104,12 @@ func _try_build(build: BuildData) -> String:
 		return false
 	await drive(2.0, 1, 0, watch)
 	var way := car.global_position.distance_to(from)
-	if not way > 1.5:
+	# Передний привод под чужим тяжёлым хвостом трогается вяло, и мастер это говорит. Чем дольше обещанный разгон, тем короче путь.
+	var sprint := master.sprint(30.0)
+	var least := 1.5 if sprint <= Master.SLOW else (1.0 if sprint <= Master.CRAWL else 0.3)
+	if not way > (0.0 if heavy_tail else least):
 		return "за 2 с проехала %.1f м" % way
-	if state[2] < 0.7:
+	if state[2] < 0.7 and not heavy_tail:
 		return "на прямой встала на дыбы: %.0f°" % rad_to_deg(acos(state[2]))
 	await drive(1.0, 1, 1, watch)
 	if not (state[0] < 30.0 and state[1] < 15.0) or not car.global_position.is_finite():
@@ -101,11 +120,6 @@ func _try_build(build: BuildData) -> String:
 
 func _check_store() -> void:
 	var fallback: BuildData = main.BUILDS[0]
-	var lost := 0
-	for build in all_builds():
-		BuildStore.save_build(build)
-		lost += int(not BuildStore.load_build(fallback).same_as(build))
-	check(lost == 0, "сохранение и загрузка сборок")
 	var file := FileAccess.open(BuildStore.path, FileAccess.WRITE)
 	file.store_string("[build]\nframe=\"res://main.tscn\"\nengine=\"6\"\n")
 	file.close()
@@ -113,9 +127,9 @@ func _check_store() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BuildStore.path))
 	check(BuildStore.load_build(fallback) == fallback, "без сохранения берётся готовая сборка")
 	var garage: Garage = main.garage
-	garage.choose(main.BUILDS[2])
+	garage.choose(main.BUILDS[APC])
 	garage.toggle_axle("drive", BuildData.Axle.FRONT)
-	check(main.BUILDS[2].drive == 7 and garage.build.drive == 6 and garage.build.title == "Своя сборка", "правка не портит готовую сборку")
+	check(main.BUILDS[APC].drive == 7 and garage.build.drive == 6 and garage.build.title == "Своя сборка", "правка не портит готовую сборку")
 	# На новую раму переезжает всё, что стояло: гараж ничего не меняет и не гасит.
 	garage.set_option("frame", Garage.FRAMES[0])
 	check(garage.build.engine == Garage.ENGINES[3] and garage.build.rear_wheel == Garage.WHEELS[2] and garage.build.drive == BuildData.Axle.REAR,
@@ -130,7 +144,7 @@ func _check_store() -> void:
 	garage.toggle_axle("drive", BuildData.Axle.REAR)
 	check(garage.build.axles_of("drive") == BuildData.Axle.FRONT and main.vehicle.wheels[0].driven and not main.vehicle.wheels[1].driven, "передний привод")
 	_check_old_options(fallback)
-	garage.choose(main.BUILDS[1])
+	garage.choose(main.BUILDS[JEEP])
 	check(garage.build.title == "Джип" and main.vehicle.build == garage.build, "готовая сборка узнаётся, машина обновлена")
 
 ## До масок привод был 1 (зад) или 2 (все), рулевые 0 (перед) или 1 (перед и зад).

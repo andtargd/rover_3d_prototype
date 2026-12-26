@@ -71,7 +71,7 @@ func _ride() -> void:
 	await wait(1.0)
 	levels(["ambience/desert"], "в гараже ветер")
 	check(level("engine/moto_idle") == 0.0, "в гараже мотор молчит")
-	for index in 3:
+	for index: int in [0, JEEP, APC]:
 		var engine: String = "engine/" + main.BUILDS[index].engine.voice
 		Sound.heard.clear()
 		await spawn(index, 28, 21, 90)
@@ -90,11 +90,11 @@ func _ride() -> void:
 	car.handbrake = false
 	await wait(0.2)
 	heard(["wheels/handbrake_off"], "ручник отпущен")
-	await spawn(1, 0, 35, 180)
+	await spawn(JEEP, 0, 35, 180)
 	await drive(3.0, 1, 0)
 	levels(["wheels/roll_sand"], "песок")
 	car.linear_velocity = Vector3.ZERO
-	await spawn(2, 0, 40, 180)
+	await spawn(APC, 0, 40, 180)
 	await drive(0.4, 1, 0)
 	print("       трогается в песке: буксование %.2f" % level("wheels/spin_sand"))
 	await spawn(0, 0, 0)
@@ -124,12 +124,12 @@ func _crashes() -> void:
 		heard([plan[1]], "скала, %d км/ч" % plan[0])
 	await _hit(Debris.new(), 30.0)
 	heard(["crash/debris"], "остов машины, 30 км/ч")
-	await spawn(1, 0, 0)
+	await spawn(JEEP, 0, 0)
 	Sound.heard.clear()
 	await drive(3.0, 0.5, 0.3)
 	check(not Sound.heard.keys().any(func(n): return n.begins_with("crash/")), "на ровном ударов нет: %s" % Sound.heard)
 	# Вдоль скалы, борт прижат к ней.
-	await spawn(1, 0, 0)
+	await spawn(JEEP, 0, 0)
 	var rock := Rock.new()
 	rock.size = Vector3(2, 3, 30)
 	main.track.add_child(rock)
@@ -148,7 +148,7 @@ func _crashes() -> void:
 	await wait(1.5)
 	heard(["crash/rollover"], "опрокинулась")
 	plough = Garage.PLOUGHS[2]
-	await spawn(2, 0, 10)
+	await spawn(APC, 0, 10)
 	Sound.heard.clear()
 	push(9.0)
 	car.angular_velocity = -car.global_basis.x * 2.5
@@ -158,7 +158,7 @@ func _crashes() -> void:
 
 ## Въехать носом в препятствие.
 func _hit(wall: Node3D, kmh: float) -> void:
-	await spawn(1, 0, 6)
+	await spawn(JEEP, 0, 6)
 	if wall is Rock:
 		wall.size = Vector3(8, 3, 2)
 	main.track.add_child(wall)
@@ -170,7 +170,7 @@ func _hit(wall: Node3D, kmh: float) -> void:
 
 func _undead() -> void:
 	print("== Зомби")
-	await spawn(1, 0, 0)
+	await spawn(JEEP, 0, 0)
 	car.handbrake = true
 	var sleeper := put(0, 12, false)
 	sleeper._voice = 0.0
@@ -188,13 +188,13 @@ func _undead() -> void:
 	push(8.0)
 	await drive(6.0, 0.7, 1.0, func(): return main.horde.hanging() == 0)
 	heard(["zombie/shake_off"], "стряхнули")
-	await spawn(1, 0, 6)
+	await spawn(JEEP, 0, 6)
 	put(0, 0)
 	Sound.heard.clear()
 	push(5.0)
 	await wait(1.0)
 	heard(["zombie/hit"], "сбит на 18 км/ч")
-	await spawn(1, 0, 12)
+	await spawn(JEEP, 0, 12)
 	put(0, 5)
 	push(11.0)
 	await wait(3.0)
@@ -204,7 +204,7 @@ func _ploughs() -> void:
 	print("== Навеска")
 	for plan in [[0, "plough/wedge"], [1, "plough/spikes"], [2, "plough/scoop"]]:
 		plough = Garage.PLOUGHS[plan[0]]
-		await spawn(1, 0, 8)
+		await spawn(JEEP, 0, 8)
 		put(0, 1.5)
 		Sound.heard.clear()
 		push(9.0)
@@ -228,19 +228,19 @@ func _delivery() -> void:
 	print("== Маршруты и доставка")
 	main.select_route(0)
 	await physics_frame
-	main.restart(main.BUILDS[1])
+	main.restart(main.BUILDS[JEEP])
 	Sound.heard.clear()
 	for i in range(1, main.route.size()):
 		main._on_checkpoint(main.route[i])
 	heard(["route/checkpoint", "route/finish"], "флажки и финиш")
-	main.restart(main.BUILDS[1])
+	main.restart(main.BUILDS[JEEP])
 	main.vehicle.cargo._lost = {1: true, 2: true, 3: true, 4: true}
 	for i in range(1, main.route.size()):
 		main._on_checkpoint(main.route[i])
 	heard(["route/fail"], "финиш без груза")
 	main.select_route(main.DELIVERY)
 	await physics_frame
-	main.restart(main.BUILDS[2])
+	main.restart(main.BUILDS[APC])
 	car = main.vehicle
 	car.handbrake = true
 	await wait(1.5)
@@ -305,8 +305,8 @@ func _shop() -> void:
 	main.select_route(main.DELIVERY)
 	await physics_frame
 	var garage: Garage = main.garage
-	garage.choose(main.BUILDS[1])
-	for plan in [["rear_wheel", Garage.WHEELS[1], "garage/wheel"], ["engine", Garage.ENGINES[1], "garage/engine"], ["frame", Garage.FRAMES[2], "garage/frame"],
+	garage.choose(main.BUILDS[JEEP])
+	for plan in [["rear_wheel", Garage.WHEELS[1], "garage/wheel"], ["engine", Garage.ENGINES[1], "garage/engine"], ["frame", Garage.FRAMES[APC], "garage/frame"],
 			["plough", Garage.PLOUGHS[0], "garage/plough"], ["steering", 5, "garage/part"]]:
 		await wait(0.2)
 		Sound.heard.clear()

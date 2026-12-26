@@ -1,8 +1,11 @@
 extends SceneTree
 ## Проверка этапа 1 без окна:
 ## godot --headless --path . --fixed-fps 60 --script res://tests/stage1.gd -- 0
-## Гоняет сборку с этим номером (0-2, без номера - все) по площадке и печатает измерения.
-## Сборки независимы: быстрее запускать их тремя процессами одновременно.
+## Гоняет сборку с этим номером (0-8, без номера - все) по площадке и печатает измерения.
+## Сборки независимы: быстрее запускать их отдельными процессами одновременно.
+
+const JEEP := 4             # номера готовых сборок и рам, на которых проверяется всё, что от машины не зависит
+const APC := 8
 
 var main: Node
 var car: Vehicle
@@ -62,7 +65,7 @@ func _run() -> void:
 	await physics_frame
 
 	var args := OS.get_cmdline_user_args()
-	for index in ([int(args[0])] if args else range(3)):
+	for index in ([int(args[0])] if args else range(main.BUILDS.size())):
 		print("\n== ", main.BUILDS[index].title)
 		# Ящики на стоянке
 		await spawn(index)
@@ -169,7 +172,7 @@ func _run() -> void:
 				car.throttle = 1.0 if car.speed_kmh() < 12.0 else 0.0
 				return car.global_position.x < -38.0)
 			var passed := tg < 8.0
-			check(passed == (index < 2 or gap[0] > -5.0), "проезд %s м: %s" % [gap[1], "прошёл" if passed else "не пролез"])
+			check(passed == (car.full_width() < 2.2 or gap[0] > -5.0), "проезд %s м: %s" % [gap[1], "прошёл" if passed else "не пролез"])
 
 		# Возврат на колёса: потерянные ящики не возвращаются
 		await spawn(index)

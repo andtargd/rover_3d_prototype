@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="FrameData" load_steps=8 format=3 uid="uid://cc2q5e08nu0n7"]
+
+[ext_resource type="Script" path="res://data/axle_data.gd" id="axle"]
+[ext_resource type="Resource" path="res://data/bays/kei.tres" id="bay"]
+[ext_resource type="Resource" path="res://data/bodies/kei.tres" id="body"]
+[ext_resource type="Resource" uid="uid://bvt6k7bi608lv" path="res://data/engines/car.tres" id="e_car"]
+[ext_resource type="Script" path="res://data/frame_data.gd" id="script"]
+
+[sub_resource type="Resource" id="axle0"]
+script = ExtResource("axle")
+kind = 1
+z = -0.95
+arch = 0.42
+twin = false
+traction = 1.0
+mass = 0.0
+travel = 0.22
+stiffness = 17000.0
+damping = 1300.0
+anti_roll = 8000.0
+
+[sub_resource type="Resource" id="axle1"]
+script = ExtResource("axle")
+kind = 2
+z = 0.95
+arch = 0.42
+twin = false
+traction = 1.0
+mass = 0.0
+travel = 0.22
+stiffness = 22000.0
+damping = 1600.0
+anti_roll = 8000.0
+
+[resource]
+script = ExtResource("script")
+title = "Кей-трак"
+width = 1.48
+nose = -1.58
+tail = 1.62
+design_radius = 0.32
+body = ExtResource("body")
+mass = 259.0
+center = Vector3(0, 0.45, 0.05)
+air_drag = 7.0
+turn_accel = 5.5
+balance = 0.0
+axles = Array[ExtResource("axle")]([SubResource("axle0"), SubResource("axle1")])
+color = Color(0.62, 0.67, 0.64, 1)
+clearance = 0.36
+own_engine = ExtResource("e_car")
+own_drive = 4
+own_steering = 1
+engine_at = Vector3(0, 0.58, -0.35)
+engine_below = false
+engine_under_cab = true
+cab_front = -1.57
+cab_height = 0.5
+bed_height = 0.74
+bed_front = -0.04
+own_bay = ExtResource("bay")

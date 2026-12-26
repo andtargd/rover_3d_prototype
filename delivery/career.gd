@@ -7,28 +7,36 @@ static var path := "user://career.cfg" # тесты подменяют, чтоб
 const SECTION := "career"
 const VERSION := 4           # 1 - колёс и моторов было по два класса, 2 - рамы были плитами трёх размеров,
                              # 3 - привод и руль выбирались из двух вариантов
-const EXTRA := "extra"       # ведущая или рулевая ось, которую рама сама не вела
+const EXTRA := "extra"       # ось, которой у рамы не было, или которую она сама не вела или не поворачивала
 const START: BuildData = preload("res://data/builds/tuktuk.tres")
 
 ## Вся кривая прогрессии: [свойство сборки, значение, цена, название], по возрастанию цены.
 ## Средний заказ приносит около 175 жетонов.
-## Чего здесь нет, то бесплатно: детали тук-тука, родной привод и руль, базовые корпус и отсек каждой рамы.
-## Колёса, моторы, привод и тяги покупаются один раз и встают на любую раму.
+## Чего здесь нет, то бесплатно: детали тук-тука, родной привод и руль.
+## Отсек идёт с рамой: куплена рама - ставь его на любую другую.
+## Колёса, моторы, привод, тяги и третья ось покупаются один раз и встают на любую раму.
 const UPGRADES := [
 	["plough", "wedge", 400, "клин"],
+	["frame", "sedan", 450, "рама седана"],
+	["frame", "kei", 550, "рама кей-трака"],
 	["frame", "jeep", 600, "рама джипа"],
 	["wheel", "car", 750, "легковые колёса"],
 	["engine", "car", 900, "легковой мотор"], # в тук-туке он сразу ускоряет рейсы на четверть, поэтому дороже колёс
+	["frame", "buggy", 1000, "рама багги"],
 	["plough", "spikes", 1150, "шипы"],
+	["frame", "muscle", 1250, "рама маслкара"],
 	["steering", EXTRA, 1400, "рулевые тяги"],
+	["axle", EXTRA, 1550, "третья ось"],
 	["wheel", "jeep", 1700, "колёса джипа"],
 	["drive", EXTRA, 2000, "привод на любую ось"],
+	["frame", "pickup", 2200, "рама пикапа"],
 	["engine", "jeep", 2400, "мотор V8"],
 	["plough", "scoop", 2800, "ковш"],
+	["frame", "bus", 3200, "рама автобуса"],
 	["frame", "apc", 3500, "рама БТРа"],
 	["engine", "diesel", 4000, "дизель"],
 ]
-const BUY_ORDER := ["frame", "wheel", "engine", "drive", "steering", "plough"] # чего не хватает, предлагается в этом порядке
+const BUY_ORDER := ["frame", "axle", "wheel", "engine", "drive", "steering", "plough"] # чего не хватает, предлагается в этом порядке
 ## Прогресс версии 2: рамы стали другими, за исчезнувшие детали возвращаются жетоны.
 const OLD_NAMES := {"frame:wide_light": "frame:jeep", "frame:long_heavy": "frame:apc"}
 const RENAMED_4 := {"drive:2": "drive:extra", "steering:1": "steering:extra"}
@@ -157,8 +165,12 @@ func _parts(wanted: BuildData) -> Array:
 	return range(UPGRADES.size()).filter(func(i):
 		var property: String = UPGRADES[i][0]
 		if UPGRADES[i][1] is String and UPGRADES[i][1] == EXTRA:
-			return wanted.foreign(property) != 0
-		var values: Array = wanted.axle_wheels() if property == "wheel" else [wanted.get(property)]
+			return wanted.has_extra() if property == "axle" else wanted.foreign(property) != 0
+		var values: Array = [wanted.get(property)]
+		if property == "wheel":
+			values = wanted.axle_wheels()
+		elif property == "frame":
+			values = [wanted.frame, wanted.bay]
 		return values.any(func(value): return _find(property, value) == i))
 
 func _find(property: String, value: Variant) -> int:
@@ -166,6 +178,8 @@ func _find(property: String, value: Variant) -> int:
 	var key: Variant = value.resource_path.get_file().get_basename() if value is Resource else value
 	if property.ends_with("_wheel"):
 		property = "wheel"
+	elif property == "bay":
+		property = "frame"
 	for i in UPGRADES.size():
 		if UPGRADES[i][0] == property and typeof(UPGRADES[i][1]) == typeof(key) and UPGRADES[i][1] == key:
 			return i

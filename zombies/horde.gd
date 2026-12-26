@@ -144,9 +144,6 @@ func release_all() -> void:
 func _make_slots() -> void:
 	slots.clear()
 	var feet := vehicle.ground_y() + 0.25
-	var frame := vehicle.build.frame
-	for side in [-1.0, 1.0]:
-		for z in frame.side_grips:
-			slots.append([Vector3(side * (frame.width / 2.0 + 0.2), feet, z), Vector3(side, 0, 0)])
-	for x in frame.rear_grips:
-		slots.append([Vector3(x, feet, hull.end.z + 0.2), Vector3(0, 0, 1)])
+	for grip in vehicle.plan.grips():
+		var at: Vector2 = grip[0] + grip[1] * 0.2
+		slots.append([Vector3(at.x, feet, at.y), Vector3(grip[1].x, 0, grip[1].y)])

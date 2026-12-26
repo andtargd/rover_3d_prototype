@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EngineData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="EngineData" load_steps=2 format=3 uid="uid://3c8jyku78uuc"]
 
 [ext_resource type="Script" path="res://data/engine_data.gd" id="1"]
 
@@ -9,3 +9,4 @@ mass = 30.0
 max_force = 2700.0
 power = 9500.0
 voice = "moto"
+pitch = 1.0

@@ -1,10 +1,14 @@
-[gd_resource type="Resource" script_class="BayData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BayData" load_steps=2 format=3 uid="uid://bwt3nle50gd2f"]
 
 [ext_resource type="Script" path="res://data/bay_data.gd" id="script"]
 
 [resource]
 script = ExtResource("script")
-title = "Базовый"
+title = "БТР"
 mass = 50.0
+color = Color(0.306, 0.34, 0.28, 1)
+grid = Vector3i(2, 4, 2)
 wall = 0.95
 open = false
+side_grips = Array[float]([])
+rear_grips = Array[float]([-1.0, -0.35, 0.35, 1.0])

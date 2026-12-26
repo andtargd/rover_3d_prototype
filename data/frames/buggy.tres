@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="FrameData" load_steps=8 format=3 uid="uid://be2w7q0vxille"]
+
+[ext_resource type="Script" path="res://data/axle_data.gd" id="axle"]
+[ext_resource type="Resource" path="res://data/bays/buggy.tres" id="bay"]
+[ext_resource type="Resource" path="res://data/bodies/buggy.tres" id="body"]
+[ext_resource type="Resource" uid="uid://c2mvfg5lcap3q" path="res://data/engines/jeep.tres" id="e_jeep"]
+[ext_resource type="Script" path="res://data/frame_data.gd" id="script"]
+
+[sub_resource type="Resource" id="axle0"]
+script = ExtResource("axle")
+kind = 1
+z = -1.2
+arch = 0.55
+twin = false
+traction = 1.0
+mass = 0.0
+travel = 0.5
+stiffness = 9500.0
+damping = 900.0
+anti_roll = 3500.0
+
+[sub_resource type="Resource" id="axle1"]
+script = ExtResource("axle")
+kind = 1
+z = 1.2
+arch = 0.55
+twin = false
+traction = 1.0
+mass = 0.0
+travel = 0.55
+stiffness = 14000.0
+damping = 1400.0
+anti_roll = 5000.0
+
+[resource]
+script = ExtResource("script")
+title = "Багги"
+width = 1.75
+nose = -1.72
+tail = 1.88
+design_radius = 0.485
+body = ExtResource("body")
+mass = 190.0
+center = Vector3(0, 0.55, -0.1)
+air_drag = 7.5
+turn_accel = 7.0
+balance = 0.0
+axles = Array[ExtResource("axle")]([SubResource("axle0"), SubResource("axle1")])
+color = Color(0.2, 0.46, 0.46, 1)
+clearance = 0.38
+own_engine = ExtResource("e_jeep")
+own_drive = 4
+own_steering = 1
+engine_at = Vector3(0, 0.7, 1.45)
+engine_below = true
+engine_under_cab = false
+cab_front = -0.71
+cab_height = 0.42
+bed_height = 1.06
+bed_front = 0.28
+own_bay = ExtResource("bay")

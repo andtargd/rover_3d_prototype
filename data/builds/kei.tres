@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=6 format=3 uid="uid://b0krrvtvesofv"]
+
+[ext_resource type="Resource" path="res://data/bays/kei.tres" id="bay"]
+[ext_resource type="Resource" uid="uid://bvt6k7bi608lv" path="res://data/engines/car.tres" id="engine"]
+[ext_resource type="Resource" uid="uid://cc2q5e08nu0n7" path="res://data/frames/kei.tres" id="frame"]
+[ext_resource type="Script" path="res://data/build_data.gd" id="script"]
+[ext_resource type="Resource" uid="uid://c7m0v7twl6m0b" path="res://data/wheels/moto.tres" id="w_moto"]
+
+[resource]
+script = ExtResource("script")
+title = "Кей-трак"
+character = "много груза при малом размере, высокий и узкий"
+frame = ExtResource("frame")
+bay = ExtResource("bay")
+front_wheel = ExtResource("w_moto")
+middle_wheel = ExtResource("w_moto")
+rear_wheel = ExtResource("w_moto")
+third_axle = false
+engine = ExtResource("engine")
+drive = 5
+steering = 1

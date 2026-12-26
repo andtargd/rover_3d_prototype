@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BayData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/bay_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+title = "Седан"
+mass = 50.0
+color = Color(0.504, 0.216, 0.153, 1)
+grid = Vector3i(2, 2, 1)
+rack = Vector2i(2, 3)
+rack_z = -1.15
+wall = 0.2
+open = true
+side_grips = Array[float]([0.0])
+rear_grips = Array[float]([-0.4, 0.4])

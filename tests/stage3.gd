@@ -13,6 +13,15 @@ const PATHS := [
 	["Камни", 2, "камни", ["RocksA", "RocksField", "RocksB", "RocksC"]],
 ]
 const TIME_LIMIT := 150.0
+# Кто здесь не проедет готовой сборкой и так и задумано. Седан и автобус не берут 30°, в гору по песку не тянет задний привод,
+# а ворота проезда по 2,4 м сдвинуты друг от друга: между ними изворачиваются только тук-тук и кей-трак.
+const STUCK := {
+	"круто": ["Седан", "Автобус"],
+	"песок": ["Кей-трак", "Седан", "Маслкар", "Автобус"],
+	"проезд": ["Седан", "Маслкар", "Джип", "Багги", "Пикап", "Автобус", "БТР"],
+}
+# Кто может зацепиться и вернуться к точке, но доезжает: кей в воротах впритык, низкий седан и длинный пикап садятся на камни.
+const SNAGS := {"проезд": ["Кей-трак"], "камни": ["Седан", "Пикап"]}
 
 var path := PackedVector3Array()
 var speeds := PackedFloat32Array()
@@ -29,16 +38,24 @@ func _run() -> void:
 	main.set_physics_process(false)
 	if part == 0:
 		await _check_flow()
-	for number in PATHS.size() * 3:
+	for number in PATHS.size() * main.BUILDS.size():
 		if number % parts == part:
-			await _race(PATHS[number / 3], number % 3)
+			await _race(PATHS[number % PATHS.size()], main.BUILDS[number / PATHS.size()])
+	# Рама, которой крутой подъём не по силам, заезжает с другими деталями: тупиков нет.
+	for index: int in [2, 7]:
+		if index % parts == part:
+			var build: BuildData = main.BUILDS[index].duplicate()
+			build.title += " 4×4"
+			build.drive = BuildData.Axle.FRONT | BuildData.Axle.REAR
+			build.engine = Garage.ENGINES[2 if index == 2 else 3]
+			await _race(PATHS[2], build)
 	quit(failed)
 
-func _race(plan: Array, index: int) -> void:
+func _race(plan: Array, build: BuildData) -> void:
 	if main.route_index != plan[1]:
 		main.select_route(plan[1])
 	_plan_path(plan[3])
-	main.restart(main.BUILDS[index])
+	main.restart(build)
 	car = main.vehicle
 	at = 0
 	var time := 0.0
@@ -59,9 +76,9 @@ func _race(plan: Array, index: int) -> void:
 			at = _closest(car.global_position)
 	print("%-7s %-7s %-9s %s, ящики %d, возвратов %d%s" % [plan[0], plan[2], main.build.title,
 		"%5.1f с" % time if main.finished else "НЕ ДОЕХАЛ до точки %d" % main.next_point, car.cargo.count(), returns, fell])
-	# Ворота проезда по 2,4 м сдвинуты друг от друга: между ними изворачивается только тук-тук.
-	var tight: bool = plan[2] == "проезд" and index > 0
-	check(main.finished != tight and (tight or returns == 0), "не пролезает, как и должен" if tight else "доехал без возвратов")
+	var stuck: bool = build.title in STUCK.get(plan[2], [])
+	var snags := 2 if build.title in SNAGS.get(plan[2], []) else 0
+	check(main.finished != stuck and (stuck or returns <= snags), "не проезжает, как и задумано" if stuck else "доехал, возвратов не больше %d" % snags)
 
 ## Собрать ось маршрута из дорог и посчитать допустимую скорость в каждой точке.
 func _plan_path(roads: Array) -> void:
@@ -76,13 +93,16 @@ func _plan_path(roads: Array) -> void:
 	_set_speeds(slick)
 
 func _set_speeds(slick: Array) -> void:
+	_limit_speeds(slick, 16.0)
+
+func _limit_speeds(slick: Array, top_speed: float) -> void:
 	speeds.resize(path.size())
 	for i in path.size():
 		var a := path[maxi(i - 2, 0)]
 		var b := path[mini(i + 2, path.size() - 1)]
 		var turn := absf(Vector2(path[i].x - a.x, path[i].z - a.z).angle_to(Vector2(b.x - path[i].x, b.z - path[i].z)))
 		var radius := a.distance_to(b) / 2.0 / maxf(turn, 0.01)
-		speeds[i] = minf(sqrt(3.6 * slick[i] * radius), 16.0)
+		speeds[i] = minf(sqrt(3.6 * slick[i] * radius), top_speed)
 	speeds[-1] = 8.0
 	for i in range(path.size() - 2, -1, -1):
 		speeds[i] = minf(speeds[i], sqrt(speeds[i + 1] ** 2 + 2.0 * 2.5 * slick[i] * path[i].distance_to(path[i + 1])))

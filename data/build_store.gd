@@ -4,7 +4,7 @@ class_name BuildStore
 
 static var path := "user://last_build.cfg" # тесты подменяют, чтобы не трогать сборку игрока
 const SECTION := "build"
-const PARTS := {"frame": "frames", "front_wheel": "wheels", "middle_wheel": "wheels", "rear_wheel": "wheels",
+const PARTS := {"frame": "frames", "bay": "bays", "front_wheel": "wheels", "middle_wheel": "wheels", "rear_wheel": "wheels",
 	"engine": "engines"} # деталь -> папка в data/
 const OPTIONS := {"drive": "driven", "steering": "steered"} # маски осей: BuildData.Axle
 const RENAMED := { # детали в старых сохранениях
@@ -25,6 +25,7 @@ static func write(file: ConfigFile, build: BuildData) -> void:
 			file.set_value(SECTION, key, build.get(key).resource_path)
 	for key: String in OPTIONS:
 		file.set_value(SECTION, OPTIONS[key], build.get(key))
+	file.set_value(SECTION, "third_axle", build.has_extra())
 	file.set_value(SECTION, "plough", build.plough.resource_path if build.plough else "")
 
 ## Если файла нет или он не подходит к текущим деталям - вернуть запасную сборку.
@@ -40,8 +41,11 @@ static func read(file: ConfigFile, fallback: BuildData) -> BuildData:
 		if not part and key.ends_with("_wheel"):
 			part = _part(file, "wheel", "wheels")
 		build.set(key, part)
+		if not part and key == "bay": # раньше он шёл только с рамой
+			build.bay = build.frame.own_bay
 		if not build.get(key) and key != "middle_wheel": # нет файла или в нём деталь другого рода
 			return fallback
+	build.third_axle = file.get_value(SECTION, "third_axle", false) is bool and file.get_value(SECTION, "third_axle", false)
 	if build.has_middle() and not build.middle_wheel:
 		build.middle_wheel = build.rear_wheel
 	build.plough = _part(file, "plough", "ploughs") as PloughData # в старых сохранениях её нет
@@ -49,7 +53,7 @@ static func read(file: ConfigFile, fallback: BuildData) -> BuildData:
 		var value: Variant = _axles(file, key, build.frame)
 		if typeof(value) != TYPE_INT:
 			return fallback
-		build.set(key, value if value & build.frame.axle_mask() else build.frame.own(key))
+		build.set(key, value if value & build.axle_mask() else build.frame.own(key))
 	return build
 
 ## Ведущие или рулевые оси; null - записано что-то другое.

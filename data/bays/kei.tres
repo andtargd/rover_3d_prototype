@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BayData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/bay_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+title = "Кей-трак"
+mass = 45.0
+color = Color(0.558, 0.603, 0.576, 1)
+grid = Vector3i(2, 3, 2)
+wall = 0.26
+open = true
+side_grips = Array[float]([0.1])
+rear_grips = Array[float]([-0.4, 0.4])

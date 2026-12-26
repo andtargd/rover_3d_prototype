@@ -427,10 +427,10 @@ func _hang(delta: float) -> void:
 			else:
 				_thrown(pull)
 			return
-	_strike += delta
+	_strike += delta * (0.5 if car.build.bay.open and car.cargo.count() > 0 and car.cargo.hard_to_reach() else 1.0)
 	if _strike > data.strike_time:
 		_strike = 0.0
-		if car.build.frame.bay.open and car.cargo.throw_out(global_position, car.global_basis * out):
+		if car.build.bay.open and car.cargo.throw_out(global_position, car.global_basis * out):
 			Sound.at("zombie/throw_box", self)
 		else:
 			Sound.at("zombie/strike", self)

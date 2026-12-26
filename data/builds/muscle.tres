@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=6 format=3 uid="uid://c8wth3r1caxv4"]
+
+[ext_resource type="Resource" path="res://data/bays/muscle.tres" id="bay"]
+[ext_resource type="Resource" uid="uid://c2mvfg5lcap3q" path="res://data/engines/jeep.tres" id="engine"]
+[ext_resource type="Resource" uid="uid://cwhkqr2puljbr" path="res://data/frames/muscle.tres" id="frame"]
+[ext_resource type="Script" path="res://data/build_data.gd" id="script"]
+[ext_resource type="Resource" uid="uid://cetakmarvlgnm" path="res://data/wheels/car.tres" id="w_car"]
+
+[resource]
+script = ExtResource("script")
+title = "Маслкар"
+character = "самый быстрый и низкий, бьёт днищем"
+frame = ExtResource("frame")
+bay = ExtResource("bay")
+front_wheel = ExtResource("w_car")
+middle_wheel = ExtResource("w_car")
+rear_wheel = ExtResource("w_car")
+third_axle = false
+engine = ExtResource("engine")
+drive = 4
+steering = 1

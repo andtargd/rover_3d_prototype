@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="FrameData" load_steps=9 format=3 uid="uid://dtgdsu772hw0e"]
+
+[ext_resource type="Script" path="res://data/axle_data.gd" id="axle"]
+[ext_resource type="Resource" path="res://data/bays/pickup.tres" id="bay"]
+[ext_resource type="Resource" path="res://data/bodies/pickup.tres" id="body"]
+[ext_resource type="Resource" uid="uid://c2mvfg5lcap3q" path="res://data/engines/jeep.tres" id="e_jeep"]
+[ext_resource type="Script" path="res://data/frame_data.gd" id="script"]
+
+[sub_resource type="Resource" id="axle0"]
+script = ExtResource("axle")
+kind = 1
+z = -1.545
+arch = 0.55
+twin = false
+traction = 1.0
+mass = 0.0
+travel = 0.3
+stiffness = 20000.0
+damping = 2000.0
+anti_roll = 8000.0
+
+[sub_resource type="Resource" id="axle1"]
+script = ExtResource("axle")
+kind = 2
+z = 1.545
+arch = 0.55
+twin = false
+traction = 1.0
+mass = 0.0
+travel = 0.32
+stiffness = 26000.0
+damping = 2400.0
+anti_roll = 9000.0
+
+[sub_resource type="Resource" id="axle2"]
+script = ExtResource("axle")
+kind = 2
+z = 0.41
+arch = 0.55
+twin = false
+traction = 1.0
+mass = 60.0
+travel = 0.32
+stiffness = 22000.0
+damping = 2200.0
+anti_roll = 6000.0
+
+[resource]
+script = ExtResource("script")
+title = "Пикап"
+width = 1.8
+nose = -2.34
+tail = 2.56
+design_radius = 0.42
+body = ExtResource("body")
+mass = 600.0
+center = Vector3(0, 0.62, -0.1)
+air_drag = 11.0
+turn_accel = 6.3
+balance = 0.0
+axles = Array[ExtResource("axle")]([SubResource("axle0"), SubResource("axle1")])
+spare_axle = SubResource("axle2")
+color = Color(0.32, 0.43, 0.53, 1)
+clearance = 0.4
+own_engine = ExtResource("e_jeep")
+own_drive = 4
+own_steering = 1
+engine_at = Vector3(0, 0.86, -1.54)
+engine_below = false
+engine_under_cab = false
+cab_front = -1.15
+cab_height = 0.55
+bed_height = 0.88
+bed_front = 0.0
+own_bay = ExtResource("bay")

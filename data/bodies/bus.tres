@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BodyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/body_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+title = "Автобус"
+mass = 230.0
+center = Vector3(0, 0.8, 0.7)
+health = 100.0
+color = Color(0.86, 0.6, 0.15, 1)
+width = 2.3
+length = 1.4
+height = 2.0
+side_grips = Array[float]([0.9])

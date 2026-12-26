@@ -1,18 +1,21 @@
-[gd_resource type="Resource" script_class="BuildData" load_steps=5 format=3 uid="uid://cluupyr8us812"]
+[gd_resource type="Resource" script_class="BuildData" load_steps=6 format=3 uid="uid://cluupyr8us812"]
 
-[ext_resource type="Resource" path="res://data/engines/moto.tres" id="engine"]
+[ext_resource type="Resource" uid="uid://cfh1037n5r5kt" path="res://data/bays/tuktuk.tres" id="bay"]
+[ext_resource type="Resource" uid="uid://3c8jyku78uuc" path="res://data/engines/moto.tres" id="engine"]
 [ext_resource type="Resource" uid="uid://dpcr608atoa8s" path="res://data/frames/tuktuk.tres" id="frame"]
 [ext_resource type="Script" path="res://data/build_data.gd" id="script"]
-[ext_resource type="Resource" path="res://data/wheels/moto.tres" id="wheel"]
+[ext_resource type="Resource" uid="uid://c7m0v7twl6m0b" path="res://data/wheels/moto.tres" id="wheel"]
 
 [resource]
 script = ExtResource("script")
 title = "Тук-тук"
 character = "пролезет везде, но слабый и валкий"
 frame = ExtResource("frame")
+bay = ExtResource("bay")
 front_wheel = ExtResource("wheel")
 middle_wheel = ExtResource("wheel")
 rear_wheel = ExtResource("wheel")
+third_axle = false
 engine = ExtResource("engine")
 drive = 4
 steering = 1

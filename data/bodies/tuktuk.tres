@@ -1,11 +1,15 @@
-[gd_resource type="Resource" script_class="BodyData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BodyData" load_steps=2 format=3 uid="uid://c8jx7ub8yq4q0"]
 
 [ext_resource type="Script" path="res://data/body_data.gd" id="script"]
 
 [resource]
 script = ExtResource("script")
-title = "Базовый"
+title = "Тук-тук"
 mass = 110.0
-center = Vector3(0, 0.7, -0.15)
+center = Vector3(0, 0.28, 0.55)
 health = 100.0
 color = Color(0.78, 0.58, 0.2, 1)
+width = 1.06
+length = 0.86
+height = 1.4
+side_grips = Array[float]([0.8])

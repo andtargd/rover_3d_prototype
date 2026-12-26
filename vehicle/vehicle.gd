@@ -152,7 +152,7 @@ func _physics_process(delta: float) -> void:
 	for wheel in wheels:
 		driven += int(wheel.driven)
 	for wheel in wheels:
-		var share := clampf(force / driven, -wheel.data.max_drive, wheel.data.max_drive) if wheel.driven else 0.0
+		var share := clampf(force / driven, -wheel.max_drive, wheel.max_drive) if wheel.driven else 0.0
 		wheel.simulate(self, track, delta, share, brake, handbrake and wheel.is_rear, _steer)
 
 	apply_central_force(-linear_velocity * linear_velocity.length() * build.frame.air_drag)
@@ -168,7 +168,7 @@ func _rear_loose() -> bool:
 func _make_wheels() -> void:
 	for i in plan.wheels.size():
 		var data := plan.wheels[i]
-		var axle := build.frame.axles[i]
+		var axle := plan.axles[i]
 		# Разные колёса стоят на одной земле: разницу радиусов берёт на себя высота крепления.
 		var hub_y := ground_y() + data.radius - plan.tuned_sag(i) + axle.travel
 		for x: float in plan.wheel_places(i):
@@ -184,7 +184,11 @@ func _make_wheels() -> void:
 				wheel.pair = wheels[-2]
 				wheel.pair.pair = wheel
 			# Верхняя половина колеса упирается в скалы: от неё зависит, где машина пролезет.
-			Look.collider(self, Vector3(data.width, data.radius, data.radius * 1.6), wheel.position + Vector3.UP * data.radius / 2.0)
+			# Под отсеком - только до его пола, иначе крайние ящики стояли бы на колёсах.
+			var tall := data.radius
+			if plan.under_bay(i):
+				tall = clampf(plan.bed - hub_y, 0.1, tall)
+			Look.collider(self, Vector3(plan.tread(i), tall, data.radius * 1.6), wheel.position + Vector3.UP * tall / 2.0)
 
 ## Балка, которая тянется между двумя точками: Vector3 стоит на месте, Wheel ходит по подвеске.
 func link(from: Variant, to: Variant, thick: float, color: Color, shift := Vector3.ZERO) -> void:

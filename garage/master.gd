@@ -10,12 +10,14 @@ const STEEP := 30.0          # самый крутой подъём на мар�
 const SLOW := 7.0            # с до 30 км/ч: дольше - мастер ворчит
 const CRAWL := 10.0          # с: дальше машина почти на пределе, и точное число уже не угадать
 const GRAVITY := 9.8
+const LIGHT_NOSE := 0.1      # меньше этой доли веса на передней оси - первая же кочка поставит на хвост: снято с tests/bays.gd
 
 var plan: Blueprint
 var boxes := 4
 var mass := 0.0
 var height := 0.0            # центр масс над землёй с грузом
 var center_z := 0.0
+var nose := 0.0              # какая доля веса осталась на передней оси при последнем расчёте тяги
 var _wheels := 0             # ведущих колёс
 
 func _init(blueprint: Blueprint, load_boxes: int) -> void:
@@ -27,7 +29,7 @@ func _init(blueprint: Blueprint, load_boxes: int) -> void:
 	height = center.y - plan.ground - plan.droop(center.z)
 	for i in plan.wheels.size():
 		if plan.driven(i):
-			_wheels += plan.frame.axles[i].wheel_count()
+			_wheels += plan.axles[i].wheel_count()
 
 ## Ускорение на полном газу, м/с². slope - подъём, рад.
 func pull(speed: float, slope := 0.0, ground: SurfaceData = PACKED, gas := 1.0) -> float:
@@ -38,11 +40,12 @@ func pull(speed: float, slope := 0.0, ground: SurfaceData = PACKED, gas := 1.0) 
 	var push := 0.0
 	for turn in 3: # тяга прижимает зад, а от этого зависит сама тяга
 		var loads := plan.axle_loads(weight, center_z + push * height * (1.0 - Wheel.ANTI_PITCH) / weight)
+		nose = loads[0] / weight
 		push = 0.0
 		for i in plan.wheels.size():
-			var count := plan.frame.axles[i].wheel_count()
+			var count := plan.axles[i].wheel_count()
 			var on_wheel := loads[i] / count
-			var force := minf(share, plan.wheels[i].max_drive) if plan.driven(i) else 0.0
+			var force := minf(share, plan.max_drive(i)) if plan.driven(i) else 0.0
 			force -= ground.rolling_for(plan.wheels[i].radius) * on_wheel * rolling
 			var limit := ground.grip * on_wheel
 			if absf(force) > limit:
@@ -71,13 +74,13 @@ func top_speed() -> float:
 ## Самый крутой подъём с места, градусов (до 40).
 func climb() -> int:
 	for angle in range(40, 0, -1):
-		if pull(0.5, deg_to_rad(angle)) > 0.1:
+		if pull(0.5, deg_to_rad(angle)) > 0.1 and nose > 0.0: # с пустым носом опрокинется назад
 			return angle
 	return 0
 
 ## Въедет ли на длину way после разгона на runway метров по ровному. С запасом: у подножия подъёма машину подбрасывает.
 func climbs_with_run(angle: float, runway := 15.0, way := 11.0) -> bool:
-	angle += 2.0
+	angle += 4.0
 	var speed := 0.0
 	var at := 0.0
 	var time := 0.0
@@ -92,6 +95,15 @@ func climbs_with_run(angle: float, runway := 15.0, way := 11.0) -> bool:
 ## Трогается ли с места в глубоком песке.
 func crosses_sand() -> bool:
 	return pull(0.5, 0.0, SAND) > 0.1
+
+## Сколько ящиков можно взять, чтобы нос не задрался на полном газу: длинный отсек свисает за заднюю ось.
+func most_boxes() -> int:
+	for count in range(plan.bay.capacity(), 0, -1):
+		var full := Master.new(plan, count)
+		full.pull(0.5)
+		if full.nose > LIGHT_NOSE:
+			return count
+	return 0
 
 ## С какой скорости (км/ч, по 5) машина ложится в повороте на кочках; INF - не ляжет.
 ## Решает отношение плеча опоры к высоте центра масс, скорости сняты с физики: у трёх колёс опора к носу сужается.
@@ -119,6 +131,8 @@ func verdict() -> String:
 		lines.append("Завязнет в песке")
 	if tips_at() < INF:
 		lines.append("Ляжет в повороте с %d км/ч" % tips_at())
+	if most_boxes() < plan.bay.capacity():
+		lines.append("Больше %d ящиков не бери: нос задерёт" % most_boxes() if most_boxes() else "Хвост перевешивает: нос задерёт даже без груза")
 	if plan.build.axles_of("steering") == BuildData.Axle.MIDDLE:
 		lines.append("Рулит одна середина: почти не повернёт")
 	if lines.is_empty():
@@ -134,10 +148,17 @@ func fitting(property: String) -> Array[String]:
 	elif property == "engine":
 		if plan.lift > 0.02:
 			lines.append("Не влезает: платформа с грузом поднята на %d см" % roundi(plan.lift * 100.0))
+		elif plan.cab_lift > 0.02:
+			lines.append("Не влезает: кабина поднята на %d см" % roundi(plan.cab_lift * 100.0))
 		elif plan.engine_excess() > 0.02:
 			lines.append("Не влезает: торчит из капота, нос тяжелее")
-		elif plan.build.engine.size() < plan.frame.own_engine.size() * Chassis.LOOSE:
+		elif plan.engine_loose():
 			lines.append("Мал для этого места: притянут ремнями")
+	elif property == "bay":
+		if plan.overhang() > 0.02:
+			lines.append("Свисает за раму на %d см" % roundi(plan.overhang() * 100.0))
+		elif plan.bay.size().y < plan.frame.own_bay.size().y:
+			lines.append("Короче места: сзади пусто")
 	elif property == "drive" and plan.build.foreign("drive"):
 		lines.append("Рама эту ось не вела: вал проложен на виду")
 	elif property == "steering" and plan.build.foreign("steering"):
@@ -148,7 +169,9 @@ func fitting(property: String) -> Array[String]:
 func changes(was: Master) -> Array[String]:
 	var lines: Array[String] = []
 	_change(lines, "Масса", was.mass, mass, "%.0f", " кг", 1.0)
+	_change(lines, "Ящиков в доставке", was.plan.bay.capacity(), plan.bay.capacity(), "%.0f", "", 1.0)
 	_change(lines, "Ширина", was.plan.width, plan.width, "%.2f", " м", 0.01)
+	_change(lines, "Длина", was.plan.reach + was.plan.back, plan.reach + plan.back, "%.2f", " м", 0.01)
 	_change(lines, "Просвет", was.plan.clearance(), plan.clearance(), "%.2f", " м", 0.01)
 	_change(lines, "Центр масс", was.height, height, "%.2f", " м", 0.01)
 	_change(lines, "Подъём с места", was.climb(), climb(), "%.0f", "°", 1.0)

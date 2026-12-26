@@ -1,7 +1,7 @@
 extends "res://tests/sandbox.gd"
 ## Доставка: автопилот по новым дорогам, заказы, ремни.
 ## godot --headless --path . --fixed-fps 60 --script res://tests/delivery.gd -- 0 7
-## Часть 0 проверяет ещё карту и менеджер заказов, части 1-3 - ремни трёх сборок.
+## Часть 0 проверяет ещё карту и менеджер заказов, части 1-9 - ремни готовых сборок.
 
 const OUTER_TRIPS := [
 	["NorthWest", "NorthEast"],                 # Кордон - Верхний
@@ -29,9 +29,9 @@ func _run() -> void:
 		print("Загрузка карты: %d мс" % (Time.get_ticks_msec() - before))
 		await _check_towns()
 		await _check_orders()
-	elif part <= 3:
+	elif part <= main.BUILDS.size():
 		await _check_straps(part - 1)
-	for number in OUTER_TRIPS.size() * 3:
+	for number in OUTER_TRIPS.size() * main.BUILDS.size():
 		if number % parts == part:
 			await _trip(OUTER_TRIPS[number % OUTER_TRIPS.size()], number / OUTER_TRIPS.size())
 	quit(failed)
@@ -59,7 +59,7 @@ func _check_towns() -> void:
 	check(main.dispatcher.town_at(main.vehicle.global_position) == towns[0], "старт во дворе посёлка")
 
 func _check_orders() -> void:
-	main.restart(main.BUILDS[2])
+	main.restart(main.BUILDS[APC])
 	car = main.vehicle
 	car.handbrake = true
 	await drive(1.0, 0, 0)
@@ -103,7 +103,7 @@ func _check_orders() -> void:
 	car.place(_on_ground(Vector3(0, 0, -220)), Basis.IDENTITY)
 	main.open_orders()
 	check(not main.orders.visible, "вне посёлка заказы не открыть")
-	main.restart(main.BUILDS[2])
+	main.restart(main.BUILDS[APC])
 	check(d.delivered == 0 and d.active.is_empty(), "новый заезд: всё сброшено")
 
 ## Полный кузов: стоянка, разгон, торможение, поворот; потом удар в стену.

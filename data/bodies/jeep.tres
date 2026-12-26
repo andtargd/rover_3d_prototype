@@ -1,11 +1,15 @@
-[gd_resource type="Resource" script_class="BodyData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BodyData" load_steps=2 format=3 uid="uid://dddipj6esr236"]
 
 [ext_resource type="Script" path="res://data/body_data.gd" id="script"]
 
 [resource]
 script = ExtResource("script")
-title = "Базовый"
-mass = 290.0
-center = Vector3(0, 1.02, -0.25)
+title = "Джип"
+mass = 220.0
+center = Vector3(0, 0.2245, 0.6723)
 health = 100.0
 color = Color(0.4, 0.44, 0.27, 1)
+width = 1.6
+length = 1.26
+height = 1.24
+side_grips = Array[float]([0.17])

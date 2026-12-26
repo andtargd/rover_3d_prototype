@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="FrameData" load_steps=8 format=3 uid="uid://dnollyui1jvm7"]
+
+[ext_resource type="Script" path="res://data/axle_data.gd" id="axle"]
+[ext_resource type="Resource" path="res://data/bays/sedan.tres" id="bay"]
+[ext_resource type="Resource" path="res://data/bodies/sedan.tres" id="body"]
+[ext_resource type="Resource" uid="uid://c2mvfg5lcap3q" path="res://data/engines/jeep.tres" id="e_jeep"]
+[ext_resource type="Script" path="res://data/frame_data.gd" id="script"]
+
+[sub_resource type="Resource" id="axle0"]
+script = ExtResource("axle")
+kind = 1
+z = -1.21
+arch = 0.42
+twin = false
+traction = 1.0
+mass = 0.0
+travel = 0.26
+stiffness = 17000.0
+damping = 1600.0
+anti_roll = 8000.0
+
+[sub_resource type="Resource" id="axle1"]
+script = ExtResource("axle")
+kind = 2
+z = 1.21
+arch = 0.42
+twin = false
+traction = 1.0
+mass = 0.0
+travel = 0.28
+stiffness = 18000.0
+damping = 1650.0
+anti_roll = 8000.0
+
+[resource]
+script = ExtResource("script")
+title = "Седан"
+width = 1.62
+nose = -1.93
+tail = 2.17
+design_radius = 0.42
+body = ExtResource("body")
+mass = 420.0
+center = Vector3(0, 0.5, -0.1)
+air_drag = 4.0
+turn_accel = 6.8
+balance = 0.0
+axles = Array[ExtResource("axle")]([SubResource("axle0"), SubResource("axle1")])
+color = Color(0.56, 0.24, 0.17, 1)
+clearance = 0.28
+own_engine = ExtResource("e_jeep")
+own_drive = 4
+own_steering = 1
+engine_at = Vector3(0, 0.62, -1.28)
+engine_below = false
+engine_under_cab = false
+cab_front = -0.76
+cab_height = 0.36
+bed_height = 0.74
+bed_front = 1.05
+own_bay = ExtResource("bay")

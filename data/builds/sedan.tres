@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=6 format=3 uid="uid://5bxpvmy0riri"]
+
+[ext_resource type="Resource" path="res://data/bays/sedan.tres" id="bay"]
+[ext_resource type="Resource" uid="uid://bvt6k7bi608lv" path="res://data/engines/car.tres" id="engine"]
+[ext_resource type="Resource" uid="uid://dnollyui1jvm7" path="res://data/frames/sedan.tres" id="frame"]
+[ext_resource type="Script" path="res://data/build_data.gd" id="script"]
+[ext_resource type="Resource" uid="uid://cetakmarvlgnm" path="res://data/wheels/car.tres" id="w_car"]
+
+[resource]
+script = ExtResource("script")
+title = "Седан"
+character = "ровный и узкий, половина груза на крыше"
+frame = ExtResource("frame")
+bay = ExtResource("bay")
+front_wheel = ExtResource("w_car")
+middle_wheel = ExtResource("w_car")
+rear_wheel = ExtResource("w_car")
+third_axle = false
+engine = ExtResource("engine")
+drive = 4
+steering = 1

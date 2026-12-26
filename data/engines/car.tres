@@ -9,3 +9,4 @@ mass = 80.0
 max_force = 3800.0
 power = 25000.0
 voice = "car"
+pitch = 1.0

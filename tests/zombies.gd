@@ -79,7 +79,7 @@ func _chase() -> void:
 		await physics_frame
 		time += 1.0 / 60.0
 	check(zombie.state == Zombie.State.HANG, "обошёл скалу: %.1f с, (%.0f, %.0f)" % [time, zombie.position.x, zombie.position.z])
-	await spawn(1, 0, 0)
+	await spawn(JEEP, 0, 0)
 	zombie = put(0, 12)
 	zombie.notice()
 	await drive(5.0, 1.0, 0.0)
@@ -90,7 +90,7 @@ func _chase() -> void:
 
 func _ram() -> void:
 	print("== Удар")
-	for index in 3:
+	for index in main.BUILDS.size():
 		await spawn(index, 0, 12)
 		var zombie := put(0, 5)
 		push(11.0)
@@ -103,7 +103,7 @@ func _ram() -> void:
 		var after := car.linear_velocity.length()
 		check(zombie.state == Zombie.State.DEAD and car.health == 98.0, "%s, 40 км/ч: погиб, скорость -%.0f%%, прочность %.0f" % [
 			main.build.title, (1.0 - after / before) * 100.0, car.health])
-	await spawn(1, 0, 6)
+	await spawn(JEEP, 0, 6)
 	var tough := put(0, 0)
 	push(5.0)
 	for i in 120:
@@ -119,7 +119,7 @@ func _ram() -> void:
 func _hang() -> void:
 	print("== На машине")
 	# Сколько тянут машины с зомби на борту: ровное место и глубокий песок.
-	for index in 3:
+	for index in main.BUILDS.size():
 		for sand in [false, true]:
 			var line := ""
 			for riders in [0, 1, 4]:
@@ -128,13 +128,13 @@ func _hang() -> void:
 				await drive(4.0, 1.0, 0.0)
 				line += "  %d: %d км/ч%s" % [riders, roundi(car.speed_kmh()), "" if main.horde.hanging() == riders else " (осталось %d)" % main.horde.hanging()]
 			print("       %s, %s, зомби на борту%s" % [main.build.title, "песок" if sand else "дорога", line])
-	for index in 3:
+	for index in main.BUILDS.size():
 		await spawn(index, 0, 0)
 		push(8.0)
 		_load_up(2)
 		var time := await drive(6.0, 0.7, 1.0, func(): return main.horde.hanging() == 0)
 		check(main.horde.hanging() == 0, "%s: резкий поворот стряхнул двоих за %.1f с, %d км/ч, крен %d°" % [main.build.title, time, roundi(car.speed_kmh()), roundi(rad_to_deg(car.global_basis.y.angle_to(Vector3.UP)))])
-	await spawn(1, 0, 10)
+	await spawn(JEEP, 0, 10)
 	_load_up(2)
 	await drive(3.0, 1.0, 0.0)
 	check(main.horde.hanging() == 2, "по прямой на полном газу держатся")
@@ -149,7 +149,7 @@ func _load_up(count: int) -> void:
 
 func _health() -> void:
 	print("== Груз и прочность")
-	for index in 2:
+	for index: int in [0, JEEP]:
 		await spawn(index, 0, 0)
 		car.handbrake = true
 		_load_up(1)
@@ -172,7 +172,7 @@ func _sandbox() -> void:
 	print("== Песочница")
 	main.select_route(main.SANDBOX)
 	await physics_frame
-	main.restart(main.BUILDS[1])
+	main.restart(main.BUILDS[JEEP])
 	car = main.vehicle
 	var total: int = main.horde.zombies.size()
 	var nearest := INF

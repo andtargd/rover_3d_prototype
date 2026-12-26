@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BodyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/body_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+title = "Седан"
+mass = 170.0
+center = Vector3(0, 0.45, 0.85)
+health = 100.0
+color = Color(0.56, 0.24, 0.17, 1)
+width = 1.5
+length = 1.68
+height = 1.17
+side_grips = Array[float]([0.85])

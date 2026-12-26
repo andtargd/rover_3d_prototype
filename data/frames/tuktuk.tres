@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="FrameData" load_steps=8 format=3 uid="uid://dpcr608atoa8s"]
 
 [ext_resource type="Script" path="res://data/axle_data.gd" id="axle"]
-[ext_resource type="Resource" path="res://data/bays/tuktuk.tres" id="bay"]
-[ext_resource type="Resource" path="res://data/bodies/tuktuk.tres" id="body"]
-[ext_resource type="Resource" path="res://data/engines/moto.tres" id="e_moto"]
+[ext_resource type="Resource" uid="uid://cfh1037n5r5kt" path="res://data/bays/tuktuk.tres" id="bay"]
+[ext_resource type="Resource" uid="uid://c8jx7ub8yq4q0" path="res://data/bodies/tuktuk.tres" id="body"]
+[ext_resource type="Resource" uid="uid://3c8jyku78uuc" path="res://data/engines/moto.tres" id="e_moto"]
 [ext_resource type="Script" path="res://data/frame_data.gd" id="script"]
 
 [sub_resource type="Resource" id="axle0"]
@@ -11,6 +11,9 @@ script = ExtResource("axle")
 kind = 0
 z = -1.0
 arch = 0.32
+twin = false
+traction = 1.0
+mass = 0.0
 travel = 0.22
 stiffness = 14000.0
 damping = 1300.0
@@ -21,6 +24,9 @@ script = ExtResource("axle")
 kind = 1
 z = 1.0
 arch = 0.32
+twin = false
+traction = 1.0
+mass = 0.0
 travel = 0.22
 stiffness = 16000.0
 damping = 1450.0
@@ -33,22 +39,23 @@ width = 1.3
 nose = -1.32
 tail = 1.4
 design_radius = 0.32
+body = ExtResource("body")
 mass = 140.0
 center = Vector3(0, 0.34, 0.1)
 air_drag = 3.5
-turn_accel = 5.0
+turn_accel = 5.5
 balance = 850.0
 axles = Array[ExtResource("axle")]([SubResource("axle0"), SubResource("axle1")])
+color = Color(0.78, 0.58, 0.2, 1)
 clearance = 0.3
 own_engine = ExtResource("e_moto")
 own_drive = 4
 own_steering = 1
 engine_at = Vector3(0, 0.44, 0.8)
 engine_below = true
-grid = Vector3i(2, 2, 2)
+engine_under_cab = false
+cab_front = -0.7
+cab_height = 0.42
 bed_height = 0.74
-bed_z = 0.8
-side_grips = Array[float]([0.1])
-rear_grips = Array[float]([-0.35, 0.35])
-body = ExtResource("body")
-bay = ExtResource("bay")
+bed_front = 0.28
+own_bay = ExtResource("bay")
