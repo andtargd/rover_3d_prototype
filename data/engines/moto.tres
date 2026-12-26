@@ -8,3 +8,4 @@ title = "Мото"
 mass = 30.0
 max_force = 2700.0
 power = 9500.0
+voice = "moto"

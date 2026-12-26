@@ -22,6 +22,7 @@ var towns: Array[Settlement] = []
 
 var _vehicle: Vehicle
 var _engine := ""
+var _tone := 1.0            # высота тона мотора
 var _loops := {}             # имя -> Loop
 var _ignition := 0.0         # 0 - стартер только закрутил, 1 - мотор схватил
 var _velocity := Vector3.ZERO # скорость до шага физики: в момент касания удар её уже погасил
@@ -48,7 +49,8 @@ func setup(vehicle: Vehicle, settlements: Array[Settlement]) -> void:
 	_vehicle = vehicle
 	_vehicle.max_contacts_reported = CONTACTS
 	towns = settlements
-	_engine = "engine/" + vehicle.build.engine.resource_path.get_file().get_basename()
+	_engine = "engine/" + vehicle.build.engine.voice
+	_tone = vehicle.build.engine.pitch
 	_velocity = Vector3.ZERO
 	_spin = Vector3.ZERO
 	_since_crash = 0.0
@@ -140,8 +142,8 @@ func _motor() -> void:
 	# Ведущие колёса в воздухе или буксуют: мотор раскручивается быстрее, чем едет машина.
 	var loose := _vehicle.wheels.any(func(w): return w.driven and (w.sliding or not w.grounded))
 	var revs := maxf(speed, gas * (0.8 if loose else 0.35))
-	_mix(_engine + "_idle", ENGINE * _ignition * lerpf(1.0, 0.2, gas), 1.0 + 0.6 * revs)
-	_mix(_engine + "_run", ENGINE * _ignition * minf(0.85 * gas + 0.2 * speed, 1.0), 0.6 + 0.9 * revs)
+	_mix(_engine + "_idle", ENGINE * _ignition * lerpf(1.0, 0.2, gas), _tone * (1.0 + 0.6 * revs))
+	_mix(_engine + "_run", ENGINE * _ignition * minf(0.85 * gas + 0.2 * speed, 1.0), _tone * (0.6 + 0.9 * revs))
 	if _vehicle.health < Vehicle.SMOKE_BELOW:
 		_mix("engine/damaged", ENGINE * _ignition * lerpf(1.0, 0.4, _vehicle.health / Vehicle.SMOKE_BELOW), 0.9 + 0.3 * revs)
 
@@ -153,7 +155,7 @@ func _wheels() -> void:
 	var fall := -_velocity.dot(_vehicle.global_basis.y)
 	for i in _vehicle.wheels.size():
 		var wheel := _vehicle.wheels[i]
-		var bottomed := wheel.grounded and wheel.compression > wheel.data.travel * BOTTOM
+		var bottomed := wheel.grounded and wheel.compression > wheel.travel * BOTTOM
 		if (bottomed and not _bottomed[i]) or (wheel.grounded and _flying[i] and fall > LANDING):
 			Sound.play("wheels/suspension", clampf(-12.0 + _velocity.length(), -10.0, 0.0))
 		_bottomed[i] = bottomed
@@ -197,7 +199,7 @@ func _contacts() -> void:
 		var velocity := _velocity + _spin.cross(point - center)
 		var closing := absf(velocity.dot(normal)) * KMH
 		var earth: bool = other.get_parent() is Track
-		if earth and _vehicle.build.plough and _vehicle.to_local(point).z < -_vehicle.front_reach():
+		if earth and _vehicle.build.plough and _vehicle.to_local(point).z < -_vehicle.plan.reach:
 			ploughed = true
 			continue
 		rub = maxf(rub, velocity.slide(normal).length() * (0.5 if earth else 1.0))

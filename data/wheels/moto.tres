@@ -9,6 +9,3 @@ radius = 0.32
 width = 0.18
 mass = 9.0
 max_drive = 1400.0
-travel = 0.22
-stiffness = 16000.0
-damping = 1500.0

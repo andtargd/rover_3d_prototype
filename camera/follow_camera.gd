@@ -27,6 +27,11 @@ var _idle := 0.0
 var _yaw := 0.0
 var _focus := Vector3.ZERO
 
+## От длинной машины камера стоит дальше: тук-тук 6 м, БТР 7 м.
+func keep_off(length: float) -> void:
+	distance = 4.6 + length * 0.5
+	height = distance / 2.0
+
 func snap() -> void:
 	_look = Vector2.ZERO
 	_yaw = _target_yaw()

@@ -4,15 +4,17 @@ class_name Plough
 const STEEL := Color("5d5a55")
 const RUST := Color("7a4326")
 
-## nose - z, где кончается машина (вперёд минус); ground_y - земля в координатах машины.
-static func attach(car: Vehicle, data: PloughData, nose: float, ground_y: float) -> void:
+static func attach(car: Vehicle) -> void:
+	var data := car.build.plough
+	var nose := car.plan.plough_z() # здесь кончается машина, вперёд минус
 	var width := car.full_width()
-	var low := ground_y + data.clearance
+	var low := car.ground_y() + car.plan.plough_clearance()
 	var root := Node3D.new()
 	car.add_child(root)
-	var frame_z := -car.build.frame.length / 2.0
-	for side in [-1.0, 1.0]: # балки от рамы
-		Look.box(root, Vector3(0.1, 0.1, frame_z - nose + 0.3), Vector3(side * car.build.frame.width * 0.3, -0.02, (nose + frame_z) / 2.0), RUST)
+	var frame_z := car.plan.axle_z[0] + 0.35 # за передней осью: у тук-тука рама начинается там
+	for side in [-1.0, 1.0]: # балки от рамы, внутри колёс
+		var x: float = side * (car.build.frame.width * 0.5 - 0.42)
+		Look.beam(root, Vector3(x, 0.0, frame_z), Vector3(x, low + 0.3, nose), 0.09, RUST)
 	match data.kind:
 		PloughData.Kind.WEDGE:
 			var plate := Vector3(Vector2(width / 2.0, data.depth).length(), 0.55, 0.08)

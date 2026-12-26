@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EngineData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/engine_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Дизель"
+mass = 350.0
+max_force = 14000.0
+power = 90000.0
+voice = "jeep"
+pitch = 0.75

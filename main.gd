@@ -3,9 +3,9 @@ extends Node3D
 
 const VEHICLE := preload("res://vehicle/vehicle.tscn")
 const BUILDS: Array[BuildData] = [
-	preload("res://data/builds/tricycle.tres"),
-	preload("res://data/builds/buggy.tres"),
-	preload("res://data/builds/truck.tres"),
+	preload("res://data/builds/tuktuk.tres"),
+	preload("res://data/builds/jeep.tres"),
+	preload("res://data/builds/apc.tres"),
 ]
 
 const ROUTES := ["Слалом", "Холм", "Камни", "Полигон", "Песочница", "Доставка"] # первые три - маршруты, дальше свободная езда
@@ -169,7 +169,7 @@ func restart(new_build: BuildData) -> void:
 	if route_index != DELIVERY: # там машину помнит career
 		BuildStore.save_build(build)
 
-## Начать прогресс сначала: взятые заказы тоже сбрасываются, иначе они могли бы не влезть в трицикл.
+## Начать прогресс сначала: взятые заказы тоже сбрасываются, иначе они могли бы не влезть в тук-тук.
 func _reset_career() -> void:
 	career.reset()
 	parked = false
@@ -247,6 +247,7 @@ func _return_to_checkpoint() -> void:
 	horde.release_all()
 	vehicle.place(last_stop.origin, last_stop.basis)
 	camera.target = vehicle
+	camera.keep_off(build.frame.length())
 	camera.snap()
 
 func _physics_process(delta: float) -> void:

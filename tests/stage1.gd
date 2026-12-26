@@ -169,7 +169,7 @@ func _run() -> void:
 				car.throttle = 1.0 if car.speed_kmh() < 12.0 else 0.0
 				return car.global_position.x < -38.0)
 			var passed := tg < 8.0
-			check(passed == (index == 0 or gap[0] > -5.0), "проезд %s м: %s" % [gap[1], "прошёл" if passed else "не пролез"])
+			check(passed == (index < 2 or gap[0] > -5.0), "проезд %s м: %s" % [gap[1], "прошёл" if passed else "не пролез"])
 
 		# Возврат на колёса: потерянные ящики не возвращаются
 		await spawn(index)

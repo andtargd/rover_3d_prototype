@@ -1,61 +1,71 @@
 class_name BuildData
 extends Resource
+## Сборка: рама и детали на ней. Любая деталь встаёт на любую раму; чем это кончится, считает Blueprint.
 
-enum Axles { FRONT, REAR, ALL }
-enum Steering { FRONT, FRONT_AND_REAR }
-enum CargoPlace { FRONT, CENTER, REAR }
+enum Axle { FRONT = 1, MIDDLE = 2, REAR = 4 } # биты: ведущими и рулевыми могут быть любые оси
 
-const AWD_MASS := 40.0      # раздатка и валы полного привода, кг
+const AXLES_2: Array[String] = ["front_wheel", "rear_wheel"]
+const AXLES_3: Array[String] = ["front_wheel", "middle_wheel", "rear_wheel"]
+const SHAFT_MASS := 40.0     # цепь или вал к каждой оси, которую рама сама не вела, кг
 
 @export var title := ""
 @export var character := ""
 @export var frame: FrameData
-## Колёса каждой оси; средняя есть только у шестиколёсной.
+## Колёса каждой оси; средняя есть только у трёхосных рам.
 @export var front_wheel: WheelData
 @export var middle_wheel: WheelData
 @export var rear_wheel: WheelData
 @export var engine: EngineData
-@export_enum("3:3", "4:4", "6:6") var wheel_count := 4
-@export var drive := Axles.REAR
-@export var steering := Steering.FRONT
-@export var cargo_place := CargoPlace.CENTER
-@export var layout: LayoutData
+@export_flags("Перед:1", "Середина:2", "Зад:4") var drive := 4
+@export_flags("Перед:1", "Середина:2", "Зад:4") var steering := 1
 ## Навеска спереди; пусто - без неё.
 @export var plough: PloughData
 
-const WHEEL_SPACE := 0.02    # зазор между соседними колёсами, м
+## Свойства с колёсами осей спереди назад.
+func axle_slots() -> Array[String]:
+	return AXLES_3 if has_middle() else AXLES_2
 
-## Колёса осей спереди назад.
 func axle_wheels() -> Array[WheelData]:
-	if wheel_count == 6:
-		return [front_wheel, middle_wheel, rear_wheel]
-	return [front_wheel, rear_wheel]
+	var list: Array[WheelData] = []
+	for slot in axle_slots():
+		list.append(get(slot))
+	return list
 
-## Средний радиус по осям: от него высота рамы. Сама рама стоит ровно, маленькие колёса опущены ниже.
-func ride_radius() -> float:
-	return axle_wheels().reduce(func(sum, wheel): return sum + wheel.radius, 0.0) / axle_wheels().size()
+func wheel_count() -> int:
+	return frame.axles.reduce(func(sum, axle): return sum + axle.wheel_count(), 0)
 
-## Самое тесное место между соседними осями шестиколёсной машины, м.
-func _tight_pair() -> float:
-	return middle_wheel.radius + maxf(front_wheel.radius, rear_wheel.radius) + WHEEL_SPACE
+func has_middle() -> bool:
+	return frame.axles.size() == 3
 
-## Отступ крайних осей от концов рамы: шесть колёс при нужде сдвигают их к самому краю.
-func axle_inset() -> float:
-	if wheel_count == 6:
-		return clampf(frame.length / 2.0 - _tight_pair(), 0.0, 0.2)
-	return 0.2
+## Оси, которые есть у рамы, из drive или steering.
+func axles_of(property: String) -> int:
+	return get(property) & frame.axle_mask()
 
-## Почему сборка невозможна; пустая строка - всё в порядке.
-func problem() -> String:
-	if wheel_count == 6 and frame.length / 2.0 - axle_inset() < _tight_pair() - 0.001:
-		return "Два колеса джипа подряд не помещаются на короткую раму"
-	return ""
+## Из них те, что рама сама не вела или не поворачивала: их подключают цепью, валом или тягами.
+func foreign(property: String) -> int:
+	return axles_of(property) & ~frame.own(property)
+
+## Число осей в маске.
+static func count(mask: int) -> int:
+	return (mask & 1) + (mask >> 1 & 1) + (mask >> 2 & 1)
+
+## Переставить всё на другую раму. Детали остаются, родной привод становится родным приводом новой рамы.
+func move_to(next: FrameData) -> void:
+	if next.axles.size() == 3 and not (frame and has_middle()):
+		middle_wheel = rear_wheel
+	for property: String in ["drive", "steering"]:
+		if not frame or axles_of(property) == frame.own(property):
+			set(property, next.own(property))
+		elif axles_of(property) == frame.axle_mask():
+			set(property, next.axle_mask())
+		elif not get(property) & next.axle_mask():
+			set(property, next.own(property))
+	frame = next
 
 ## Та же машина; навеска не в счёт: с ней готовая сборка остаётся собой.
 func same_as(other: BuildData) -> bool:
 	return frame == other.frame and axle_wheels() == other.axle_wheels() and engine == other.engine \
-		and wheel_count == other.wheel_count and drive == other.drive and steering == other.steering \
-		and layout == other.layout and (cargo_place == other.cargo_place or not layout.movable)
+		and axles_of("drive") == other.axles_of("drive") and axles_of("steering") == other.axles_of("steering")
 
 ## Копия с другой навеской: готовые сборки меняются на ходу, а навеска остаётся.
 func with_plough(other: PloughData) -> BuildData:
@@ -65,13 +75,11 @@ func with_plough(other: PloughData) -> BuildData:
 
 ## Сколько ящиков можно увезти в доставке.
 func capacity() -> int:
-	return layout.capacity(frame)
+	return frame.capacity()
 
 ## Масса машины без груза.
 func dry_mass() -> float:
-	var wheels_mass := 0.0
-	var axles := axle_wheels()
-	for i in axles.size():
-		wheels_mass += axles[i].mass * (1 if wheel_count == 3 and i == 0 else 2)
-	return frame.mass + engine.mass + wheels_mass + (AWD_MASS if drive == Axles.ALL else 0.0) \
-		+ (plough.mass if plough else 0.0)
+	var sum := frame.mass + frame.body.mass + frame.bay.mass + engine.mass
+	for i in frame.axles.size():
+		sum += axle_wheels()[i].mass * frame.axles[i].wheel_count()
+	return sum + SHAFT_MASS * count(foreign("drive")) + (plough.mass if plough else 0.0)

@@ -5,9 +5,12 @@ class_name BuildStore
 static var path := "user://last_build.cfg" # тесты подменяют, чтобы не трогать сборку игрока
 const SECTION := "build"
 const PARTS := {"frame": "frames", "front_wheel": "wheels", "middle_wheel": "wheels", "rear_wheel": "wheels",
-	"engine": "engines", "layout": "layouts"} # деталь -> папка в data/
-const OPTIONS := ["wheel_count", "drive", "steering", "cargo_place"]
-const RENAMED := {"small.tres": "car.tres", "big.tres": "jeep.tres"} # колёса и моторы в старых сохранениях
+	"engine": "engines"} # деталь -> папка в data/
+const OPTIONS := {"drive": "driven", "steering": "steered"} # маски осей: BuildData.Axle
+const RENAMED := { # детали в старых сохранениях
+	"small.tres": "car.tres", "big.tres": "jeep.tres",
+	"short.tres": "tuktuk.tres", "wide_light.tres": "jeep.tres", "long_heavy.tres": "apc.tres",
+}
 
 static func save_build(build: BuildData) -> void:
 	var file := ConfigFile.new()
@@ -18,9 +21,10 @@ static func save_build(build: BuildData) -> void:
 
 static func write(file: ConfigFile, build: BuildData) -> void:
 	for key in PARTS:
-		file.set_value(SECTION, key, build.get(key).resource_path)
-	for key in OPTIONS:
-		file.set_value(SECTION, key, build.get(key))
+		if build.get(key): # у двухосной рамы средних колёс может не быть
+			file.set_value(SECTION, key, build.get(key).resource_path)
+	for key: String in OPTIONS:
+		file.set_value(SECTION, OPTIONS[key], build.get(key))
 	file.set_value(SECTION, "plough", build.plough.resource_path if build.plough else "")
 
 ## Если файла нет или он не подходит к текущим деталям - вернуть запасную сборку.
@@ -32,23 +36,32 @@ static func read(file: ConfigFile, fallback: BuildData) -> BuildData:
 	var build := BuildData.new()
 	for key: String in PARTS:
 		var part := _part(file, key, PARTS[key])
-		# Раньше колесо было одно на все оси, а укладок две, и высокой больше нет.
+		# Раньше колесо было одно на все оси.
 		if not part and key.ends_with("_wheel"):
 			part = _part(file, "wheel", "wheels")
-		if not part and key == "layout" and file.has_section_key(SECTION, "cargo_high"):
-			part = load("res://data/layouts/cube.tres")
 		build.set(key, part)
-		if not build.get(key): # нет файла или в нём деталь другого рода
+		if not build.get(key) and key != "middle_wheel": # нет файла или в нём деталь другого рода
 			return fallback
+	if build.has_middle() and not build.middle_wheel:
+		build.middle_wheel = build.rear_wheel
 	build.plough = _part(file, "plough", "ploughs") as PloughData # в старых сохранениях её нет
-	for key in OPTIONS:
-		var value: Variant = file.get_value(SECTION, key, null)
-		if typeof(value) != typeof(build.get(key)):
+	for key: String in OPTIONS:
+		var value: Variant = _axles(file, key, build.frame)
+		if typeof(value) != TYPE_INT:
 			return fallback
-		build.set(key, value)
-	var valid: bool = build.wheel_count in [3, 4, 6] and build.drive in BuildData.Axles.values() \
-		and build.steering in BuildData.Steering.values() and build.cargo_place in BuildData.CargoPlace.values()
-	return build if valid and build.problem().is_empty() else fallback
+		build.set(key, value if value & build.frame.axle_mask() else build.frame.own(key))
+	return build
+
+## Ведущие или рулевые оси; null - записано что-то другое.
+static func _axles(file: ConfigFile, key: String, frame: FrameData) -> Variant:
+	if file.has_section_key(SECTION, OPTIONS[key]):
+		return file.get_value(SECTION, OPTIONS[key])
+	# Раньше был выбор из двух: привод 1 - зад, 2 - все; рулевые 0 - перед, 1 - перед и зад.
+	match file.get_value(SECTION, key, null):
+		2 when key == "drive": return frame.axle_mask()
+		1 when key == "steering": return BuildData.Axle.FRONT | BuildData.Axle.REAR
+		0, 1: return frame.own(key)
+	return null
 
 static func _part(file: ConfigFile, key: String, folder: String) -> Resource:
 	var part := str(file.get_value(SECTION, key, ""))

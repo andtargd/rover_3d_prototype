@@ -5,30 +5,34 @@ extends RefCounted
 
 static var path := "user://career.cfg" # тесты подменяют, чтобы не трогать прогресс игрока
 const SECTION := "career"
-const VERSION := 2           # 1 - колёс и моторов было по два класса
-const START: BuildData = preload("res://data/builds/tricycle.tres")
+const VERSION := 4           # 1 - колёс и моторов было по два класса, 2 - рамы были плитами трёх размеров,
+                             # 3 - привод и руль выбирались из двух вариантов
+const EXTRA := "extra"       # ведущая или рулевая ось, которую рама сама не вела
+const START: BuildData = preload("res://data/builds/tuktuk.tres")
 
 ## Вся кривая прогрессии: [свойство сборки, значение, цена, название], по возрастанию цены.
-## Средний заказ приносит около 175 жетонов. Сначала цены растут на 150, дальше шаг увеличивается.
-## Чего здесь нет, то бесплатно: детали трицикла, передний привод, место груза, укладки «Плоско» и «Кубом».
-## Колёса покупаются классом и ставятся на любую ось.
+## Средний заказ приносит около 175 жетонов.
+## Чего здесь нет, то бесплатно: детали тук-тука, родной привод и руль, базовые корпус и отсек каждой рамы.
+## Колёса, моторы, привод и тяги покупаются один раз и встают на любую раму.
 const UPGRADES := [
-	["wheel_count", 4, 400, "четыре колеса"],
-	["engine", "car", 550, "легковой мотор"],
-	["plough", "wedge", 700, "клин"],
-	["wheel", "car", 850, "легковые колёса"],
-	["layout", "split", 1000, "укладка по краям"],
-	["steering", BuildData.Steering.FRONT_AND_REAR, 1150, "рулевые перед и зад"],
-	["frame", "wide_light", 1300, "широкая рама"],
-	["plough", "spikes", 1500, "шипы"],
-	["layout", "high", 1750, "укладка горой"],
-	["wheel", "jeep", 2000, "колёса джипа"],
-	["drive", BuildData.Axles.ALL, 2300, "полный привод"],
-	["engine", "jeep", 2650, "мотор джипа"],
-	["plough", "scoop", 3050, "ковш"],
-	["wheel_count", 6, 3500, "шесть колёс"],
-	["frame", "long_heavy", 4000, "тяжёлая рама"],
+	["plough", "wedge", 400, "клин"],
+	["frame", "jeep", 600, "рама джипа"],
+	["wheel", "car", 750, "легковые колёса"],
+	["engine", "car", 900, "легковой мотор"], # в тук-туке он сразу ускоряет рейсы на четверть, поэтому дороже колёс
+	["plough", "spikes", 1150, "шипы"],
+	["steering", EXTRA, 1400, "рулевые тяги"],
+	["wheel", "jeep", 1700, "колёса джипа"],
+	["drive", EXTRA, 2000, "привод на любую ось"],
+	["engine", "jeep", 2400, "мотор V8"],
+	["plough", "scoop", 2800, "ковш"],
+	["frame", "apc", 3500, "рама БТРа"],
+	["engine", "diesel", 4000, "дизель"],
 ]
+const BUY_ORDER := ["frame", "wheel", "engine", "drive", "steering", "plough"] # чего не хватает, предлагается в этом порядке
+## Прогресс версии 2: рамы стали другими, за исчезнувшие детали возвращаются жетоны.
+const OLD_NAMES := {"frame:wide_light": "frame:jeep", "frame:long_heavy": "frame:apc"}
+const RENAMED_4 := {"drive:2": "drive:extra", "steering:1": "steering:extra"}
+const REFUNDS := {"wheel_count:4": 400, "wheel_count:6": 3500, "layout:split": 1000, "layout:high": 1750}
 
 var money := 0
 var orders := 0              # сдано заказов за всё время
@@ -42,15 +46,23 @@ func _init() -> void:
 	money = maxi(int(file.get_value(SECTION, "money", 0)), 0)
 	orders = maxi(int(file.get_value(SECTION, "orders", 0)), 0)
 	var names: Array = file.get_value(SECTION, "owned", [])
-	if int(file.get_value(SECTION, "version", 1)) < 2:
+	var version := int(file.get_value(SECTION, "version", 1))
+	if version < 2:
 		# Прежние малые детали стали легковыми, большие - джиповыми. Малые были бесплатны.
 		names = names.map(func(part): return str(part).replace(":big", ":jeep")) + ["wheel:car", "engine:car"]
+	if version < 3:
+		for part in names:
+			money += REFUNDS.get(str(part), 0)
+		names = names.map(func(part): return OLD_NAMES.get(str(part), part))
+	names = names.map(func(part): return RENAMED_4.get(str(part), part))
 	for i in UPGRADES.size():
 		if _name(i) in names:
 			_owned[i] = true
 	var saved := BuildStore.read(file, START)
 	if cost(saved) == 0:
 		build = saved
+	if version < VERSION:
+		save() # жетоны возвращаются один раз
 
 func save() -> void:
 	var file := ConfigFile.new()
@@ -63,7 +75,7 @@ func save() -> void:
 	if error:
 		push_warning("Прогресс не сохранён: %s" % error_string(error))
 
-## Начать сначала: без денег, на трицикле.
+## Начать сначала: без денег, на тук-туке.
 func reset() -> void:
 	money = 0
 	orders = 0
@@ -89,15 +101,34 @@ func cost(wanted: BuildData) -> int:
 			sum += UPGRADES[index][2]
 	return sum
 
-## Купить всё, чего не хватает для сборки. false - мало жетонов.
+## Строки UPGRADES, которых не хватает сборке, в порядке BUY_ORDER.
+func missing(wanted: BuildData) -> Array:
+	var list := _parts(wanted).filter(func(i): return not _owned.has(i))
+	list.sort_custom(func(a, b):
+		var place_a := BUY_ORDER.find(UPGRADES[a][0])
+		var place_b := BUY_ORDER.find(UPGRADES[b][0])
+		return a < b if place_a == place_b else place_a < place_b)
+	return list
+
+## Что покупать следующим: первая недостающая деталь, на которую хватает жетонов, иначе просто первая.
+func next_part(wanted: BuildData) -> Array:
+	var list := missing(wanted)
+	if list.is_empty():
+		return []
+	for index in list:
+		if UPGRADES[index][2] <= money:
+			return UPGRADES[index]
+	return UPGRADES[list[0]]
+
+## Купить одну недостающую деталь. false - мало жетонов.
 func buy(wanted: BuildData) -> bool:
-	var sum := cost(wanted)
-	if sum > money:
+	var part := next_part(wanted)
+	if part.is_empty() or part[2] > money:
 		return false
-	money -= sum
-	for index in _parts(wanted):
-		_owned[index] = true
+	money -= part[2]
+	_owned[UPGRADES.find(part)] = true
 	keep(wanted)
+	save()
 	return true
 
 ## Запомнить машину, если все детали куплены.
@@ -125,6 +156,8 @@ static func amount(number: int) -> String:
 func _parts(wanted: BuildData) -> Array:
 	return range(UPGRADES.size()).filter(func(i):
 		var property: String = UPGRADES[i][0]
+		if UPGRADES[i][1] is String and UPGRADES[i][1] == EXTRA:
+			return wanted.foreign(property) != 0
 		var values: Array = wanted.axle_wheels() if property == "wheel" else [wanted.get(property)]
 		return values.any(func(value): return _find(property, value) == i))
 

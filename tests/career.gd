@@ -1,7 +1,8 @@
 extends "res://tests/delivery.gd"
 ## Прогресс на карте доставки: оплата, магазин, гараж в посёлке, кривая цен.
 ## godot --headless --path . --fixed-fps 60 --script res://tests/career.gd -- 0
-## Часть 0 - проверки, часть 1 - кривая: сколько заказов нужно на каждое улучшение.
+## Часть 0 - проверки, часть 1 - кривая: сколько заказов и минут нужно на каждое
+## улучшение трём игрокам: один покупает по цене, другой сначала рамы, третий сначала моторы.
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -11,7 +12,7 @@ func _run() -> void:
 	main.set_physics_process(false)
 	main.select_route(main.DELIVERY)
 	await physics_frame
-	if args and args[0] == "1":
+	if args and int(args[0]) > 0:
 		_curve()
 	else:
 		_check_pay()
@@ -41,58 +42,66 @@ func _check_shop() -> void:
 	print("== Магазин")
 	var garage: Garage = main.garage
 	var career: Career = main.career
-	check(career.money == 0 and career.build.same_as(main.BUILDS[0]) and main.vehicle.build.same_as(main.BUILDS[0]), "старт: 0 жетонов, трицикл")
-	check(garage.can_drive() and not garage._drive.disabled, "на трицикле можно ехать")
-	garage.set_option("wheel_count", 4)
+	check(career.money == 0 and career.build.same_as(main.BUILDS[0]) and main.vehicle.build.same_as(main.BUILDS[0]), "старт: 0 жетонов, тук-тук")
+	check(garage.can_drive() and not garage._drive.disabled, "на тук-туке можно ехать")
+	garage.set_option("frame", Garage.FRAMES[1])
 	check(not garage.can_drive() and garage._drive.disabled and main.vehicle.wheels.size() == 4, "некупленное видно на машине, но ехать нельзя: «%s»" % garage._drive.text)
+	check(garage.build.engine == Garage.ENGINES[0] and garage.build.rear_wheel == Garage.WHEELS[0], "на раму джипа переехали свои колёса и мотор")
+	print("       ", garage._note.text)
 	main._leave_garage()
 	check(garage.visible, "Tab тоже не выпускает")
-	check(career.build.wheel_count == 3, "примерка не сохраняется")
+	check(career.build.frame == Garage.FRAMES[0], "примерка не сохраняется")
 	garage._revert.pressed.emit()
 	check(garage.build.same_as(main.BUILDS[0]) and garage.can_drive(), "вернуть свою машину")
-	garage.set_option("cargo_place", BuildData.CargoPlace.REAR)
-	garage.set_option("drive", BuildData.Axles.FRONT)
-	check(garage.can_drive(), "место груза и передний привод бесплатны")
-	career.money = 600
-	garage.set_option("wheel_count", 4)
+	# Купленная рама едет сразу на том, что уже есть.
+	garage.set_option("frame", Garage.FRAMES[1])
+	check(career.cost(garage.build) == 600, "джип на своих колёсах и моторе: %d" % career.cost(garage.build))
+	career.money = 700
+	garage._apply()
 	garage._drive.pressed.emit()
-	check(career.money == 200 and garage.can_drive() and garage.visible and career.build.wheel_count == 4, "покупка: осталось %d" % career.money)
-	career.money = 100
-	garage.choose_preset(main.BUILDS[2])
-	var sum := career.cost(garage.build)
-	check(sum == 3500 + 2000 + 2300 + 2650 + 4000, "грузовик целиком: %d" % sum)
+	check(career.money == 100 and garage.can_drive() and career.build.frame == Garage.FRAMES[1] and garage.build.engine == Garage.ENGINES[0], "куплена одна рама, и джип уже едет на мотомоторе")
+	check(Career.new().price("frame", Garage.FRAMES[1]) == 0 and Career.new().build.frame == Garage.FRAMES[1], "и сохранён")
+	garage.set_option("rear_wheel", Garage.WHEELS[2])
 	check(not career.buy(garage.build) and career.money == 100, "без денег не продаёт")
-	garage.choose_preset(main.BUILDS[0])
-	garage.set_option("wheel_count", 4)
-	# Колёса покупаются классом, а ставятся на любую ось.
-	career.money = 850
-	garage.set_option("rear_wheel", Garage.WHEELS[1])
-	check(career.cost(garage.build) == 850, "легковые сзади: 850")
-	garage.set_option("front_wheel", Garage.WHEELS[1])
-	check(career.cost(garage.build) == 850, "спереди тоже: цена та же")
+	garage.set_option("engine", Garage.ENGINES[1])
+	career.money = 950
+	garage._apply()
+	check(garage._drive.text == "Купить: легковой мотор, 900", "на колёса не хватает - предложен мотор")
 	garage._drive.pressed.emit()
+	check(career.money == 50 and not garage.can_drive(), "мотор куплен, колёса ещё нет")
+	# Колёса покупаются классом, а ставятся на любую ось.
+	check(career.cost(garage.build) == 1700, "колёса джипа сзади: 1700")
+	garage.set_option("front_wheel", Garage.WHEELS[2])
+	check(career.cost(garage.build) == 1700, "спереди тоже: цена та же")
 	garage.set_option("front_wheel", Garage.WHEELS[0])
-	check(garage.can_drive() and main.vehicle.wheels[0].data == Garage.WHEELS[0] and main.vehicle.wheels[-1].data == Garage.WHEELS[1], "спереди мото, сзади легковые")
-	check(not garage._row_nodes["middle_wheel"][1].visible, "у четырёх колёс средней оси нет")
-	garage.set_option("layout", Garage.LAYOUTS[0])
-	check(garage.can_drive() and garage.build.capacity() == 6, "плоская укладка бесплатна, мест %d" % garage.build.capacity())
-	garage.choose_preset(main.BUILDS[0])
-	garage.set_option("wheel_count", 4)
+	career.money = 1700
+	garage._apply()
+	garage._drive.pressed.emit()
+	check(garage.can_drive() and main.vehicle.wheels[0].data == Garage.WHEELS[0] and main.vehicle.wheels[-1].data == Garage.WHEELS[2], "спереди мото, сзади джиповые")
+	# Привод: родной бесплатный, любая другая ось - одна покупка на все рамы.
+	garage.toggle_axle("drive", BuildData.Axle.FRONT)
+	check(career.cost(garage.build) == 2000 and career.price("drive", Career.EXTRA) == 2000, "полный привод: 2000")
+	garage.toggle_axle("drive", BuildData.Axle.REAR)
+	check(career.cost(garage.build) == 2000, "только передний: столько же")
+	garage.toggle_axle("drive", BuildData.Axle.REAR)
+	garage.toggle_axle("drive", BuildData.Axle.FRONT)
+	check(career.cost(garage.build) == 0, "задний у джипа свой")
+	check(not garage._row_nodes["middle_wheel"][1].visible, "у джипа средней оси нет")
+	garage.choose_preset(main.BUILDS[2])
+	check(career.cost(garage.build) == 3500 + 4000 + 2000 and garage._row_nodes["middle_wheel"][1].visible, "БТР без колёс, они уже есть: %d" % career.cost(garage.build))
+	garage._revert.pressed.emit()
+	garage.set_option("frame", Garage.FRAMES[0])
+	check(garage.can_drive() and garage.build.rear_wheel == Garage.WHEELS[2] and main.vehicle.full_width() > 2.0, "тук-тук на купленных колёсах джипа и легковом моторе")
+	garage.set_option("frame", Garage.FRAMES[1])
+	check(garage.can_drive(), "и обратно на джип")
 	# На других картах всё открыто, своя машина не смешивается.
 	main.select_route(main.TEST_GROUND)
 	await physics_frame
-	garage.choose_preset(main.BUILDS[0])
-	garage.set_option("front_wheel", Garage.WHEELS[2])
-	garage.set_option("middle_wheel", Garage.WHEELS[2])
-	garage.set_option("rear_wheel", Garage.WHEELS[2])
-	garage.set_option("wheel_count", 6)
-	check(garage.build.problem().is_empty() and garage.build.middle_wheel == Garage.WHEELS[1] and garage._row_nodes["middle_wheel"][1].visible,
-		"шесть колёс на короткой раме: между джиповыми встали легковые")
 	garage.choose_preset(main.BUILDS[2])
 	check(garage.can_drive() and not garage._money.is_visible_in_tree(), "на полигоне всё бесплатно")
 	main.select_route(main.DELIVERY)
 	await physics_frame
-	check(main.vehicle.build.wheel_count == 4 and garage.can_drive(), "вернулись на карту: снова своя машина")
+	check(main.vehicle.build.frame == Garage.FRAMES[1] and garage.can_drive(), "вернулись на карту: снова своя машина")
 	main.select_route(main.TEST_GROUND)
 	await physics_frame
 	check(main.vehicle.build.same_as(main.BUILDS[2]), "и на полигоне прежняя сборка")
@@ -131,10 +140,11 @@ func _check_town_garage() -> void:
 	main.open_garage()
 	check(main.parked and main.garage.visible and not main.orders.visible, "гараж открыт из окна заказов")
 	career.money = 20000
-	main.garage.set_option("frame", Garage.FRAMES[1])
-	main.garage._drive.pressed.emit()
-	check(main.vehicle.cargo.count() == 3 and d.active == [other], "ящики переехали в новый кузов")
-	main.garage.aboard = 13
+	main.garage.choose(main.BUILDS[2])
+	for i in 3:
+		main.garage._drive.pressed.emit() # рама, дизель, полный привод
+	check(main.garage.can_drive() and main.vehicle.cargo.count() == 3 and d.active == [other], "ящики переехали в новый кузов")
+	main.garage.aboard = 17
 	main.garage._apply()
 	check(not main.garage.can_drive() and main.garage._drive.disabled, "тесный кузов не выпускают: «%s»" % main.garage._drive.text)
 	main.garage.aboard = d.aboard()
@@ -160,7 +170,7 @@ func _check_store() -> void:
 	career.save()
 	var copy := Career.new()
 	check(copy.money == 777 and copy.orders == 1 and copy.build.same_as(career.build) and copy.price("frame", Garage.FRAMES[1]) == 0
-		and copy.price("frame", Garage.FRAMES[2]) > 0, "прогресс читается из файла")
+		and copy.price("plough", Garage.PLOUGHS[2]) > 0, "прогресс читается из файла")
 	var file := FileAccess.open(Career.path, FileAccess.WRITE)
 	file.store_string("[career]\nmoney=-5\nowned=[\"x\", 3]\n[build]\nframe=\"res://main.tscn\"\n")
 	file.close()
@@ -169,6 +179,7 @@ func _check_store() -> void:
 	main.garage.reset_pressed.emit()
 	check(career.money == 0 and career.price("frame", Garage.FRAMES[1]) > 0 and main.vehicle.build.same_as(main.BUILDS[0]), "начать сначала")
 	_check_old_saves()
+	_check_old_axles()
 	var last := 0
 	var sorted := true
 	for row in Career.UPGRADES:
@@ -195,58 +206,163 @@ cargo_high=true
 """)
 	file.close()
 	var old := Career.new()
-	check(old.money == 300 and old.build.wheel_count == 4 and old.build.rear_wheel == Garage.WHEELS[2] and old.build.engine == Garage.ENGINES[1]
-		and old.build.layout == Garage.LAYOUTS[1], "старое сохранение читается")
+	check(old.money == 700 and old.build.frame == Garage.FRAMES[0] and old.build.rear_wheel == Garage.WHEELS[2] and old.build.steering == 1, "старое сохранение читается с деталями, за четыре колеса вернулись 400 жетонов")
+	check(Career.new().money == 700, "и только один раз")
 	check(old.price("front_wheel", Garage.WHEELS[1]) == 0 and old.price("engine", Garage.ENGINES[1]) == 0 and old.price("engine", Garage.ENGINES[2]) > 0,
 		"прежние бесплатные детали остались у игрока")
+	# Версия 2: рамы-плиты.
+	file = FileAccess.open(Career.path, FileAccess.WRITE)
+	file.store_string("""[career]
+version=2
+money=50
+orders=30
+owned=["wheel_count:4", "frame:wide_light", "wheel:car", "engine:car", "layout:high"]
+[build]
+frame="res://data/frames/wide_light.tres"
+front_wheel="res://data/wheels/car.tres"
+middle_wheel="res://data/wheels/car.tres"
+rear_wheel="res://data/wheels/car.tres"
+engine="res://data/engines/car.tres"
+layout="res://data/layouts/high.tres"
+wheel_count=4
+drive=1
+steering=0
+cargo_place=2
+""")
+	file.close()
+	old = Career.new()
+	check(old.money == 50 + 400 + 1750 and old.build.frame == Garage.FRAMES[1] and old.build.engine == Garage.ENGINES[1] and old.cost(old.build) == 0,
+		"широкая рама стала джипом, за укладку и колёса вернулись жетоны")
+
+## Версия 3: полный привод и рулевые перед и зад покупались как вариант, а не как ось.
+func _check_old_axles() -> void:
+	var file := FileAccess.open(Career.path, FileAccess.WRITE)
+	file.store_string("""[career]
+version=3
+money=10
+orders=60
+owned=["frame:jeep", "wheel:jeep", "engine:jeep", "drive:2", "steering:1"]
+[build]
+frame="res://data/frames/jeep.tres"
+front_wheel="res://data/wheels/jeep.tres"
+middle_wheel="res://data/wheels/jeep.tres"
+rear_wheel="res://data/wheels/jeep.tres"
+engine="res://data/engines/jeep.tres"
+drive=2
+steering=1
+""")
+	file.close()
+	var old := Career.new()
+	check(old.money == 10 and old.build.drive == 5 and old.build.steering == 5 and old.cost(old.build) == 0, "купленные полный привод и рулевые остались")
+	check(Career.new().price("drive", Career.EXTRA) == 0, "и после пересохранения")
 
 func drive_now(seconds: float) -> void:
 	car = main.vehicle
 	car.handbrake = true
 	await drive(seconds, 0, 0)
 
-## Игрок берёт всё, что влезает, едет в ближайший нужный посёлок и покупает самое дешёвое. Время - по автопилоту.
+const PLAYERS := [ # кто покупает и что берёт первым; внутри - по цене
+	["сначала дешёвое", []], ["сначала рамы", ["frame"]], ["сначала моторы", ["engine"]],
+]
+
+## Три игрока: берут всё, что влезает, едут в ближайший нужный посёлок на лучшей машине из купленного.
+## Скорость рейса сверена с автопилотом: 0,78 предельной с полным кузовом, но не больше 13,5 м/с.
 func _curve() -> void:
-	print("== Кривая: улучшение, цена, заказов на него, минут всего (целый груз / треть заказов с потерей)")
-	for careful in [true, false]:
-		main.career.reset()
-		main.restart(main.BUILDS[0])
-		main.parked = true # машина меняется, заказы остаются
-		var d: Dispatcher = main.dispatcher
-		var career: Career = main.career
-		var town: Settlement = d.towns[0]
-		var bought := 0
-		var orders := 0
-		var minutes := 0.0
-		var steps: Array[int] = []
-		var trips := 0
-		while bought < Career.UPGRADES.size() and trips < 2000:
-			trips += 1
-			d.visit(town)
-			for order in d.offers(town).duplicate():
-				d.take(order)
-			var next: Settlement = null
-			for place in d.destinations():
-				if not next or place.global_position.distance_to(town.global_position) < next.global_position.distance_to(town.global_position):
-					next = place
-			minutes += (next.global_position.distance_to(town.global_position) / 10.0 + 20.0) / 60.0
-			town = next
-			if not careful and trips % 3 == 0:
-				var hurt: Order = d.for_town(town)[0]
-				if hurt.left > 1:
-					main.vehicle.cargo._lost[main.vehicle.cargo.boxes.filter(func(b): return main.vehicle.cargo.order_of(b) == hurt)[0]] = true
-					hurt.left -= 1
-			d.deliver(town)
-			var row: Array = Career.UPGRADES[bought]
-			if career.money >= row[2]:
-				career.money -= row[2]
-				career._owned[bought] = true
-				if row[0] == "frame" or str(row[1]) == "high": # остальное на число мест не влияет
-					var wider: BuildData = main.build.duplicate()
-					wider.set(row[0], load("res://data/%ss/%s.tres" % [row[0], row[1]]))
-					main._rebuild(wider)
-				print("       %-22s %5d %4d %6.0f" % [row[3], row[2], career.orders - orders, minutes])
-				steps.append(career.orders - orders)
-				orders = career.orders
-				bought += 1
-		check(steps.size() == Career.UPGRADES.size() and steps[0] >= 2 and steps[-1] > steps[0] * 3, "заказов на первое улучшение %d, на последнее %d, всего %d" % [steps[0], steps[-1], orders])
+	print("== Кривая: улучшение, цена, заказов на него, минут с начала, на чём ездит")
+	var ends: Array[float] = []
+	var halves: Array[float] = []
+	for player: Array in PLAYERS:
+		var times := _play(player[0], player[1], true)
+		ends.append(times[0])
+		halves.append(times[1])
+	check(ends.max() < ends.min() * 2.0 and halves.max() < halves.min() * 2.0, "ни один порядок не вдвое быстрее: всё куплено за %s мин, половина за %s" % [ends.map(roundi), halves.map(roundi)])
+	_play("сначала дешёвое, с потерями", [], false)
+
+## Минуты до последней покупки и до половины потраченного.
+func _play(title: String, first: Array, careful: bool) -> Array[float]:
+	print("     ", title)
+	seed(21)
+	main.career.reset()
+	main.restart(main.BUILDS[0])
+	main.parked = true # машина меняется, заказы остаются
+	var d: Dispatcher = main.dispatcher
+	var career: Career = main.career
+	var town: Settlement = d.towns[0]
+	var queue := range(Career.UPGRADES.size())
+	queue.sort_custom(func(a, b):
+		var early_a: bool = Career.UPGRADES[a][0] in first
+		var early_b: bool = Career.UPGRADES[b][0] in first
+		return a < b if early_a == early_b else early_a)
+	var total: int = Career.UPGRADES.reduce(func(sum, row): return sum + row[2], 0)
+	var spent := 0
+	var orders := 0
+	var minutes := 0.0
+	var half := 0.0
+	var steps: Array[int] = []
+	var trips := 0
+	var speed := _cruise(main.build)
+	while queue and trips < 2000:
+		trips += 1
+		d.visit(town)
+		for order in d.offers(town).duplicate():
+			d.take(order)
+		var next: Settlement = null
+		for place in d.destinations():
+			if not next or place.global_position.distance_to(town.global_position) < next.global_position.distance_to(town.global_position):
+				next = place
+		minutes += (next.global_position.distance_to(town.global_position) * 1.05 / speed + 20.0) / 60.0
+		town = next
+		if not careful and trips % 3 == 0:
+			var hurt: Order = d.for_town(town)[0]
+			if hurt.left > 1:
+				main.vehicle.cargo._lost[main.vehicle.cargo.boxes.filter(func(b): return main.vehicle.cargo.order_of(b) == hurt)[0]] = true
+				hurt.left -= 1
+		d.deliver(town)
+		var row: Array = Career.UPGRADES[queue[0]]
+		if career.money >= row[2]:
+			career.money -= row[2]
+			career._owned[queue.pop_front()] = true
+			spent += row[2]
+			if half == 0.0 and spent * 2 >= total:
+				half = minutes
+			var best := _best_build(career)
+			if best.capacity() >= d.aboard():
+				main._rebuild(best)
+				speed = _cruise(best)
+			print("       %-22s %5d %4d %6.0f   %s" % [row[3], row[2], career.orders - orders, minutes, "%s, %s, %s, %.0f м/с" % [main.build.frame.title, main.build.rear_wheel.title, main.build.engine.title, speed]])
+			steps.append(career.orders - orders)
+			orders = career.orders
+	check(queue.is_empty() and steps[0] >= 2, "заказов на первое улучшение %d, на последнее %d, всего %d, минут %d" % [steps[0], steps[-1], orders, minutes])
+	return [minutes, half]
+
+func _cruise(build: BuildData) -> float:
+	return minf(Master.new(Blueprint.new(build), build.capacity()).top_speed() * 0.78, 13.5)
+
+## Самая доходная машина из купленных деталей: ящики в минуту на рейсе 440 м. Больше 12 ящиков за раз посёлки не дают.
+func _best_build(career: Career) -> BuildData:
+	var best: BuildData = main.BUILDS[0]
+	var best_score := 0.0
+	for frame in Garage.FRAMES:
+		for wheel in Garage.WHEELS:
+			for engine in Garage.ENGINES:
+				for drive in [frame.own_drive, frame.axle_mask()]:
+					var build := BuildData.new()
+					build.frame = frame
+					build.front_wheel = wheel
+					build.middle_wheel = wheel
+					build.rear_wheel = wheel
+					build.engine = engine
+					build.drive = drive
+					build.steering = frame.own_steering
+					if career.cost(build) > 0:
+						continue
+					var plan := Blueprint.new(build)
+					var master := Master.new(plan, build.capacity())
+					# На дорогах есть горки в 8 градусов, а поднятая платформа узкой машины теряет груз.
+					if master.climb() < 7 or (plan.lift > 0.1 and master.tips_at() < INF):
+						continue
+					var score := minf(build.capacity(), 12.0) / (440.0 / _cruise(build) + 20.0)
+					if score > best_score:
+						best = build
+						best_score = score
+	return best

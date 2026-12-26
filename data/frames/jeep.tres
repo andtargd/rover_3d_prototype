@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="FrameData" load_steps=8 format=3 uid="uid://gk3bvn6tpig8"]
+
+[ext_resource type="Script" path="res://data/axle_data.gd" id="axle"]
+[ext_resource type="Resource" path="res://data/bays/jeep.tres" id="bay"]
+[ext_resource type="Resource" path="res://data/bodies/jeep.tres" id="body"]
+[ext_resource type="Resource" uid="uid://c2mvfg5lcap3q" path="res://data/engines/jeep.tres" id="e_jeep"]
+[ext_resource type="Script" path="res://data/frame_data.gd" id="script"]
+
+[sub_resource type="Resource" id="axle0"]
+script = ExtResource("axle")
+kind = 2
+z = -1.19
+arch = 0.55
+travel = 0.45
+stiffness = 15000.0
+damping = 1600.0
+anti_roll = 7000.0
+
+[sub_resource type="Resource" id="axle1"]
+script = ExtResource("axle")
+kind = 2
+z = 1.19
+arch = 0.55
+travel = 0.45
+stiffness = 16000.0
+damping = 1700.0
+anti_roll = 7000.0
+
+[resource]
+script = ExtResource("script")
+title = "Джип"
+width = 1.8
+nose = -1.89
+tail = 2.01
+design_radius = 0.55
+mass = 300.0
+center = Vector3(0, 0.6, 0.05)
+air_drag = 9.0
+turn_accel = 6.5
+balance = 0.0
+axles = Array[ExtResource("axle")]([SubResource("axle0"), SubResource("axle1")])
+clearance = 0.6
+own_engine = ExtResource("e_jeep")
+own_drive = 4
+own_steering = 1
+engine_at = Vector3(0, 0.88, -1.15)
+engine_below = false
+grid = Vector3i(2, 2, 2)
+bed_height = 0.92
+bed_z = 1.29
+side_grips = Array[float]([-0.45, 0.9])
+rear_grips = Array[float]([-0.4, 0.4])
+body = ExtResource("body")
+bay = ExtResource("bay")

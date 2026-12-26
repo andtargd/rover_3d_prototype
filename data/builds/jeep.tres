@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=5 format=3 uid="uid://d4cxwowt6xmne"]
+
+[ext_resource type="Resource" uid="uid://c2mvfg5lcap3q" path="res://data/engines/jeep.tres" id="engine"]
+[ext_resource type="Resource" uid="uid://gk3bvn6tpig8" path="res://data/frames/jeep.tres" id="frame"]
+[ext_resource type="Script" path="res://data/build_data.gd" id="script"]
+[ext_resource type="Resource" uid="uid://drda3b1vcvwob" path="res://data/wheels/jeep.tres" id="wheel"]
+
+[resource]
+script = ExtResource("script")
+title = "Джип"
+character = "самый проходимый, груза мало"
+frame = ExtResource("frame")
+front_wheel = ExtResource("wheel")
+middle_wheel = ExtResource("wheel")
+rear_wheel = ExtResource("wheel")
+engine = ExtResource("engine")
+drive = 5
+steering = 1

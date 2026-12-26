@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildData" load_steps=5 format=3 uid="uid://cyfyji3ixbjeu"]
+
+[ext_resource type="Resource" path="res://data/engines/diesel.tres" id="engine"]
+[ext_resource type="Resource" uid="uid://wyeq2povi6ao" path="res://data/frames/apc.tres" id="frame"]
+[ext_resource type="Script" path="res://data/build_data.gd" id="script"]
+[ext_resource type="Resource" uid="uid://drda3b1vcvwob" path="res://data/wheels/jeep.tres" id="wheel"]
+
+[resource]
+script = ExtResource("script")
+title = "БТР"
+character = "таранит толпу, груз за бортами, не лезет в щели"
+frame = ExtResource("frame")
+front_wheel = ExtResource("wheel")
+middle_wheel = ExtResource("wheel")
+rear_wheel = ExtResource("wheel")
+engine = ExtResource("engine")
+drive = 7
+steering = 3

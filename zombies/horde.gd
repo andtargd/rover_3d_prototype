@@ -111,7 +111,7 @@ func has_room() -> bool:
 func carry_place(index: int) -> Vector3:
 	var plough := vehicle.build.plough
 	var x: float = [0.0, -0.6, 0.6][index % 3]
-	var low := vehicle.ground_y() + plough.clearance
+	var low := vehicle.ground_y() + vehicle.plan.plough_clearance()
 	var scoop := plough.kind == PloughData.Kind.SCOOP
 	return Vector3(x, low + (0.1 if scoop else -0.25), front - plough.depth * (0.55 if scoop else 0.7))
 
@@ -144,9 +144,9 @@ func release_all() -> void:
 func _make_slots() -> void:
 	slots.clear()
 	var feet := vehicle.ground_y() + 0.25
-	var length := vehicle.build.frame.length
-	var along := [0.0] if length < 2.4 else [-length * 0.28, length * 0.28]
+	var frame := vehicle.build.frame
 	for side in [-1.0, 1.0]:
-		for z in along:
-			slots.append([Vector3(side * (hull.end.x + 0.2), feet, z), Vector3(side, 0, 0)])
-		slots.append([Vector3(side * 0.4, feet, hull.end.z + 0.2), Vector3(0, 0, 1)])
+		for z in frame.side_grips:
+			slots.append([Vector3(side * (frame.width / 2.0 + 0.2), feet, z), Vector3(side, 0, 0)])
+	for x in frame.rear_grips:
+		slots.append([Vector3(x, feet, hull.end.z + 0.2), Vector3(0, 0, 1)])

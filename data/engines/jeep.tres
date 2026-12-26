@@ -4,7 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-title = "Джип"
+title = "V8"
 mass = 140.0
 max_force = 6500.0
 power = 50000.0
+voice = "jeep"

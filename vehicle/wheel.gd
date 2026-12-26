@@ -9,11 +9,17 @@ const LOCKED_GRIP := 0.45     # сцепление заблокированно�
 const SPIN_GRIP := 0.75       # сцепление ведущего колеса, пока мотор его срывает
 const DRIVE_SIDE_LOSS := 0.4  # сколько бокового сцепления съедает тяга на пределе: заносит ведущую ось
 const ANTI_PITCH := 0.5       # 0 - честные клевки и вставание на дыбы, 1 - без них
+const ANTI_ROLL := 0.5        # то же для боковой силы: крен и опрокидывание в повороте
 const BRAKE_GRIP := 0.85      # сила тормоза в долях нагрузки
 
 var data: WheelData
+var travel := 0.25            # подвеска: из крепления оси
+var stiffness := 18000.0
+var damping := 1700.0
+var anti_roll := 0.0
+var pair: Wheel             # второе колесо оси, у вилки его нет
 var driven := false
-var steer_sign := 0.0 # 1 - по рулю, -1 - против, 0 - не рулит
+var steer_share := 0.0 # доля поворота руля: 1 - целиком, -1 - в обратную сторону, 0 - не рулит
 var is_rear := false
 
 var grounded := false
@@ -28,8 +34,12 @@ var _spin: Node3D
 var _dust: CPUParticles3D
 var _query := PhysicsRayQueryParameters3D.new()
 
-func setup(wheel_data: WheelData) -> void:
+func setup(wheel_data: WheelData, axle: AxleData) -> void:
 	data = wheel_data
+	travel = axle.travel
+	stiffness = axle.stiffness
+	damping = axle.damping
+	anti_roll = axle.anti_roll
 	_query.collision_mask = 1
 	_spin = Node3D.new()
 	add_child(_spin)
@@ -46,7 +56,13 @@ func setup(wheel_data: WheelData) -> void:
 		_dust = Dust.make(data)
 		add_child(_dust)
 
-func _add_cylinder(radius: float, width: float, color: Color) -> void:
+## Проставка между колесом и бортом: труба с фланцем.
+func add_spacer(length: float, color: Color, flange: Color) -> void:
+	var inner := -signf(position.x)
+	_add_cylinder(0.08, length, color, inner * (data.width + length) / 2.0)
+	_add_cylinder(0.15, 0.03, flange, inner * (data.width / 2.0 + 0.025))
+
+func _add_cylinder(radius: float, width: float, color: Color, x := 0.0) -> void:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
@@ -57,18 +73,23 @@ func _add_cylinder(radius: float, width: float, color: Color) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.rotation.z = PI / 2
+	node.position.x = x
 	_spin.add_child(node)
+
+## Где сейчас ступица, в координатах машины.
+func hub_point() -> Vector3:
+	return position + Vector3.UP * _spin.position.y
 
 func reset() -> void:
 	_bristle = Vector2.ZERO
 
 func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, brake: float, locked: bool, steer: float) -> void:
-	rotation.y = steer * steer_sign
+	rotation.y = steer * steer_share
 	var basis_now := body.global_basis
 	var up := basis_now.y
 	var hub := body.global_transform * position
 	_query.from = hub + up * RAY_LIFT
-	_query.to = hub - up * (data.travel + data.radius)
+	_query.to = hub - up * (travel + data.radius)
 	var hit := body.get_world_3d().direct_space_state.intersect_ray(_query)
 
 	grounded = not hit.is_empty() and up.dot(hit.normal) > 0.2
@@ -83,7 +104,7 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 
 	var contact: Vector3 = hit.position
 	var normal: Vector3 = hit.normal
-	compression = data.travel + data.radius - (contact - hub).dot(-up)
+	compression = travel + data.radius - (contact - hub).dot(-up)
 	surface = track.surface_at(contact)
 	on_bridge = hit.collider is Bridge
 
@@ -91,9 +112,11 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 	var velocity := body.linear_velocity + body.angular_velocity.cross(contact - com)
 
 	# Подвеска: жёсткость × сжатие - демпфер × скорость; за пределом хода - жёсткий отбойник.
-	load_force = data.stiffness * compression - data.damping * velocity.dot(normal)
-	load_force += data.stiffness * 4.0 * maxf(0.0, compression - data.travel)
-	load_force = clampf(load_force, 0.0, data.stiffness * data.travel * 4.0)
+	load_force = stiffness * compression - damping * velocity.dot(normal)
+	load_force += stiffness * 4.0 * maxf(0.0, compression - travel)
+	if pair:
+		load_force += anti_roll * (compression - pair.compression)
+	load_force = clampf(load_force, 0.0, stiffness * travel * 4.0)
 
 	var forward := (-(basis_now * basis).z).slide(normal).normalized()
 	var side := forward.cross(normal)
@@ -133,14 +156,16 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 			force = force.limit_length(limit)
 
 	var arm := contact - body.global_position
-	body.apply_force(normal * load_force + side * force.x, arm)
-	# Продольная сила приложена выше пятна контакта, ближе к центру масс.
-	body.apply_force(forward * force.y, arm + normal * (com - contact).dot(normal) * ANTI_PITCH)
+	var lift := normal * (com - contact).dot(normal)
+	body.apply_force(normal * load_force, arm)
+	# Продольная и боковая силы приложены выше пятна контакта, ближе к центру масс.
+	body.apply_force(side * force.x, arm + lift * ANTI_ROLL)
+	body.apply_force(forward * force.y, arm + lift * ANTI_PITCH)
 	_place_visual(0.0 if locked else v_long * dt)
 	_update_dust(velocity.length() + (4.0 if sliding and velocity.length() > 1.0 else 0.0))
 
 func _place_visual(distance: float) -> void:
-	_spin.position.y = -data.travel + minf(compression, data.travel + 0.05)
+	_spin.position.y = -travel + minf(compression, travel + 0.05)
 	_spin.rotate_x(-distance / data.radius)
 
 func _update_dust(speed: float) -> void:

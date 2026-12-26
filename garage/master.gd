@@ -1,0 +1,167 @@
+class_name Master
+extends RefCounted
+## Мастер в гараже: по чертежу говорит, как машина поедет. Формулы те же, что в wheel.gd и vehicle.gd,
+## сверяет их с физикой tests/master.gd.
+
+const PACKED := preload("res://data/surfaces/packed.tres")
+const SAND := preload("res://data/surfaces/deep_sand.tres")
+const STEP := 0.05           # с, шаг прикидки разгона
+const STEEP := 30.0          # самый крутой подъём на маршрутах
+const SLOW := 7.0            # с до 30 км/ч: дольше - мастер ворчит
+const CRAWL := 10.0          # с: дальше машина почти на пределе, и точное число уже не угадать
+const GRAVITY := 9.8
+
+var plan: Blueprint
+var boxes := 4
+var mass := 0.0
+var height := 0.0            # центр масс над землёй с грузом
+var center_z := 0.0
+var _wheels := 0             # ведущих колёс
+
+func _init(blueprint: Blueprint, load_boxes: int) -> void:
+	plan = blueprint
+	boxes = load_boxes
+	mass = plan.mass + boxes * Blueprint.BOX_MASS
+	var center := plan.loaded_center(boxes)
+	center_z = center.z
+	height = center.y - plan.ground - plan.droop(center.z)
+	for i in plan.wheels.size():
+		if plan.driven(i):
+			_wheels += plan.frame.axles[i].wheel_count()
+
+## Ускорение на полном газу, м/с². slope - подъём, рад.
+func pull(speed: float, slope := 0.0, ground: SurfaceData = PACKED, gas := 1.0) -> float:
+	var engine := plan.build.engine
+	var weight := mass * GRAVITY * cos(slope)
+	var share := gas * minf(engine.max_force, engine.power / maxf(speed, 0.1)) / _wheels
+	var rolling := clampf(speed / 0.5, 0.0, 1.0)
+	var push := 0.0
+	for turn in 3: # тяга прижимает зад, а от этого зависит сама тяга
+		var loads := plan.axle_loads(weight, center_z + push * height * (1.0 - Wheel.ANTI_PITCH) / weight)
+		push = 0.0
+		for i in plan.wheels.size():
+			var count := plan.frame.axles[i].wheel_count()
+			var on_wheel := loads[i] / count
+			var force := minf(share, plan.wheels[i].max_drive) if plan.driven(i) else 0.0
+			force -= ground.rolling_for(plan.wheels[i].radius) * on_wheel * rolling
+			var limit := ground.grip * on_wheel
+			if absf(force) > limit:
+				force = signf(force) * limit * (Wheel.SPIN_GRIP if plan.driven(i) else 1.0)
+			push += force * count
+	return (push - plan.frame.air_drag * speed * speed) / mass - GRAVITY * sin(slope)
+
+## Секунд до скорости (км/ч) на ровном; INF - не наберёт.
+func sprint(kmh: float) -> float:
+	var speed := 0.0
+	var time := 0.0
+	while speed < kmh / 3.6:
+		speed += pull(speed, 0.0, PACKED, minf(time * Vehicle.GAS_RATE, 1.0)) * STEP
+		time += STEP
+		if time > 25.0 or time > 1.0 and pull(speed) < 0.03:
+			return INF
+	return time
+
+## Предельная скорость на ровном, м/с.
+func top_speed() -> float:
+	var speed := 1.0
+	while speed < 40.0 and pull(speed) > 0.05:
+		speed += 0.5
+	return speed
+
+## Самый крутой подъём с места, градусов (до 40).
+func climb() -> int:
+	for angle in range(40, 0, -1):
+		if pull(0.5, deg_to_rad(angle)) > 0.1:
+			return angle
+	return 0
+
+## Въедет ли на длину way после разгона на runway метров по ровному. С запасом: у подножия подъёма машину подбрасывает.
+func climbs_with_run(angle: float, runway := 15.0, way := 11.0) -> bool:
+	angle += 2.0
+	var speed := 0.0
+	var at := 0.0
+	var time := 0.0
+	while at < runway + way:
+		speed += pull(speed, 0.0 if at < runway else deg_to_rad(angle), PACKED, minf(time * Vehicle.GAS_RATE, 1.0)) * STEP
+		at += speed * STEP
+		time += STEP
+		if speed <= 0.0 and time > 1.0 or time > 30.0:
+			return false
+	return true
+
+## Трогается ли с места в глубоком песке.
+func crosses_sand() -> bool:
+	return pull(0.5, 0.0, SAND) > 0.1
+
+## С какой скорости (км/ч, по 5) машина ложится в повороте на кочках; INF - не ляжет.
+## Решает отношение плеча опоры к высоте центра масс, скорости сняты с физики: у трёх колёс опора к носу сужается.
+func tips_at() -> float:
+	var arm := INF
+	for i in plan.wheels.size():
+		arm = minf(arm, plan.wheel_x(i) if plan.wheel_x(i) > 0.0 else INF)
+	if plan.wheel_x(0) == 0.0:
+		arm *= (center_z - plan.axle_z[0]) / (plan.axle_z[-1] - plan.axle_z[0])
+	var speed := 33.0 + (arm / height - 0.52) * 61.0
+	return snappedf(maxf(speed, 20.0), 5.0) if speed < 47.5 else INF
+
+## Чем кончится выезд: сначала плохое, а если жаловаться не на что - похвала.
+func verdict() -> String:
+	var lines: Array[String] = []
+	var time := sprint(30.0)
+	if time == INF:
+		lines.append("До 30 км/ч не разгонится" if pull(0.5) > 0.1 else "Не тронется с места")
+	elif time > SLOW:
+		lines.append("Разгон вялый: до 30 км/ч %s" % ("дольше %d с" % CRAWL if time > CRAWL else "%d с" % roundi(time)))
+	var angle := climb()
+	if angle < STEEP:
+		lines.append("На %d° заедет только с разгона" % STEEP if climbs_with_run(STEEP) else "Не заедет на %d°, с места берёт %d°" % [STEEP, angle])
+	if not crosses_sand():
+		lines.append("Завязнет в песке")
+	if tips_at() < INF:
+		lines.append("Ляжет в повороте с %d км/ч" % tips_at())
+	if plan.build.axles_of("steering") == BuildData.Axle.MIDDLE:
+		lines.append("Рулит одна середина: почти не повернёт")
+	if lines.is_empty():
+		return "Хорошая машина: %d° с места, песок не страшен, в повороте не ляжет." % STEEP
+	return ". ".join(lines) + "."
+
+## Как встала деталь, если она не родная.
+func fitting(property: String) -> Array[String]:
+	var lines: Array[String] = []
+	var axle := plan.build.axle_slots().find(property)
+	if axle >= 0 and plan.sticks_out(axle):
+		lines.append("Вилка узка: перья удлинены вперёд" if plan.wheel_x(axle) == 0.0 else "Не входит в арку: встаёт снаружи на проставках")
+	elif property == "engine":
+		if plan.lift > 0.02:
+			lines.append("Не влезает: платформа с грузом поднята на %d см" % roundi(plan.lift * 100.0))
+		elif plan.engine_excess() > 0.02:
+			lines.append("Не влезает: торчит из капота, нос тяжелее")
+		elif plan.build.engine.size() < plan.frame.own_engine.size() * Chassis.LOOSE:
+			lines.append("Мал для этого места: притянут ремнями")
+	elif property == "drive" and plan.build.foreign("drive"):
+		lines.append("Рама эту ось не вела: вал проложен на виду")
+	elif property == "steering" and plan.build.foreign("steering"):
+		lines.append("Рама эту ось не поворачивала: тяги самодельные")
+	return lines
+
+## Чем эта машина отличается от той: только то, что изменилось.
+func changes(was: Master) -> Array[String]:
+	var lines: Array[String] = []
+	_change(lines, "Масса", was.mass, mass, "%.0f", " кг", 1.0)
+	_change(lines, "Ширина", was.plan.width, plan.width, "%.2f", " м", 0.01)
+	_change(lines, "Просвет", was.plan.clearance(), plan.clearance(), "%.2f", " м", 0.01)
+	_change(lines, "Центр масс", was.height, height, "%.2f", " м", 0.01)
+	_change(lines, "Подъём с места", was.climb(), climb(), "%.0f", "°", 1.0)
+	_change(lines, "До 30 км/ч", minf(was.sprint(30.0), CRAWL), minf(sprint(30.0), CRAWL), "%.1f", " с", 0.1, CRAWL)
+	if was.crosses_sand() != crosses_sand():
+		lines.append("Песок: пройдёт" if crosses_sand() else "Песок: завязнет")
+	if was.tips_at() != tips_at():
+		lines.append("В повороте не ляжет" if tips_at() == INF else "В повороте ляжет с %d км/ч" % tips_at())
+	return lines
+
+func _change(lines: Array[String], title: String, from: float, to: float, format: String, unit: String, least: float, most := INF) -> void:
+	if from == to or absf(from - to) < least:
+		return
+	var show := func(value: float) -> String:
+		return ("дольше " if value >= most else "") + (format % value).replace(".", ",")
+	lines.append("%s %s: %s → %s%s" % ["↑" if to > from else "↓", title, show.call(from), show.call(to), unit])

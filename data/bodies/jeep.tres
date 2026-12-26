@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BodyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/body_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+title = "Базовый"
+mass = 290.0
+center = Vector3(0, 1.02, -0.25)
+health = 100.0
+color = Color(0.4, 0.44, 0.27, 1)

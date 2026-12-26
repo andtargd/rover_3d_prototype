@@ -48,7 +48,7 @@ func _files() -> void:
 	# Эти имена код складывает из частей.
 	for engine in Garage.ENGINES:
 		for tail in ["_idle", "_run", "_start"]:
-			code += "\"engine/%s%s\"" % [engine.resource_path.get_file().get_basename(), tail]
+			code += "\"engine/%s%s\"" % [engine.voice, tail]
 	for ground in RideSound.GROUNDS.values() + ["bridge"]:
 		code += "\"wheels/roll_%s\"" % ground
 	var names: Array = main.sound._files.keys()
@@ -72,7 +72,7 @@ func _ride() -> void:
 	levels(["ambience/desert"], "в гараже ветер")
 	check(level("engine/moto_idle") == 0.0, "в гараже мотор молчит")
 	for index in 3:
-		var engine: String = "engine/" + main.BUILDS[index].engine.resource_path.get_file().get_basename()
+		var engine: String = "engine/" + main.BUILDS[index].engine.voice
 		Sound.heard.clear()
 		await spawn(index, 28, 21, 90)
 		await wait(1.0)
@@ -143,15 +143,15 @@ func _crashes() -> void:
 	check(loudest[0] > 0.2, "скрежет вдоль скалы: %.2f" % loudest[0])
 	await spawn(0, 0, 0)
 	Sound.heard.clear()
-	car.angular_velocity = Vector3(0, 0, 6)
-	car.linear_velocity = Vector3(0, 4, 0)
+	# Сразу на боку в полуметре над землёй: сам тук-тук от толчка встаёт обратно на колёса.
+	car.global_transform = Transform3D(Basis(Vector3.BACK, PI / 2.0), car.global_position + Vector3.UP)
 	await wait(1.5)
 	heard(["crash/rollover"], "опрокинулась")
 	plough = Garage.PLOUGHS[2]
 	await spawn(2, 0, 10)
 	Sound.heard.clear()
 	push(9.0)
-	car.angular_velocity = -car.global_basis.x * 1.5
+	car.angular_velocity = -car.global_basis.x * 2.5
 	await wait(1.5)
 	heard(["crash/plough_dig"], "ковш цепляет землю")
 	plough = null
@@ -281,7 +281,7 @@ func _delivery() -> void:
 	check(not Sound.heard.has("delivery/pay"), "сдавать нечего - денег не слышно")
 	main.orders.close()
 	await wait(0.5)
-	car.cargo.throw_out(car.global_position + Vector3(4, 0, 0))
+	car.cargo.throw_out(car.global_position + Vector3(4, 0, 0), Vector3.RIGHT)
 	await wait(0.1)
 	heard(["cargo/strap_snap"], "ремень сорван")
 	for box in car.cargo.boxes.duplicate():
@@ -306,8 +306,8 @@ func _shop() -> void:
 	await physics_frame
 	var garage: Garage = main.garage
 	garage.choose(main.BUILDS[1])
-	for plan in [["wheel_count", 6, "garage/wheel"], ["engine", Garage.ENGINES[0], "garage/engine"], ["frame", Garage.FRAMES[2], "garage/frame"],
-			["plough", Garage.PLOUGHS[0], "garage/plough"], ["steering", BuildData.Steering.FRONT_AND_REAR, "garage/part"]]:
+	for plan in [["rear_wheel", Garage.WHEELS[1], "garage/wheel"], ["engine", Garage.ENGINES[1], "garage/engine"], ["frame", Garage.FRAMES[2], "garage/frame"],
+			["plough", Garage.PLOUGHS[0], "garage/plough"], ["steering", 5, "garage/part"]]:
 		await wait(0.2)
 		Sound.heard.clear()
 		garage.set_option(plan[0], plan[1])

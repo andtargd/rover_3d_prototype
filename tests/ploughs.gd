@@ -31,7 +31,7 @@ func _garage() -> void:
 	var garage: Garage = main.garage
 	garage.choose(main.BUILDS[1])
 	garage.set_option("plough", Garage.PLOUGHS[2])
-	check(main.vehicle.build.plough == Garage.PLOUGHS[2] and garage.build.title == "Багги", "ковш ставится, сборка узнаётся")
+	check(main.vehicle.build.plough == Garage.PLOUGHS[2] and garage.build.title == "Джип", "ковш ставится, сборка узнаётся")
 	check(is_equal_approx(main.vehicle.mass, main.BUILDS[1].dry_mass() + 120.0), "масса выросла на 120 кг")
 	check(main.BUILDS[1].plough == null, "готовая сборка не испорчена")
 	garage.choose_preset(main.BUILDS[2])

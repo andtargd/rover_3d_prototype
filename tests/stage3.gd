@@ -59,6 +59,9 @@ func _race(plan: Array, index: int) -> void:
 			at = _closest(car.global_position)
 	print("%-7s %-7s %-9s %s, ящики %d, возвратов %d%s" % [plan[0], plan[2], main.build.title,
 		"%5.1f с" % time if main.finished else "НЕ ДОЕХАЛ до точки %d" % main.next_point, car.cargo.count(), returns, fell])
+	# Ворота проезда по 2,4 м сдвинуты друг от друга: между ними изворачивается только тук-тук.
+	var tight: bool = plan[2] == "проезд" and index > 0
+	check(main.finished != tight and (tight or returns == 0), "не пролезает, как и должен" if tight else "доехал без возвратов")
 
 ## Собрать ось маршрута из дорог и посчитать допустимую скорость в каждой точке.
 func _plan_path(roads: Array) -> void:

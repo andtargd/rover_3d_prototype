@@ -8,7 +8,6 @@ signal box_lost(box: RigidBody3D)
 const BOX := preload("res://vehicle/cargo_box.tscn")
 const BOX_SIZE := 0.45
 const BOX_HEIGHT := 0.34
-const BED_WIDTH := 1.04      # внутренняя ширина кузова, м
 const LOST_DELAY := 0.4      # с, чтобы подпрыгнувший ящик не считался потерянным
 
 const STRAP_ACCEL := 30.0    # м/с², сильнее ремень ящик не удержит
@@ -26,22 +25,21 @@ var _outside := {}           # ящик -> сколько секунд он вн
 var _lost := {}
 var _zone: Area3D
 var _vehicle: RigidBody3D
-var _slots: Array[Vector2] = [] # места одного яруса (x, z) в координатах машины
-var _floor := 0.0            # высота пола кузова там же
+var _plan: Blueprint         # где стоит каждый ящик
+var _tier := 4               # ящиков в ярусе
 
-func setup(vehicle: RigidBody3D, build: BuildData, floor_y: float, places: int, on_straps: bool) -> void:
-	var race := not on_straps
+func setup(vehicle: RigidBody3D, plan: Blueprint, places: int, on_straps: bool) -> void:
 	_vehicle = vehicle
-	_floor = floor_y
-	_slots = build.layout.slots(build.frame, build.cargo_place, race)
+	_plan = plan
+	_tier = plan.frame.grid.x * plan.frame.grid.y
 	capacity = places
 	strapped = on_straps
 	_zone = Area3D.new()
 	_zone.collision_layer = 0
 	_zone.collision_mask = 4
-	var tall := maxf(1.1, ceilf(float(places) / _slots.size()) * BOX_HEIGHT + 0.4)
-	for z in build.layout.beds(build.frame, build.cargo_place, race):
-		Look.collider(_zone, Vector3(BED_WIDTH + 0.2, tall, build.layout.bed_length(build.frame, race) + 0.2), Vector3(0, floor_y + tall / 2.0 - 0.05, z))
+	var tall := maxf(1.1, ceilf(float(places) / _tier) * BOX_HEIGHT + 0.4)
+	var bed := plan.frame.bed_size()
+	Look.collider(_zone, Vector3(bed.x + 0.2, tall, bed.y + 0.2), Vector3(0, plan.bed + tall / 2.0 - 0.05, plan.frame.bed_z))
 	vehicle.add_child(_zone)
 
 ## Положить ящики. Заказ нужен доставке: по нему ящики красятся и сдаются.
@@ -105,7 +103,7 @@ func place() -> void:
 		# Привязанный груз укладывается заново без дыр, иначе верхним ящикам не на чем стоять.
 		var index := free if strapped else i
 		free += 1
-		box.global_transform = _vehicle.global_transform * Transform3D(Basis.IDENTITY, _slot(index))
+		box.global_transform = _vehicle.global_transform * Transform3D(Basis.IDENTITY, _plan.slot(index))
 		box.linear_velocity = _vehicle.linear_velocity
 		box.angular_velocity = Vector3.ZERO
 		box.reset_physics_interpolation()
@@ -113,13 +111,8 @@ func place() -> void:
 		if strapped:
 			_held[box] = index
 
-func _slot(index: int) -> Vector3:
-	var at := _slots[index % _slots.size()]
-	var tier := floorf(float(index) / _slots.size())
-	return Vector3(at.x, _floor + BOX_HEIGHT / 2.0 + 0.005 + (BOX_HEIGHT + 0.005) * tier, at.y)
-
 ## Выкинуть ближайший к точке ящик в её сторону. false - в кузове пусто.
-func throw_out(from: Vector3) -> bool:
+func throw_out(from: Vector3, out: Vector3) -> bool:
 	var best: RigidBody3D
 	var best_cost := INF
 	for box in boxes:
@@ -133,8 +126,9 @@ func throw_out(from: Vector3) -> bool:
 	if not best:
 		return count() > 0 # последний ещё в воздухе
 	_held.erase(best)
+	# В основном наружу: зомби у кабины иначе бросал бы ящик в её заднюю стенку.
 	var way := from - best.global_position
-	way = way.slide(_vehicle.global_basis.y).normalized()
+	way = (out + way.slide(_vehicle.global_basis.y).normalized() * 0.3).normalized()
 	# Сначала поднять над бортом: сквозь него ящик не пройдёт.
 	best.global_position += _vehicle.global_basis.y * 0.3
 	best.linear_velocity = _vehicle.linear_velocity + way * 3.0 + _vehicle.global_basis.y * 3.5
@@ -163,9 +157,9 @@ func _strap(delta: float) -> void:
 		if not _held.has(box):
 			continue
 		var index: int = _held[box]
-		var at := base * _slot(index)
+		var at := base * _plan.slot(index)
 		var shift := at - box.global_position
-		var below := index - _slots.size()
+		var below := index - _tier
 		if shift.length() > STRAP_REACH or base.basis.y.y < TIPPED or (below >= 0 and not filled.has(below)):
 			_held.erase(box)
 			continue

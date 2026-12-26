@@ -21,7 +21,7 @@ func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camer
 	var build := vehicle.build
 	_build.text = "%s: %s\nМасса с грузом %d кг, центр масс %.2f м над землёй" % [
 		build.title + (" + " + build.plough.title.to_lower() if build.plough else ""), build.character, roundi(vehicle.total_mass()),
-		vehicle.rest_height(vehicle.loaded_center().y)]
+		vehicle.rest_height(vehicle.loaded_center())]
 	_build.text = _build.text.replace(".", ",")
 	_drive.text = "%d км/ч" % roundi(vehicle.speed_kmh())
 	_cargo.text = "Ящики %d из %d\n%02d:%04.1f\n%s" % [
@@ -31,7 +31,7 @@ func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camer
 	_keys.text = KEYS % ["на колёса у последних флажков", "1–3: машина · Tab: гараж"]
 	if vehicle.cargo.count() == 0 and not vehicle.cargo.strapped:
 		_cargo.text = "Груз потерян. Backspace: заново\n" + _cargo.text
-	if vehicle.health < Vehicle.HEALTH or horde.killed > 0 or not horde.zombies.is_empty():
+	if vehicle.health < vehicle.build.frame.body.health or horde.killed > 0 or not horde.zombies.is_empty():
 		_cargo.text = "Прочность %d\nЗомби сбито: %d\n" % [ceili(vehicle.health), horde.killed] + _cargo.text
 		if horde.carried.size() > 0:
 			_cargo.text = ("В ковше: %d. Раздавите о скалу\n" if build.plough.kind == PloughData.Kind.SCOOP
