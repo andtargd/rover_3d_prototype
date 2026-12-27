@@ -3,11 +3,19 @@ extends RefCounted
 ## Менеджер заказов: доски посёлков, взятые заказы, счёт сданного. Ящики заказа едут в кузове.
 
 signal paid(amount: int)     # за каждый сданный заказ
+signal expired(order: Order) # срок срочного вышел
 
 const GOODS := ["Вода", "Запчасти", "Лекарства", "Топливо", "Инструменты", "Консервы", "Почта", "Семена", "Батареи", "Ткань"]
-const BOARD := 4             # заказов на доске посёлка
-const BOXES := Vector2i(1, 5) # ящиков в заказе
+const BOARD := 6             # заказов на доске посёлка
+const BOXES := Vector2i(1, 5) # ящиков в обычном заказе
+const BIG := 2               # крупных заказов на доске: под пикап, автобус и БТР
+const BIG_BOXES := Vector2i(6, 10)
+const RUSH := 1              # срочных на доске: под джип, багги и маслкар
+const RUSH_BOXES := Vector2i(1, 3)
+const RUSH_GOODS := ["Лекарства", "Сыворотка", "Почта", "Батареи"]
+const SLACK := 1.2           # срок во столько раз больше, чем едет быстрый курьер
 
+var net: RoadNet             # дороги карты; без них срочных заказов нет
 var towns: Array[Settlement] = []
 var active: Array[Order] = []
 var target: Settlement       # куда показывает стрелка
@@ -78,8 +86,16 @@ func take(order: Order) -> void:
 	active.append(order)
 	order.left = order.boxes
 	_cargo.load_boxes(order.boxes, order)
-	if not target:
+	if not target or order.urgent():
 		target = order.to
+
+## Время в дороге: пока открыто окно или гараж, срок не идёт.
+func tick(delta: float) -> void:
+	for order in active:
+		var before := order.rest()
+		order.spent += delta
+		if order.urgent() and before > 0.0 and order.rest() <= 0.0:
+			expired.emit(order)
 
 func for_town(town: Settlement) -> Array[Order]:
 	return active.filter(func(order): return order.to == town)
@@ -137,9 +153,17 @@ func _fill_board(town: Settlement) -> void:
 			return
 		var fresh := others.filter(func(other): return not board.any(func(order): return order.to == other))
 		var choice := fresh if fresh else others
+		var rush: bool = net != null and board.filter(func(other): return other.urgent()).size() < RUSH
+		var big: bool = not rush and board.filter(func(other): return other.boxes > BOXES.y).size() < BIG and board.size() >= BOARD - BIG
+		var goods := RUSH_GOODS if rush else GOODS
+		var size := RUSH_BOXES if rush else BIG_BOXES if big else BOXES
 		var order := Order.new()
-		order.goods = GOODS[_random.randi() % GOODS.size()]
-		order.boxes = _random.randi_range(BOXES.x, BOXES.y)
+		order.goods = goods[_random.randi() % goods.size()]
+		order.boxes = _random.randi_range(size.x, size.y)
 		order.from = town
 		order.to = choice[_random.randi() % choice.size()]
-		board.append(order)
+		if rush:
+			order.limit = snappedf(net.par(order.from, order.to) * SLACK, 5.0)
+			board.push_front(order)
+		else:
+			board.append(order)

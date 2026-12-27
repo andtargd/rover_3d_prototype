@@ -70,6 +70,13 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 18
 text = "Гараж (Tab)"
 
+[node name="ToMap" type="Button" parent="Root/Panel/Box/Buttons"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "Карта (M)"
+
 [node name="Close" type="Button" parent="Root/Panel/Box/Buttons"]
 unique_name_in_owner = true
 size_flags_horizontal = 3

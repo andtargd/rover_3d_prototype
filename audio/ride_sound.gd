@@ -14,7 +14,7 @@ const CRASH_GAP := 0.25      # с, повторный удар слабее пр
 const BOTTOM := 0.9         # доля хода подвески, с которой слышен отбойник
 const LANDING := 2.5         # м/с вниз, с такого приземления тоже
 const TOWN_REACH := 45.0     # м от границы двора, дальше посёлка не слышно
-const GROUNDS := {"packed": "packed", "deep_sand": "sand", "salt": "salt"} # файл поверхности -> петля качения
+const GROUNDS := {"packed": "packed", "deep_sand": "sand", "salt": "salt", "scree": "sand"} # файл поверхности -> петля качения
 
 var driving := false         # идёт заезд: игрок управляет машиной
 var garage := true           # в гараже мотор заглушен

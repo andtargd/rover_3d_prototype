@@ -11,16 +11,16 @@ const EXTRA := "extra"       # ось, которой у рамы не было,
 const START: BuildData = preload("res://data/builds/tuktuk.tres")
 
 ## Вся кривая прогрессии: [свойство сборки, значение, цена, название], по возрастанию цены.
-## Средний заказ приносит около 175 жетонов.
+## Средний заказ приносит около 200 жетонов.
 ## Чего здесь нет, то бесплатно: детали тук-тука, родной привод и руль.
 ## Отсек идёт с рамой: куплена рама - ставь его на любую другую.
 ## Колёса, моторы, привод, тяги и третья ось покупаются один раз и встают на любую раму.
 const UPGRADES := [
 	["plough", "wedge", 400, "клин"],
 	["frame", "sedan", 450, "рама седана"],
-	["frame", "kei", 550, "рама кей-трака"],
 	["frame", "jeep", 600, "рама джипа"],
-	["wheel", "car", 750, "легковые колёса"],
+	["wheel", "car", 700, "легковые колёса"],
+	["frame", "kei", 800, "рама кей-трака"], # 12 ящиков на любой лёгкой раме: лучшая ранняя покупка
 	["engine", "car", 900, "легковой мотор"], # в тук-туке он сразу ускоряет рейсы на четверть, поэтому дороже колёс
 	["frame", "buggy", 1000, "рама багги"],
 	["plough", "spikes", 1150, "шипы"],
@@ -29,22 +29,23 @@ const UPGRADES := [
 	["axle", EXTRA, 1550, "третья ось"],
 	["wheel", "jeep", 1700, "колёса джипа"],
 	["drive", EXTRA, 2000, "привод на любую ось"],
-	["frame", "pickup", 2200, "рама пикапа"],
-	["engine", "jeep", 2400, "мотор V8"],
-	["plough", "scoop", 2800, "ковш"],
-	["frame", "bus", 3200, "рама автобуса"],
+	["engine", "jeep", 2200, "мотор V8"],
+	["plough", "scoop", 2400, "ковш"],
+	["frame", "pickup", 2800, "рама пикапа"],  # отсеки пикапа и автобуса зарабатывают больше всех, поэтому дороже
 	["frame", "apc", 3500, "рама БТРа"],
+	["frame", "bus", 3800, "рама автобуса"],
 	["engine", "diesel", 4000, "дизель"],
 ]
 const BUY_ORDER := ["frame", "axle", "wheel", "engine", "drive", "steering", "plough"] # чего не хватает, предлагается в этом порядке
 ## Прогресс версии 2: рамы стали другими, за исчезнувшие детали возвращаются жетоны.
-const OLD_NAMES := {"frame:wide_light": "frame:jeep", "frame:long_heavy": "frame:apc"}
+const OLD_NAMES := {"frame:wide_light": "frame:jeep", "frame:long_heavy": "frame:pickup"}
 const RENAMED_4 := {"drive:2": "drive:extra", "steering:1": "steering:extra"}
 const REFUNDS := {"wheel_count:4": 400, "wheel_count:6": 3500, "layout:split": 1000, "layout:high": 1750}
 
 var money := 0
 var orders := 0              # сдано заказов за всё время
 var build: BuildData = START # последняя сборка из купленных деталей
+var book := BuildBook.new()  # какая машина осталась на каждой купленной раме
 var _owned := {}             # номер строки UPGRADES -> true
 
 func _init() -> void:
@@ -69,6 +70,7 @@ func _init() -> void:
 	var saved := BuildStore.read(file, START)
 	if cost(saved) == 0:
 		build = saved
+	book.read(file)
 	if version < VERSION:
 		save() # жетоны возвращаются один раз
 
@@ -79,6 +81,7 @@ func save() -> void:
 	file.set_value(SECTION, "orders", orders)
 	file.set_value(SECTION, "owned", _owned.keys().map(_name))
 	BuildStore.write(file, build)
+	book.write(file)
 	var error := file.save(path)
 	if error:
 		push_warning("Прогресс не сохранён: %s" % error_string(error))
@@ -89,11 +92,23 @@ func reset() -> void:
 	orders = 0
 	build = START
 	_owned.clear()
+	book.forget_frames()
 	save()
 
 func earn(amount: int) -> void:
 	money += amount
 	orders += 1
+	save()
+
+## Чит: жетоны без заказа.
+func gift(amount: int) -> void:
+	money += amount
+	save()
+
+## Чит: купить всё бесплатно.
+func unlock_all() -> void:
+	for i in UPGRADES.size():
+		_owned[i] = true
 	save()
 
 ## Цена варианта; 0 - уже куплен или бесплатный.
@@ -139,9 +154,9 @@ func buy(wanted: BuildData) -> bool:
 	save()
 	return true
 
-## Запомнить машину, если все детали куплены.
+## Запомнить машину, если она собрана и все детали куплены.
 func keep(wanted: BuildData) -> void:
-	if cost(wanted) == 0:
+	if wanted.is_whole() and cost(wanted) == 0:
 		build = wanted.duplicate() # гараж правит свою копию на ходу
 		save()
 

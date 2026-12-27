@@ -1,6 +1,7 @@
 class_name BuildData
 extends Resource
 ## Сборка: рама и детали на ней. Любая деталь встаёт на любую раму; чем это кончится, считает Blueprint.
+## Без колёс или мотора это голая рама: в гараже она стоит на козлах, ехать на ней нельзя.
 
 enum Axle { FRONT = 1, MIDDLE = 2, REAR = 4 } # биты: ведущими и рулевыми могут быть любые оси
 
@@ -47,6 +48,46 @@ func axle_wheels() -> Array[WheelData]:
 	for slot in axle_slots():
 		list.append(get(slot))
 	return list
+
+## Чего не хватает, чтобы поехать: свойства колёс и мотора.
+func empty_slots() -> Array[String]:
+	var list: Array[String] = []
+	for slot in axle_slots() + (["engine"] as Array[String]):
+		if not get(slot):
+			list.append(slot)
+	return list
+
+func is_whole() -> bool:
+	return empty_slots().is_empty()
+
+## Для чертежа голой рамы: на пустых местах стоят невесомые колёса родного размера и родной мотор.
+func filled() -> BuildData:
+	if is_whole():
+		return self
+	var copy: BuildData = duplicate()
+	for slot in empty_slots():
+		if slot == "engine":
+			copy.engine = frame.own_engine
+		else:
+			var blank := WheelData.new()
+			blank.radius = frame.design_radius
+			blank.mass = 0.0
+			copy.set(slot, blank)
+	return copy
+
+## Голая рама с родными отсеком, приводом и рулём: такой её продают.
+static func bare(of: FrameData) -> BuildData:
+	var build := BuildData.new()
+	build.move_to(of)
+	return build
+
+## Занять пустые места деталями другой машины; навеска переезжает с ними.
+func fill_from(donor: BuildData) -> void:
+	for slot in empty_slots():
+		var part: Resource = donor.get(slot)
+		set(slot, part if part else donor.rear_wheel)
+	if not plough:
+		plough = donor.plough
 
 func wheel_count() -> int:
 	return axles().reduce(func(sum, axle): return sum + axle.wheel_count(), 0)
@@ -111,8 +152,9 @@ func capacity() -> int:
 
 ## Масса машины без груза.
 func dry_mass() -> float:
-	var sum := frame.mass + frame.body.mass + bay.mass + engine.mass
+	var sum := frame.mass + frame.body.mass + bay.mass + (engine.mass if engine else 0.0)
 	var list := axles()
+	var on_axles := axle_wheels()
 	for i in list.size():
-		sum += list[i].mass + axle_wheels()[i].mass * list[i].wheel_count() * list[i].tyres()
+		sum += list[i].mass + (on_axles[i].mass * list[i].wheel_count() * list[i].tyres() if on_axles[i] else 0.0)
 	return sum + SHAFT_MASS * count(foreign("drive")) + (plough.mass if plough else 0.0)

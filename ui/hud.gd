@@ -13,7 +13,10 @@ extends CanvasLayer
 @onready var _keys: Label = %Keys
 
 const NOTICE_TIME := 4.0
-const KEYS := "WASD или стрелки: езда · Пробел: ручник · Мышь: осмотреться\nR: %s · Backspace: заново · %s"
+const HURRY := 15.0          # с до конца срока: часы краснеют
+const CALM := Color("ffc266")
+const LATE := Color("ff6a4d")
+const KEYS := "WASD или стрелки: езда · Пробел: ручник · Мышь: осмотреться · M: карта\nR: %s · Backspace: заново · %s"
 var _notice := ""
 var _notice_until := 0
 
@@ -48,6 +51,8 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 	var lines: Array[String] = ["Жетоны: %d" % career.money]
 	for order in dispatcher.active:
 		lines.append("%s: %s, %d из %d, %s" % [order.to.title, order.goods.to_lower(), order.left, order.boxes, Career.amount(order.pay(order.left))])
+		if order.urgent():
+			lines[-1] += " · %s%s" % ["" if order.rest() > 0.0 else "−", Order.clock(absf(order.rest()))]
 	if dispatcher.destinations().size() > 1:
 		lines.append("Q: стрелка на другой посёлок")
 	lines.append(dispatcher.summary())
@@ -56,6 +61,11 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 	_guide.visible = dispatcher.target != null
 	if dispatcher.target:
 		_point_to(dispatcher.target, dispatcher.target.title, vehicle, camera)
+		var rush := dispatcher.for_town(dispatcher.target).filter(func(order): return order.urgent())
+		if rush:
+			rush.sort_custom(func(a, b): return a.rest() < b.rest())
+			_distance.text += "\n" + rush[0].hurry()
+			_distance.modulate = CALM if rush[0].rest() > HURRY else LATE
 	var town := dispatcher.town_at(vehicle.global_position)
 	_keys.text = KEYS % ["в последний посёлок", "Tab: гараж" if town else "Tab: гараж в Кордоне, заказы сбросятся"]
 	var text := ""
@@ -75,4 +85,5 @@ func _point_to(target: Node3D, title: String, vehicle: Vehicle, camera: Camera3D
 	var way := target.global_position - vehicle.global_position
 	var ahead := -camera.global_basis.z
 	_arrow.rotation = Vector2(ahead.x, ahead.z).angle_to(Vector2(way.x, way.z))
+	_distance.modulate = Color.WHITE
 	_distance.text = "%s %d м" % [title, roundi(Vector2(way.x, way.z).length())]

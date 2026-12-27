@@ -134,10 +134,16 @@ func _check_store() -> void:
 	garage.set_option("frame", Garage.FRAMES[0])
 	check(garage.build.engine == Garage.ENGINES[3] and garage.build.rear_wheel == Garage.WHEELS[2] and garage.build.drive == BuildData.Axle.REAR,
 		"тук-тук после БТРа: дизель и джиповые колёса остались, привод родной")
-	for item in garage._buttons:
-		item[0].mouse_entered.emit()
-	print("       ", garage._buttons.map(func(b): return b[0].tooltip_text))
-	check(garage._buttons.all(func(b): return not b[0].disabled and b[0].tooltip_text.length() > 1), "серых кнопок нет, у каждой подсказка")
+	var cards := 0
+	var silent := 0
+	for place: String in garage.places():
+		garage.open_place(place)
+		for item in garage.shelf.items:
+			item.button.mouse_entered.emit()
+			cards += 1
+			silent += int(item.button.disabled or not garage._preview.visible or garage._changes.text.length() < 2)
+	garage.open_place("")
+	check(cards == 27 and silent == 0, "серых карточек нет, у каждой подсказка: %d" % cards)
 	garage.toggle_axle("drive", BuildData.Axle.REAR)
 	check(garage.build.axles_of("drive") == BuildData.Axle.REAR, "последнюю ведущую ось не отключить")
 	garage.toggle_axle("drive", BuildData.Axle.FRONT)

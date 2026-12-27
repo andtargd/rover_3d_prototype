@@ -8,6 +8,10 @@
 [ext_resource type="Resource" path="res://data/surfaces/packed.tres" id="packed"]
 [ext_resource type="Resource" path="res://data/surfaces/salt.tres" id="salt"]
 [ext_resource type="Script" path="res://zombies/zombie_group.gd" id="zombie_group"]
+[ext_resource type="Script" path="res://track/ridge.gd" id="ridge"]
+[ext_resource type="Script" path="res://track/signpost.gd" id="signpost"]
+[ext_resource type="Script" path="res://track/debris.gd" id="debris"]
+[ext_resource type="Resource" path="res://data/surfaces/scree.tres" id="scree"]
 [ext_resource type="Script" path="res://track/settlement.gd" id="settlement"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
@@ -256,6 +260,41 @@ _data = {
 }
 point_count = 4
 
+[sub_resource type="Curve3D" id="KordonSlit"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -7.407, 0, -7.875, -160, 2, -90, 5.32, -0.088, 9.412, -9.185, 0.141, -16.251, -182.222, 2.288, -113.624, 9.185, -0.141, 16.251, -7.424, 0.104, -13.134, -209.778, 2.712, -162.376, 5.074, 0, 14.208, 0, 0, 0, -225, 3, -205),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="VerhniySteep"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 5.333, 0, -14.667, 120, 1, -140, -8.75, 0.974, 12.922, 6.225, -0.693, -9.192, 136, -1.5, -184, -10.651, 0, 3.133, 8.5, 5.333, -2.5, 163, -4, -203.5, -8.5, -5.333, 2.5, 9.584, 0, -2.819, 188.5, 12, -211, -8.833, 0, 4.667, 0, 0, 0, 215, 12, -225),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="BrodSand"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 17.333, 0, 12.667, 120, 1, 130, -18.64, 0, -10.651, 16.608, 0, 9.49, 172, 1.2, 168, -17.667, 0, -7.333, 0, 0, 0, 225, 0.5, 190),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="RzhavkaSlit"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -8.506, 0, 21.522, -160, 3, 50, 5.763, 0.131, -22.413, -2.988, -0.066, 11.622, -185.517, 2.6, 114.567, 2.988, 0.066, -11.622, -6.334, -0.137, 24.631, -194.483, 2.4, 149.433, 3.506, 0, -25.189, 0, 0, 0, -205, 2, 225),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="RzhavkaSand"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -22.667, 0, 12.333, -70, 2, 145, 22.2, 0, -13.155, -22.83, 0, 13.529, -138, 2.5, 182, 22.333, 0, -14.333, 0, 0, 0, -205, 2, 225),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
 [node name="Delivery" type="Node3D"]
 script = ExtResource("1")
 
@@ -499,6 +538,103 @@ surface = ExtResource("packed")
 width = 7.0
 shoulder = 6.0
 
+[node name="KordonSlit" type="Path3D" parent="Roads"]
+curve = SubResource("KordonSlit")
+script = ExtResource("2")
+surface = ExtResource("packed")
+width = 4.0
+shoulder = 5.0
+
+[node name="VerhniySteep" type="Path3D" parent="Roads"]
+curve = SubResource("VerhniySteep")
+script = ExtResource("2")
+surface = ExtResource("scree")
+width = 7.0
+shoulder = 5.0
+
+[node name="BrodSand" type="Path3D" parent="Roads"]
+curve = SubResource("BrodSand")
+script = ExtResource("2")
+surface = ExtResource("deep_sand")
+width = 9.0
+shoulder = 6.0
+
+[node name="RzhavkaSlit" type="Path3D" parent="Roads"]
+curve = SubResource("RzhavkaSlit")
+script = ExtResource("2")
+surface = ExtResource("packed")
+width = 4.0
+shoulder = 5.0
+
+[node name="RzhavkaSand" type="Path3D" parent="Roads"]
+curve = SubResource("RzhavkaSand")
+script = ExtResource("2")
+surface = ExtResource("deep_sand")
+width = 9.0
+shoulder = 6.0
+
+[node name="Gates" type="Node3D" parent="."]
+
+[node name="KordonGate" type="Node3D" parent="Gates"]
+position = Vector3(-196, 0, -138)
+rotation_degrees = Vector3(0, 29.476, 0)
+script = ExtResource("ridge")
+gap = 1.7
+wings = 16.0
+depth = 7.0
+
+[node name="RzhavkaGate" type="Node3D" parent="Gates"]
+position = Vector3(-190, 0, 132)
+rotation_degrees = Vector3(0, 165.579, 0)
+script = ExtResource("ridge")
+gap = 1.7
+wings = 26.0
+depth = 7.0
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="SignKordon" type="Node3D" parent="Signs"]
+position = Vector3(-167.831, 0, -104.6)
+rotation_degrees = Vector3(0, 43.249, 0)
+script = ExtResource("signpost")
+text = "КОРДОН\nщель 1,7 м"
+color = Color(0.88, 0.5, 0.15, 1)
+
+[node name="SignVerhniy" type="Node3D" parent="Signs"]
+position = Vector3(130.919, 0, -153.055)
+rotation_degrees = Vector3(0, -19.983, 0)
+script = ExtResource("signpost")
+text = "ВЕРХНИЙ\nосыпь 33°"
+color = Color(0.85, 0.27, 0.18, 1)
+
+[node name="SignBrod" type="Node3D" parent="Signs"]
+position = Vector3(128.906, 0, 144.931)
+rotation_degrees = Vector3(0, -126.158, 0)
+script = ExtResource("signpost")
+text = "СОЛЁНЫЙ БРОД\nпесок"
+color = Color(0.95, 0.72, 0.2, 1)
+
+[node name="SignRzhavka" type="Node3D" parent="Signs"]
+position = Vector3(-169.88, 0, 63.3)
+rotation_degrees = Vector3(0, 158.436, 0)
+script = ExtResource("signpost")
+text = "РЖАВКА\nщель 1,7 м"
+color = Color(0.88, 0.5, 0.15, 1)
+
+[node name="SignRzhavkaSand" type="Node3D" parent="Signs"]
+position = Vector3(-87.304, 0, 146.674)
+rotation_degrees = Vector3(0, 118.551, 0)
+script = ExtResource("signpost")
+text = "РЖАВКА\nпесок"
+color = Color(0.95, 0.72, 0.2, 1)
+
+[node name="SignZombies" type="Node3D" parent="Signs"]
+position = Vector3(-143.931, 0, 120.08)
+rotation_degrees = Vector3(0, 147.381, 0)
+script = ExtResource("signpost")
+text = "РЖАВКА\nзомби на дороге"
+color = Color(0.85, 0.27, 0.18, 1)
+
 [node name="Bridges" type="Node3D" parent="."]
 
 [node name="BridgeNorth" type="StaticBody3D" parent="Bridges"]
@@ -719,24 +855,28 @@ width = 11.0
 position = Vector3(-225, 3, -205)
 script = ExtResource("settlement")
 title = "Кордон"
+approach = "Дороги с севера, юга и от кольца, щель 1,7 м"
 color = Color(0.85, 0.27, 0.18, 1)
 
 [node name="Verhniy" type="Node3D" parent="Settlements"]
 position = Vector3(215, 12, -225)
 script = ExtResource("settlement")
 title = "Верхний"
+approach = "Дороги с запада, востока и от кольца, осыпь 33°"
 color = Color(0.25, 0.6, 0.85, 1)
 
 [node name="Brod" type="Node3D" parent="Settlements"]
 position = Vector3(225, 0.5, 190)
 script = ExtResource("settlement")
 title = "Солёный Брод"
+approach = "Дороги с востока, запада и от кольца, песок напрямую"
 color = Color(0.3, 0.72, 0.42, 1)
 
 [node name="Rzhavka" type="Node3D" parent="Settlements"]
 position = Vector3(-205, 2, 225)
 script = ExtResource("settlement")
 title = "Ржавка"
+approach = "Дороги с запада и востока, от кольца через зомби, щель 1,7 м, песок"
 color = Color(0.95, 0.72, 0.2, 1)
 
 [node name="Zombies" type="Node3D" parent="."]
@@ -866,3 +1006,9 @@ position = Vector3(184, 0, -134)
 script = ExtResource("zombie_group")
 count = 3
 radius = 3.0
+
+[node name="RzhavkaHorde" type="Marker3D" parent="Zombies"]
+position = Vector3(-164, 0, 164)
+script = ExtResource("zombie_group")
+count = 10
+radius = 6.0

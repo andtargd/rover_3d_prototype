@@ -12,7 +12,8 @@ const RACK_GAP := 0.06       # м от крыши кабины до решётк
 const RACE_BOXES := 4        # с таким грузом рама с родными деталями стоит ровно
 const BOX_MASS := 37.5
 
-var build: BuildData
+var build: BuildData         # у голой рамы пустые места заняты родными деталями: по ним видно, где что встанет
+var empty: Array[String] = [] # эти места
 var frame: FrameData
 var body: BodyData
 var bay: BayData
@@ -45,12 +46,13 @@ var _tuned := Vector2.ZERO   # просадка с родными деталям
 var _droop := Vector2.ZERO
 
 func _init(data: BuildData) -> void:
-	build = data
-	frame = data.frame
+	build = data.filled()
+	empty = data.empty_slots()
+	frame = build.frame
 	body = frame.body
-	bay = data.bay
-	axles = data.axles()
-	wheels = data.axle_wheels()
+	bay = build.bay
+	axles = build.axles()
+	wheels = build.axle_wheels()
 	ride = wheels.reduce(func(sum, wheel): return sum + wheel.radius, 0.0) / wheels.size()
 	ground = FrameData.HUB_Y - ride
 	side = maxf(frame.width, maxf(body.width, bay.outside().x)) / 2.0
@@ -134,8 +136,10 @@ func grips() -> Array:
 func engine_excess() -> float:
 	return build.engine.size() - frame.own_engine.size()
 
-## Мотор мал для своего места: притянут ремнями.
+## Мотор мал для своего места: притянут ремнями. Без мотора капот тоже снят.
 func engine_loose() -> bool:
+	if "engine" in empty:
+		return true
 	if frame.least_engine:
 		return build.engine.size() < frame.least_engine.size() - 0.001
 	return build.engine.size() < frame.own_engine.size() * LOOSE
@@ -143,6 +147,10 @@ func engine_loose() -> bool:
 ## Больше этой тяги ось через одну ступицу не передаёт, Н.
 func max_drive(axle: int) -> float:
 	return wheels[axle].max_drive * axles[axle].drive_factor()
+
+## Свойство сборки с колёсами этой оси.
+func wheel_slot(axle: int) -> String:
+	return build.axle_slots()[axle]
 
 func driven(axle: int) -> bool:
 	return build.axles_of("drive") & axle_bit(axle) != 0

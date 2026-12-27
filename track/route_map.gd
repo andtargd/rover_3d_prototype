@@ -79,13 +79,16 @@ func _lay_road(road: Road) -> void:
 		var right := Vector2(-way.y, way.x) / length
 		# Поперечный уклон плавно сходит на нет к концам дороги.
 		var bank := tan(deg_to_rad(road.bank)) * minf(1.0, minf(i, points.size() - 2 - i) * Road.STEP / 10.0)
+		var square := length * length
 		for z in range(maxi(int(minf(a.z, b.z) - reach), -half), mini(int(maxf(a.z, b.z) + reach) + 1, half) + 1):
 			for x in range(maxi(int(minf(a.x, b.x) - reach), -half), mini(int(maxf(a.x, b.x) + reach) + 1, half) + 1):
 				var offset := Vector2(x, z) - from
-				var t := clampf(offset.dot(way) / (length * length), 0.0, 1.0)
+				var t := clampf(offset.dot(way) / square, 0.0, 1.0)
 				var gap := (offset - way * t).length()
+				if gap >= reach:
+					continue
 				var cell := (z + half) * side + x + half
-				if gap < reach and gap < distance.get(cell, 1e9):
+				if gap < distance.get(cell, 1e9):
 					distance[cell] = gap
 					height[cell] = lerpf(a.y, b.y, t) + clampf(offset.dot(right), -radius, radius) * bank
 	for cell in distance:
@@ -110,14 +113,16 @@ func surface_at(point: Vector3) -> SurfaceData:
 
 func _shape(x: float, z: float) -> float:
 	var cell := _cell(x, z)
-	var wild := _hills[cell] + _dunes(x, z) * DUNES
+	var wave := _noise.get_noise_2d(x, z)
+	var wild := _hills[cell] + wave * DUNES
 	if _mass[cell] <= 0.0:
 		return wild + _rim(x, z)
-	var road := _level[cell] / _mass[cell] + _dunes(x, z) * ROAD_NOISE
+	var road := _level[cell] / _mass[cell] + wave * ROAD_NOISE
 	return lerpf(wild, road, _cover[cell]) + _rim(x, z)
 
 func _detail(x: int, z: int) -> float:
-	return _bump_noise.get_noise_2d(x, z) * _bumps[_cell(x, z)]
+	var bump := _bumps[(z + half) * (half * 2 + 1) + x + half]
+	return _bump_noise.get_noise_2d(x, z) * bump if bump > 0.0 else 0.0
 
 func _color(point: Vector3, normal: Vector3) -> Color:
 	var cell := _cell(point.x, point.z)
@@ -125,6 +130,8 @@ func _color(point: Vector3, normal: Vector3) -> Color:
 	match _looks[_surface[cell]]:
 		"salt":
 			return Color("d9d2c8").lerp(Color("bfb3a8"), tone)
+		"scree":
+			return Color("7f7468").lerp(Color("978a7b"), clampf(tone + _bump_noise.get_noise_2d(point.x * 4.0, point.z * 4.0), 0.0, 1.0))
 		"packed":
 			var road := Color("7d5b45").lerp(Color("8c6850"), tone)
 			return road.lerp(Color("5f4a40"), clampf(_bumps[cell] * 1.6, 0.0, 0.7))
@@ -142,7 +149,7 @@ func _decorate() -> void:
 	var placed: Array[Vector3] = []
 	var tries := 0
 	var edge := half - 11.0
-	while placed.size() < scatter_rocks + scatter_debris and tries < 4000:
+	while placed.size() < scatter_rocks + scatter_debris and tries < maxi(4000, (scatter_rocks + scatter_debris) * 10):
 		tries += 1
 		var at := Vector3(random.randf_range(-edge, edge), 0, random.randf_range(-edge, edge))
 		var rock := placed.size() < scatter_rocks
@@ -164,7 +171,22 @@ func _decorate() -> void:
 			for view in node.find_children("*", "MeshInstance3D", true, false):
 				view.visibility_range_end = scatter_view
 
+## Проходит ли рядом с точкой дорога поперёк хайвея: опору там ставить нельзя. Дорога вдоль полотна не мешает.
+func crossed(highway: Node3D, at: Vector3, reach: float) -> bool:
+	for road: Road in find_children("*", "Road"):
+		var points := road.points()
+		for i in points.size() - 1:
+			if Vector2(points[i].x - at.x, points[i].z - at.z).length() < reach + road.width / 2.0:
+				var way := (points[i + 1] - points[i]).normalized()
+				if absf(way.dot(highway.global_basis.z)) < 0.94:
+					return true
+	return false
+
 func _is_free(at: Vector3, margin: float) -> bool:
+	return is_clear(at, margin)
+
+## Нет ли здесь и в margin метрах вокруг дороги.
+func is_clear(at: Vector3, margin: float) -> bool:
 	for angle in 8:
 		var probe := at + Vector3(margin, 0, 0).rotated(Vector3.UP, angle * PI / 4.0)
 		if _near[_cell(probe.x, probe.z)] <= 1.15:

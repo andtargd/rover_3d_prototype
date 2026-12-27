@@ -36,7 +36,8 @@ var _wide := 0.2            # ширина всех колёс на ступиц
 var _dust: CPUParticles3D
 var _query := PhysicsRayQueryParameters3D.new()
 
-func setup(wheel_data: WheelData, axle: AxleData) -> void:
+## bare - колеса нет, на оси голая ступица.
+func setup(wheel_data: WheelData, axle: AxleData, bare := false) -> void:
 	data = wheel_data
 	travel = axle.travel
 	stiffness = axle.stiffness
@@ -47,6 +48,10 @@ func setup(wheel_data: WheelData, axle: AxleData) -> void:
 	_spin = Node3D.new()
 	add_child(_spin)
 	_wide = data.width * axle.tyres() + Blueprint.TWIN_GAP * (axle.tyres() - 1)
+	if bare:
+		_add_cylinder(0.11, 0.08, Color("5d5a55"))
+		_add_cylinder(0.05, 0.16, Color("8f5a35"))
+		return
 	for i in axle.tyres(): # спаренные стоят рядом
 		_add_cylinder(data.radius, data.width, Color("1d1a18"), (i * 2 - axle.tyres() + 1) * (_wide - data.width) / 2.0)
 	_add_cylinder(data.radius * 0.55, _wide + 0.02, Color("8f5a35"))
@@ -84,6 +89,10 @@ func _add_cylinder(radius: float, width: float, color: Color, x := 0.0) -> void:
 ## Где сейчас ступица, в координатах машины.
 func hub_point() -> Vector3:
 	return position + Vector3.UP * _spin.position.y
+
+## Опустить колесо на землю на этой высоте, в координатах машины.
+func rest(ground: float) -> void:
+	_spin.position.y = ground + data.radius - position.y
 
 func reset() -> void:
 	_bristle = Vector2.ZERO

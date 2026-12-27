@@ -86,6 +86,12 @@ func guard(at: Vector3, reach: float) -> void:
 			Sound.at("delivery/guard_shot", zombie)
 			zombie.die(Vector3.UP * 2.0)
 
+## Чит: убить всех на карте.
+func kill_all() -> void:
+	for zombie in zombies:
+		if zombie.state != Zombie.State.DEAD:
+			zombie.die(Vector3.UP * 2.0)
+
 func hanging() -> int:
 	return _taken.size()
 

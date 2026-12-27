@@ -104,7 +104,7 @@ func _check_garage() -> void:
 	var career: Career = main.career
 	garage.set_option("bay", Garage.BAYS[APC])
 	check(career.cost(garage.build) == 3500 and not garage.can_drive() and main.vehicle.cargo.capacity == 16, "отсек БТРа на тук-туке: нужна рама БТРа, «%s»" % garage._drive.text)
-	check(not garage._row_nodes.has("body") and main.vehicle.plan.body == Garage.FRAMES[0].body, "корпус не выбирают: он от рамы")
+	check(not garage.places().has("body") and main.vehicle.plan.body == Garage.FRAMES[0].body, "корпус не выбирают: он от рамы")
 	career.money = 3500
 	garage._apply()
 	garage._drive.pressed.emit()
@@ -129,7 +129,7 @@ func _check_third_axle() -> void:
 	var pickup: BuildData = main.BUILDS[6]
 	career.reset()
 	garage.choose(pickup)
-	check(not garage.build.has_middle() and garage._row_nodes["middle_wheel"][1].visible, "пикап без третьей оси, но место под неё показано")
+	check(not garage.build.has_middle() and garage.places().has("middle_wheel"), "пикап без третьей оси, но место под неё показано")
 	var before := career.cost(garage.build)
 	var mass := garage.build.dry_mass()
 	garage.set_option("middle_wheel", Garage.WHEELS[2])

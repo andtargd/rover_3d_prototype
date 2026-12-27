@@ -1,7 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://garage/garage.gd" id="1"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="2"]
+[ext_resource type="Script" path="res://garage/places.gd" id="3"]
+[ext_resource type="Script" path="res://garage/frame_strip.gd" id="4"]
 
 [sub_resource type="StandardMaterial3D" id="marker"]
 render_priority = 10
@@ -30,7 +32,6 @@ script = ExtResource("1")
 
 [node name="OrbitCamera" type="Camera3D" parent="."]
 unique_name_in_owner = true
-h_offset = 1.4
 fov = 50.0
 far = 400.0
 
@@ -55,36 +56,49 @@ anchor_bottom = 1.0
 mouse_filter = 2
 theme = ExtResource("2")
 
+[node name="Places" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3")
+
 [node name="Hint" type="Label" parent="Root"]
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = -40.0
-offset_bottom = -14.0
+offset_top = -34.0
+offset_bottom = -10.0
+theme_override_colors/font_color = Color(0.85, 0.75, 0.63, 1)
 theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.05, 1)
 theme_override_constants/outline_size = 6
-text = "Мышь: повернуть, колесо мыши: ближе или дальше · 1–9: готовые сборки · Tab: ехать"
+theme_override_font_sizes/font_size = 13
+text = "Нажми на деталь: полка · Мышь: повернуть · Колесо мыши: ближе · 1–9: готовые · Tab: ехать"
 
 [node name="Stats" type="Label" parent="Root"]
 unique_name_in_owner = true
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = -140.0
-offset_bottom = -52.0
+offset_top = -126.0
+offset_bottom = -40.0
 grow_vertical = 0
 vertical_alignment = 2
 theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.05, 1)
 theme_override_constants/outline_size = 6
+theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 14
 
 [node name="Verdict" type="Label" parent="Root"]
 unique_name_in_owner = true
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = -224.0
-offset_right = 760.0
-offset_bottom = -160.0
+offset_top = -182.0
+offset_right = 860.0
+offset_bottom = -130.0
 grow_vertical = 0
 vertical_alignment = 2
 autowrap_mode = 3
@@ -93,78 +107,98 @@ theme_override_colors/font_outline_color = Color(0.16, 0.09, 0.05, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 18
 
-[node name="Panel" type="PanelContainer" parent="Root"]
-anchor_left = 1.0
+[node name="Top" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 10
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -480.0
-grow_horizontal = 0
 
-[node name="Box" type="VBoxContainer" parent="Root/Panel"]
-theme_override_constants/separation = 5
+[node name="Box" type="VBoxContainer" parent="Root/Top"]
+theme_override_constants/separation = 6
 
-[node name="Routes" type="HBoxContainer" parent="Root/Panel/Box"]
+[node name="Line" type="HBoxContainer" parent="Root/Top/Box"]
+
+[node name="Routes" type="HBoxContainer" parent="Root/Top/Box/Line"]
 unique_name_in_owner = true
 
-[node name="MoneyRow" type="HBoxContainer" parent="Root/Panel/Box"]
-unique_name_in_owner = true
-
-[node name="Money" type="Label" parent="Root/Panel/Box/MoneyRow"]
+[node name="Money" type="Label" parent="Root/Top/Box/Line"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
+horizontal_alignment = 2
 theme_override_colors/font_color = Color(1, 0.8, 0.4, 1)
-theme_override_font_sizes/font_size = 14
-theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 15
 
-[node name="Reset" type="Button" parent="Root/Panel/Box/MoneyRow"]
+[node name="Reset" type="Button" parent="Root/Top/Box/Line"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(104, 0)
+custom_minimum_size = Vector2(112, 0)
 focus_mode = 0
 theme_override_colors/font_color = Color(0.71, 0.6, 0.5, 1)
 theme_override_font_sizes/font_size = 12
 flat = true
 text = "Начать сначала"
 
-[node name="PresetRow" type="HBoxContainer" parent="Root/Panel/Box"]
-
-[node name="Title" type="Label" parent="Root/Panel/Box/PresetRow"]
-text = "Готовые"
-custom_minimum_size = Vector2(76, 0)
-theme_override_font_sizes/font_size = 14
-
-[node name="Presets" type="HBoxContainer" parent="Root/Panel/Box/PresetRow"]
+[node name="Frames" type="HBoxContainer" parent="Root/Top/Box"]
 unique_name_in_owner = true
-size_flags_horizontal = 3
+script = ExtResource("4")
 
-[node name="Rows" type="GridContainer" parent="Root/Panel/Box"]
+[node name="Panel" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
-columns = 2
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 4
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_top = 172.0
+grow_horizontal = 0
 
-[node name="Note" type="Label" parent="Root/Panel/Box"]
+[node name="Side" type="VBoxContainer" parent="Root/Panel"]
+unique_name_in_owner = true
+theme_override_constants/separation = 6
+
+[node name="Note" type="Label" parent="Root/Panel/Side"]
 unique_name_in_owner = true
 theme_override_colors/font_color = Color(1, 0.72, 0.4, 1)
 theme_override_font_sizes/font_size = 13
 theme_override_constants/line_spacing = -2
 autowrap_mode = 3
 
-[node name="Space" type="Control" parent="Root/Panel/Box"]
-size_flags_vertical = 3
-mouse_filter = 2
+[node name="Buttons" type="HBoxContainer" parent="Root/Panel/Side"]
 
-[node name="Buttons" type="HBoxContainer" parent="Root/Panel/Box"]
-custom_minimum_size = Vector2(0, 44)
-
-[node name="Revert" type="Button" parent="Root/Panel/Box/Buttons"]
+[node name="Revert" type="Button" parent="Root/Panel/Side/Buttons"]
 unique_name_in_owner = true
-focus_mode = 0
-text = "Вернуть свою"
-
-[node name="Drive" type="Button" parent="Root/Panel/Box/Buttons"]
-unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
 size_flags_horizontal = 3
 focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Вернуть свою"
+
+[node name="Fit" type="Button" parent="Root/Panel/Side/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
 theme_type_variation = &"Accent"
-theme_override_font_sizes/font_size = 22
+text = "Детали с прошлой машины"
+
+[node name="Drive" type="Button" parent="Root/Panel/Side"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+focus_mode = 0
+theme_type_variation = &"Accent"
+theme_override_font_sizes/font_size = 18
+text_overrun_behavior = 3
 text = "Ехать"
+
+[node name="Preview" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+
+[node name="Changes" type="RichTextLabel" parent="Root/Preview"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(270, 0)
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+theme_override_font_sizes/normal_font_size = 14

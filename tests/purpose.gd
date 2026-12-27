@@ -13,6 +13,8 @@ const BUS := 7
 const SLIT := 1.7            # м, узкий проезд из docs/frames.md
 const FAST := 25.0           # м/с: маслкару мало обычных 16 у автопилота
 
+const LONGEST := 110.0       # с: дольше машина не едет, а кружит
+
 var top := 16.0
 var amount := 4              # ящиков в рейс, 0 - полный кузов
 
@@ -51,7 +53,7 @@ func _time(roads: Array, build: BuildData) -> float:
 	at = 0
 	var time := 0.0
 	var still := 0.0
-	while at < path.size() - 3 and still < 4.0:
+	while at < path.size() - 3 and still < 4.0 and time < LONGEST:
 		await physics_frame
 		time += 1.0 / 60.0
 		_steer_along()

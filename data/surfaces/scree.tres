@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SurfaceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/surface_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Осыпь"
+grip = 1.0
+rolling = 0.14
+radius_effect = 2.0
+dust = Color(0.62, 0.55, 0.48, 0.8)

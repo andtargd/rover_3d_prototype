@@ -81,13 +81,20 @@ _data = {
 }
 point_count = 4
 
-[sub_resource type="Curve3D" id="HillSand"]
+[sub_resource type="Curve3D" id="HillRoad"]
 bake_interval = 2.5
 _data = {
 "points": PackedVector3Array(0, 0, 0, 6.032, 0, -0.232, 56, 0, -6, -5.792, 0, 1.703, 6.396, 0.2, -1.881, 74, 0, -4, -3.567, -0.2, 5.632, 3.255, 0.933, -5.139, 90, 0.6, -16, 1.121, -0.933, 5.979, -1.022, 1.133, -5.453, 93, 3.4, -34, 5.001, -1.133, 2.401, -4.846, 0.733, -2.326, 84, 6.8, -48, 5.331, -0.733, -0.688, -5.003, 0, 0.646, 68, 9, -46, 5.04, 0, -0.21, 0, 0, 0, 53, 9, -44),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 7
+
+[sub_resource type="Curve3D" id="HillSand"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 4, 0, -1.333, 56, 0, -6, -3.403, -0.222, 2.49, 3.74, 0.244, -2.736, 68, 0.4, -10, -1.297, -0.931, 4.448, 1.221, 0.876, -4.188, 76.5, 2.6, -21, 1.951, -1.032, 3.902, -1.795, 0.95, -3.59, 75, 6.2, -34, 3.654, -0.165, 1.661, -3.991, 0.18, -1.814, 66, 8.7, -42, 4.333, 0, 0.667, 0, 0, 0, 53, 9, -44),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
 
 [sub_resource type="Curve3D" id="HillB"]
 bake_interval = 2.5
@@ -208,12 +215,22 @@ font_size = 96
 outline_size = 24
 
 [node name="Sand" type="Label3D" parent="Signs"]
-transform = Transform3D(-0.0993196, 0, -0.995056, 0, 1, 0, 0.995056, 0, -0.0993196, 68, 3.4, -4.5)
+transform = Transform3D(-0.0993196, 0, -0.995056, 0, 1, 0, 0.995056, 0, -0.0993196, 67, 3.4, -9.6)
 pixel_size = 0.009
 double_sided = false
 modulate = Color(1, 0.93, 0.8, 1)
 outline_modulate = Color(0.2, 0.1, 0.05, 1)
 text = "Песок"
+font_size = 96
+outline_size = 24
+
+[node name="HillRoad" type="Label3D" parent="Signs"]
+transform = Transform3D(-0.0993196, 0, -0.995056, 0, 1, 0, 0.995056, 0, -0.0993196, 72, 3.4, -3)
+pixel_size = 0.009
+double_sided = false
+modulate = Color(1, 0.93, 0.8, 1)
+outline_modulate = Color(0.2, 0.1, 0.05, 1)
+text = "Дорога"
 font_size = 96
 outline_size = 24
 
@@ -223,7 +240,7 @@ pixel_size = 0.009
 double_sided = false
 modulate = Color(1, 0.93, 0.8, 1)
 outline_modulate = Color(0.2, 0.1, 0.05, 1)
-text = "2,4 м"
+text = "1,7 м"
 font_size = 96
 outline_size = 24
 
@@ -273,11 +290,18 @@ surface = ExtResource("packed")
 width = 7.0
 shoulder = 5.0
 
+[node name="HillRoad" type="Path3D" parent="Roads"]
+curve = SubResource("HillRoad")
+script = ExtResource("2")
+surface = ExtResource("packed")
+width = 7.0
+shoulder = 5.0
+
 [node name="HillSand" type="Path3D" parent="Roads"]
 curve = SubResource("HillSand")
 script = ExtResource("2")
 surface = ExtResource("deep_sand")
-width = 9.0
+width = 7.0
 shoulder = 5.0
 
 [node name="HillB" type="Path3D" parent="Roads"]
@@ -424,42 +448,42 @@ script = ExtResource("5")
 size = Vector3(2, 2.2, 2)
 
 [node name="Rock18" type="StaticBody3D" parent="Rocks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.2, 0, -27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.55, 0, -27)
 script = ExtResource("5")
 size = Vector3(3.2, 3, 3.4)
 
 [node name="Rock19" type="StaticBody3D" parent="Rocks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 0, -27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.45, 0, -27)
 script = ExtResource("5")
 size = Vector3(3.2, 2.4, 3.4)
 
 [node name="Rock20" type="StaticBody3D" parent="Rocks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58.7, 0, -33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.55, 0, -33)
 script = ExtResource("5")
 size = Vector3(3.2, 3, 3.4)
 
 [node name="Rock21" type="StaticBody3D" parent="Rocks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.3, 0, -33)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.45, 0, -33)
 script = ExtResource("5")
 size = Vector3(3.2, 2.4, 3.4)
 
 [node name="Rock22" type="StaticBody3D" parent="Rocks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.6, 0, -39)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.55, 0, -39)
 script = ExtResource("5")
 size = Vector3(3.2, 3, 3.4)
 
 [node name="Rock23" type="StaticBody3D" parent="Rocks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65.2, 0, -39)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.45, 0, -39)
 script = ExtResource("5")
 size = Vector3(3.2, 2.4, 3.4)
 
 [node name="Rock24" type="StaticBody3D" parent="Rocks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.2, 0, -45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -59.55, 0, -45)
 script = ExtResource("5")
 size = Vector3(3.2, 3, 3.4)
 
 [node name="Rock25" type="StaticBody3D" parent="Rocks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.8, 0, -45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.45, 0, -45)
 script = ExtResource("5")
 size = Vector3(3.2, 2.4, 3.4)
 

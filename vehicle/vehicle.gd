@@ -14,6 +14,7 @@ const COAST_BRAKE := 0.04    # торможение мотором без газ
 const SMOKE_BELOW := 50.0
 const WEAK_BELOW := 25.0     # ниже этой прочности мотор тянет слабее
 const WEAK_POWER := 0.75
+const ON_STANDS := 0.3       # м, на столько козлы поднимают голую раму
 const RACE_BOXES := Blueprint.RACE_BOXES # груз на маршрутах и в песочнице; в доставке его берут в посёлках
 
 signal broken
@@ -29,6 +30,7 @@ var cargo: Cargo
 var wheels: Array[Wheel] = []
 var track: Node
 var health := 100.0
+var immortal := false        # чит: удары не отнимают прочность
 var _race := false           # маршруты и песочница: четыре ящика без ремней
 var _steer := 0.0
 var _gas := 0.0
@@ -37,8 +39,8 @@ var _smoke: CPUParticles3D
 var _parts: Array = []       # [масса, позиция, размер] для центра масс и инерции
 
 func setup(build_data: BuildData, track_node: Node) -> void:
-	build = build_data
-	plan = Blueprint.new(build)
+	plan = Blueprint.new(build_data)
+	build = plan.build
 	track = track_node
 	health = build.frame.body.health
 	_race = track.settlements().is_empty()
@@ -54,8 +56,12 @@ func _ready() -> void:
 	cargo.top_level = true
 	add_child(cargo)
 	cargo.setup(self, plan, RACE_BOXES if _race else build.capacity(), not _race)
-	if _race:
+	if _race and not on_stands():
 		cargo.load_boxes(RACE_BOXES)
+
+## Не хватает колёс или мотора: стоит на козлах.
+func on_stands() -> bool:
+	return not plan.empty.is_empty()
 
 func total_mass() -> float:
 	return mass + cargo.load_mass()
@@ -93,7 +99,7 @@ func noise() -> float:
 	return absf(_gas)
 
 func hurt(damage: float) -> void:
-	if health <= 0.0:
+	if health <= 0.0 or immortal:
 		return
 	health = maxf(health - damage, 0.0)
 	if health < SMOKE_BELOW and not _smoke and DisplayServer.get_name() != "headless":
@@ -105,6 +111,15 @@ func hurt(damage: float) -> void:
 	if health <= 0.0:
 		broken.emit()
 
+## Чит: вернуть полную прочность. Заглохшую насовсем машину не оживляет: заезд уже окончен.
+func repair() -> void:
+	if health <= 0.0:
+		return
+	health = build.frame.body.health
+	if _smoke:
+		_smoke.queue_free()
+		_smoke = null
+
 func surface_name() -> String:
 	for wheel in wheels:
 		if wheel.grounded:
@@ -113,7 +128,8 @@ func surface_name() -> String:
 
 ## Поставить на колёса: ground - точка на земле, basis_y - только поворот по курсу.
 func place(ground: Vector3, heading: Basis) -> void:
-	global_transform = Transform3D(heading, ground + Vector3.UP * (0.1 - ground_y()))
+	freeze = on_stands()
+	global_transform = Transform3D(heading, ground + Vector3.UP * ((ON_STANDS if freeze else 0.1) - ground_y()))
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	_steer = 0.0
@@ -178,7 +194,7 @@ func _make_wheels() -> void:
 			wheel.driven = plan.driven(i)
 			wheel.steer_share = plan.steer_shares[i]
 			add_child(wheel)
-			wheel.setup(data, axle)
+			wheel.setup(data, axle, plan.wheel_slot(i) in plan.empty)
 			wheels.append(wheel)
 			if x > 0.0:
 				wheel.pair = wheels[-2]
@@ -193,6 +209,12 @@ func _make_wheels() -> void:
 ## Балка, которая тянется между двумя точками: Vector3 стоит на месте, Wheel ходит по подвеске.
 func link(from: Variant, to: Variant, thick: float, color: Color, shift := Vector3.ZERO) -> void:
 	_links.append([Look.beam(self, Vector3.ZERO, Vector3.BACK, thick, color), from, to, shift])
+
+## Поставить колёса и балки так, как они стоят в покое: для снимка без физики.
+func pose() -> void:
+	for wheel in wheels:
+		wheel.rest(ground_y())
+	_move_links()
 
 func _move_links() -> void:
 	for item in _links:

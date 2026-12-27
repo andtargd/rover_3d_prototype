@@ -2,6 +2,7 @@ extends Node3D
 ## Переключает гараж и заезд, создаёт машину из сборки, читает управление, возвращает к контрольной точке.
 
 const VEHICLE := preload("res://vehicle/vehicle.tscn")
+const CHEATS := preload("res://ui/cheats.gd")
 const BUILDS: Array[BuildData] = [
 	preload("res://data/builds/tuktuk.tres"),
 	preload("res://data/builds/kei.tres"),
@@ -14,15 +15,16 @@ const BUILDS: Array[BuildData] = [
 	preload("res://data/builds/apc.tres"),
 ]
 
-const ROUTES := ["Слалом", "Холм", "Камни", "Полигон", "Песочница", "Доставка"] # первые три - маршруты, дальше свободная езда
+const ROUTES := ["Слалом", "Холм", "Камни", "Полигон", "Песочница", "Доставка", "Пустошь"] # первые три - маршруты, дальше свободная езда
 const MAPS := [ # карта для каждого пункта ROUTES
 	"res://track/track.tscn", "res://track/track.tscn", "res://track/track.tscn",
 	"res://track/test_ground.tscn", "res://track/sandbox.tscn",
-	"res://track/delivery.tscn",
+	"res://track/delivery.tscn", "res://track/wasteland.tscn",
 ]
 const TEST_GROUND := 3
 const SANDBOX := 4
 const DELIVERY := 5
+const WASTELAND := 6    # от DELIVERY и дальше - карты с заказами, прогресс у них общий
 const STOP_SPEED := 5.0 # км/ч, быстрее заказы не открыть
 const GUARD := 34.0     # м, ближе к посёлку зомби не подпускает охрана
 
@@ -37,6 +39,8 @@ var vehicle: Vehicle
 var horde := Horde.new()
 var sound := Sound.new()
 var ride := RideSound.new()        # мотор, колёса, удары, ветер
+var map := MapPanel.new()          # карта по M
+var cheats := CHEATS.new()         # читы по F1, только в отладочном запуске
 var dispatcher := Dispatcher.new() # заказы; работает на карте с посёлками
 var career := Career.new()         # жетоны и купленные детали на карте доставки
 var checkpoint: Checkpoint
@@ -56,16 +60,21 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	add_child(horde)
 	add_child(ride)
+	add_child(map)
+	add_child(cheats)
+	_connect_cheats()
 	_connect_track()
 	garage.changed.connect(_rebuild)
 	garage.drive_pressed.connect(_leave_garage)
 	dispatcher.paid.connect(career.earn)
+	dispatcher.expired.connect(_on_expired)
 	garage.route_chosen.connect(select_route)
 	garage.reset_pressed.connect(_reset_career)
 	result.again_pressed.connect(func(): restart(build))
 	result.garage_pressed.connect(open_garage)
 	orders.closed.connect(func(): camera.mouse_look = true)
 	orders.garage_pressed.connect(open_garage)
+	orders.map_pressed.connect(toggle_map)
 	garage.set_routes(ROUTES, route_index)
 	garage.open(BuildStore.load_build(BUILDS[0]), BUILDS)
 	_warm_up_dust()
@@ -80,14 +89,18 @@ func _warm_up_dust() -> void:
 	dust.emitting = true
 	get_tree().create_timer(1.5).timeout.connect(dust.queue_free)
 
+## Карта с заказами и прогрессом.
+func delivers(index: int) -> bool:
+	return index >= DELIVERY
+
 func select_route(index: int) -> void:
 	if parked and index == route_index:
 		garage.set_routes(ROUTES, route_index)
 		return
 	parked = false
 	var next := build
-	if (index == DELIVERY) != (route_index == DELIVERY):
-		next = career.build if index == DELIVERY else BuildStore.load_build(BUILDS[0])
+	if delivers(index) != delivers(route_index):
+		next = career.build if delivers(index) else BuildStore.load_build(BUILDS[0])
 	if MAPS[index] != MAPS[route_index]:
 		remove_child(track)
 		track.queue_free()
@@ -98,13 +111,14 @@ func select_route(index: int) -> void:
 	route_index = index
 	_pick_route()
 	garage.set_routes(ROUTES, route_index)
-	garage.career = career if index == DELIVERY else null
+	garage.career = career if delivers(index) else null
 	garage.aboard = 0
 	garage.choose(next)
 
 func _connect_track() -> void:
 	for point in track.find_children("*", "Checkpoint"):
 		point.reached.connect(_on_checkpoint)
+	dispatcher.net = RoadNet.new(track) if track.settlements() else null
 	_pick_route()
 
 func _pick_route() -> void:
@@ -146,6 +160,7 @@ func _on_broken() -> void:
 	Sound.play("engine/died")
 	Sound.play("route/fail")
 	orders.hide()
+	map.hide()
 	result.open(ROUTES[route_index], build, time, vehicle.cargo.count(), true, dispatcher.summary() if dispatcher.towns else "")
 
 ## Открыть заказы посёлка, если машина стоит во дворе.
@@ -157,6 +172,61 @@ func open_orders() -> void:
 	Sound.play("delivery/orders_open")
 	orders.open(dispatcher, town, career)
 
+## Карта открывается и поверх заказов: рейс планируют до того, как взять груз.
+func toggle_map() -> void:
+	if map.visible:
+		map.hide()
+		Sound.play("ui/back")
+	elif not finished:
+		map.open(track, vehicle, dispatcher)
+		Sound.play("ui/click")
+	_aim()
+
+## Мышь крутит камеру, пока не открыто ни одно окно.
+func _aim() -> void:
+	camera.mouse_look = not (garage.visible or cheats.visible or map.visible or orders.visible or finished)
+
+# Читы
+
+func _connect_cheats() -> void:
+	cheats.closed.connect(_aim)
+	cheats.money_pressed.connect(func(amount: int):
+		career.gift(amount)
+		_show_wallet())
+	cheats.parts_pressed.connect(func():
+		career.unlock_all()
+		_show_wallet())
+	cheats.repair_pressed.connect(func(): vehicle.repair())
+	cheats.immortal_toggled.connect(func(on: bool): vehicle.immortal = on)
+	cheats.zombies_pressed.connect(horde.kill_all)
+	cheats.town_pressed.connect(_jump_to)
+
+func toggle_cheats() -> void:
+	if cheats.visible:
+		cheats.close()
+		return
+	cheats.open(career, dispatcher.towns, not (garage.visible or finished))
+	_aim()
+
+## Жетоны и детали поменялись: обновить окна, где они видны.
+func _show_wallet() -> void:
+	cheats.refresh(career)
+	if garage.visible and garage.career:
+		garage.refresh()
+	elif orders.visible:
+		orders.refresh()
+
+## Поставить машину с грузом посреди посёлка.
+func _jump_to(town: Settlement) -> void:
+	if finished:
+		return
+	var at := town.global_position
+	orders.hide()
+	map.hide()
+	last_stop = Transform3D(Basis.IDENTITY, Vector3(at.x, track.ground(at.x, at.z), at.z))
+	_return_to_checkpoint()
+	cheats.close()
+
 func _on_box_lost(box: RigidBody3D) -> void:
 	Sound.at("cargo/drop", box)
 	Sound.play("cargo/lost")
@@ -165,6 +235,10 @@ func _on_box_lost(box: RigidBody3D) -> void:
 		Sound.play("delivery/order_lost")
 		hud.notice("Заказ потерян: %s, %s" % [order.to.title, order.goods.to_lower()])
 
+func _on_expired(order: Order) -> void:
+	Sound.play("ui/warning")
+	hud.notice("Срок вышел: %s, %s. Премия тает" % [order.to.title, order.goods.to_lower()])
+
 func next_checkpoint() -> Checkpoint:
 	return route[next_point] if next_point < route.size() else null
 
@@ -172,7 +246,7 @@ func next_checkpoint() -> Checkpoint:
 func restart(new_build: BuildData) -> void:
 	parked = false
 	_enter(new_build)
-	if route_index != DELIVERY: # там машину помнит career
+	if not delivers(route_index): # там машину помнит career
 		BuildStore.save_build(build)
 
 ## Начать прогресс сначала: взятые заказы тоже сбрасываются, иначе они могли бы не влезть в тук-тук.
@@ -197,6 +271,7 @@ func _enter(new_build: BuildData) -> void:
 	garage.close()
 	result.hide()
 	orders.hide()
+	map.hide()
 	hud.show()
 	camera.current = true
 	camera.mouse_look = true
@@ -211,11 +286,12 @@ func open_garage() -> void:
 	hud.hide()
 	result.hide()
 	orders.hide()
+	map.hide()
 	parked = not finished and dispatcher.town_at(vehicle.global_position) != null
 	if parked:
 		_note_stop()
 	garage.aboard = dispatcher.aboard() if parked else 0
-	garage.open(career.build if route_index == DELIVERY else build, BUILDS)
+	garage.open(career.build if delivers(route_index) else build, BUILDS)
 
 ## R и гараж ставят машину туда, где она остановилась в посёлке.
 func _note_stop() -> void:
@@ -231,6 +307,7 @@ func _rebuild(new_build: BuildData) -> void:
 		vehicle.queue_free()
 	vehicle = VEHICLE.instantiate()
 	vehicle.setup(build, track)
+	vehicle.immortal = cheats.immortal
 	add_child(vehicle)
 	vehicle.broken.connect(_on_broken)
 	vehicle.cargo.box_lost.connect(_on_box_lost)
@@ -262,7 +339,7 @@ func _physics_process(delta: float) -> void:
 		horde.guard(town.global_position, GUARD)
 		if not garage.visible and vehicle.speed_kmh() <= STOP_SPEED:
 			_note_stop()
-	ride.driving = not (garage.visible or finished or orders.visible)
+	ride.driving = not (garage.visible or finished or orders.visible or map.visible or cheats.visible)
 	if not ride.driving:
 		vehicle.throttle = 0.0
 		vehicle.steer_input = 0.0
@@ -272,6 +349,7 @@ func _physics_process(delta: float) -> void:
 	started = started or vehicle.throttle != 0.0
 	if started:
 		time += delta
+	dispatcher.tick(delta)
 	vehicle.steer_input = _axis(KEY_D, KEY_RIGHT, KEY_A, KEY_LEFT)
 	vehicle.handbrake = Input.is_physical_key_pressed(KEY_SPACE)
 
@@ -288,12 +366,26 @@ func _axis(plus: Key, plus_alt: Key, minus: Key, minus_alt: Key) -> float:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
+	if event.physical_keycode == KEY_F1 and OS.is_debug_build():
+		toggle_cheats()
+		return
+	if cheats.visible:
+		if event.physical_keycode == KEY_ESCAPE:
+			cheats.close()
+		return
 	var preset: int = event.physical_keycode - KEY_1 # 1-9: готовые сборки
 	if garage.visible:
 		if preset in range(BUILDS.size()):
 			garage.choose_preset(BUILDS[preset])
 		elif event.physical_keycode == KEY_TAB:
 			_leave_garage()
+		return
+	if map.visible:
+		if event.physical_keycode in [KEY_M, KEY_ESCAPE]:
+			toggle_map()
+		return
+	if event.physical_keycode == KEY_M:
+		toggle_map()
 		return
 	if orders.visible:
 		match event.physical_keycode:

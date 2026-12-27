@@ -29,6 +29,7 @@ func _run() -> void:
 		print("Загрузка карты: %d мс" % (Time.get_ticks_msec() - before))
 		await _check_towns()
 		await _check_orders()
+		await _check_rush()
 	elif part <= main.BUILDS.size():
 		await _check_straps(part - 1)
 	for number in OUTER_TRIPS.size() * main.BUILDS.size():
@@ -67,7 +68,7 @@ func _check_orders() -> void:
 	var home: Settlement = d.towns[0]
 	check(car.cargo.count() == 0 and car.cargo.capacity == 16, "кузов пуст, мест %d" % car.cargo.capacity)
 	main.open_orders()
-	check(main.orders.visible and d.offers(home).size() == 4, "во дворе открываются заказы: %d" % d.offers(home).size())
+	check(main.orders.visible and d.offers(home).size() == Dispatcher.BOARD, "во дворе открываются заказы: %d" % d.offers(home).size())
 	check(d.offers(home).all(func(o): return o.to != home), "заказы только в другие посёлки")
 	var first: Order = d.offers(home)[0]
 	d.take(first)
@@ -93,7 +94,7 @@ func _check_orders() -> void:
 	main.orders.deliver()
 	check(d.delivered == 1 and d.delivered_boxes == first.boxes and car.cargo.count() == second.boxes and d.target == second.to,
 		"сдан первый, второй едет дальше, стрелка на него")
-	check(d.offers(first.to).size() == 4, "в новом посёлке полная доска")
+	check(d.offers(first.to).size() == Dispatcher.BOARD, "в новом посёлке полная доска")
 	main.orders.close()
 	# Потерять все ящики - заказ провален.
 	for box in car.cargo.boxes.duplicate():
@@ -105,6 +106,51 @@ func _check_orders() -> void:
 	check(not main.orders.visible, "вне посёлка заказы не открыть")
 	main.restart(main.BUILDS[APC])
 	check(d.delivered == 0 and d.active.is_empty(), "новый заезд: всё сброшено")
+
+## Срочные заказы: срок, часы, премия тает после срока.
+func _check_rush() -> void:
+	print("Срочные заказы")
+	main.restart(main.BUILDS[JEEP])
+	car = main.vehicle
+	await drive(1.0, 0, 0)
+	var d: Dispatcher = main.dispatcher
+	for town in d.towns:
+		var rush: Array = d.offers(town).filter(func(o): return o.urgent())
+		check(rush.size() == Dispatcher.RUSH and rush[0].boxes <= Dispatcher.RUSH_BOXES.y and rush[0].limit >= 25.0,
+			"%s: срочный в %s, ящиков %d, срок %s, плата %d" % [town.title, rush[0].to.title, rush[0].boxes, Order.clock(rush[0].limit), rush[0].pay(rush[0].boxes)])
+	var home: Settlement = d.towns[0]
+	main.open_orders()
+	var order: Order = d.offers(home)[0]
+	check(order.urgent(), "срочный в списке первый")
+	d.take(order)
+	check(d.target == order.to, "стрелка сразу на него")
+	main._physics_process(5.0)
+	check(order.spent == 0.0, "пока открыто окно, часы стоят")
+	main.orders.close()
+	main._physics_process(5.0)
+	check(order.spent == 5.0, "в дороге идут")
+	main.toggle_map()
+	main._physics_process(5.0)
+	main.toggle_map()
+	check(order.spent == 5.0, "под картой тоже стоят")
+	var calls := []
+	var count := func(late): calls.append(late)
+	d.expired.connect(count)
+	var full := order.pay(order.boxes)
+	d.tick(order.rest() - 0.1)
+	check(order.pay(order.boxes) == full and calls.is_empty(), "успел в последний миг: %d" % full)
+	d.tick(Order.LATE / 2.0)
+	var half := order.pay(order.boxes)
+	d.tick(Order.LATE)
+	var plain := order.pay(order.boxes)
+	check(calls == [order], "о конце срока сказано один раз: «%s»" % main.hud._notice)
+	var usual := Order.new()
+	usual.boxes = order.boxes
+	usual.from = order.from
+	usual.to = order.to
+	check(full > half and half > plain and plain == usual.pay(usual.boxes), "премия тает: %d, %d, потом обычная плата %d" % [full, half, plain])
+	d.expired.disconnect(count)
+	main.restart(main.BUILDS[JEEP])
 
 ## Полный кузов: стоянка, разгон, торможение, поворот; потом удар в стену.
 func _check_straps(index: int) -> void:

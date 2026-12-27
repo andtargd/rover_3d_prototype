@@ -23,7 +23,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	for node in find_children("*", "Node3D"):
-		if node is Rock or node is Debris or node is Checkpoint or node is Label3D:
+		if node is Rock or node is Debris or node is Checkpoint or node is Label3D or node is Signpost:
 			node.global_position.y += ground(node.global_position.x, node.global_position.z)
 	_decorate()
 
@@ -116,21 +116,35 @@ func _make_chunk(from_x: int, from_z: int, width: int, depth: int, material: Mat
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
+	var total := (width + 1) * (depth + 1)
+	points.resize(total)
+	normals.resize(total)
+	colors.resize(total)
+	indices.resize(width * depth * 6)
+	var at := 0
 	for j in range(from_z, from_z + depth + 1):
 		for i in range(from_x, from_x + width + 1):
 			var x := i - half
 			var z := j - half
-			points.append(Vector3(x, _heights[j * side + i], z))
+			points[at] = Vector3(x, _heights[j * side + i], z)
 			var dx := _heights[j * side + mini(i + 1, side - 1)] - _heights[j * side + maxi(i - 1, 0)]
 			var dz := _heights[mini(j + 1, side - 1) * side + i] - _heights[maxi(j - 1, 0) * side + i]
 			var normal := Vector3(-dx, 2.0, -dz).normalized()
-			normals.append(normal)
-			colors.append(_color(Vector3(x, 0, z), normal))
+			normals[at] = normal
+			colors[at] = _color(Vector3(x, 0, z), normal)
+			at += 1
 	var row := width + 1
+	at = 0
 	for j in depth:
 		for i in width:
 			var a := j * row + i
-			indices.append_array([a, a + 1, a + row, a + 1, a + row + 1, a + row])
+			indices[at] = a
+			indices[at + 1] = a + 1
+			indices[at + 2] = a + row
+			indices[at + 3] = a + 1
+			indices[at + 4] = a + row + 1
+			indices[at + 5] = a + row
+			at += 6
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points

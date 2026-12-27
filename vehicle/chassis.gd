@@ -9,6 +9,7 @@ const RUST := Color("6b3a22")
 const LAMP := Color("ffe9a8")
 const STRAP := Color("d9902f")  # стяжные ремни: ими держится всё чужое
 const GLASS := Color("20262a")
+const WOOD := Color("9a7146")   # козлы
 const TAIL_LAMP := Color("9c2f22")
 
 static var _car: Vehicle
@@ -40,8 +41,11 @@ static func build(car: Vehicle) -> void:
 		_saloon()
 	_posts()
 	_suspension()
-	_shafts()
-	_engine()
+	if "engine" not in _plan.empty:
+		_shafts()
+		_engine()
+	if _car.on_stands():
+		_stands()
 	_car = null
 	_plan = null
 
@@ -131,6 +135,18 @@ static func _shafts() -> void:
 			_car.link(low, hub, 0.06, STEEL, Vector3(0.12 - hub.position.x, 0, 0))
 		if build.foreign("steering") & _plan.axle_bit(i) and wheels.size() == 2:
 			_car.link(wheels[0], wheels[1], 0.035, STEEL, Vector3(0, 0.05, -0.3))
+
+## Козлы под голой рамой: перекладина и четыре ноги враспор, сразу за передней осью и перед задней.
+static func _stands() -> void:
+	var top := _frame.level(_frame.clearance) - 0.04
+	var floor_y := _plan.ground - Vehicle.ON_STANDS
+	var half := _frame.width * 0.36
+	for z: float in [_plan.axle_z[0] + _frame.design_radius + 0.1, _plan.axle_z[-1] - _frame.design_radius - 0.1]:
+		Look.beam(_car, Vector3(-half - 0.12, top, z), Vector3(half + 0.12, top, z), 0.09, WOOD)
+		for x: float in [-half, half]:
+			for lean: float in [-0.24, 0.24]:
+				Look.beam(_car, Vector3(x, top - 0.02, z), Vector3(x * 1.12, floor_y, z + lean), 0.06, WOOD)
+			Look.beam(_car, Vector3(x * 1.06, (top + floor_y) / 2.0, z - 0.13), Vector3(x * 1.06, (top + floor_y) / 2.0, z + 0.13), 0.04, WOOD)
 
 static func _engine() -> void:
 	var at := _plan.engine_point

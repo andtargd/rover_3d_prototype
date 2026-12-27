@@ -139,12 +139,12 @@ func verdict() -> String:
 		return "Хорошая машина: %d° с места, песок не страшен, в повороте не ляжет." % STEEP
 	return ". ".join(lines) + "."
 
-## Как встала деталь, если она не родная.
-func fitting(property: String) -> Array[String]:
+## Как встала деталь, если она не родная. was - машина до замены: видно, насколько стало шире.
+func fitting(property: String, was: Master = null) -> Array[String]:
 	var lines: Array[String] = []
 	var axle := plan.build.axle_slots().find(property)
 	if axle >= 0 and plan.sticks_out(axle):
-		lines.append("Вилка узка: перья удлинены вперёд" if plan.wheel_x(axle) == 0.0 else "Не входит в арку: встаёт снаружи на проставках")
+		lines.append("Вилка узка: перья удлинены вперёд" if plan.wheel_x(axle) == 0.0 else "На проставках: ширина " + _shift(was.plan.width if was else plan.width, plan.width))
 	elif property == "engine":
 		if plan.lift > 0.02:
 			lines.append("Не влезает: платформа с грузом поднята на %d см" % roundi(plan.lift * 100.0))
@@ -164,6 +164,17 @@ func fitting(property: String) -> Array[String]:
 	elif property == "steering" and plan.build.foreign("steering"):
 		lines.append("Рама эту ось не поворачивала: тяги самодельные")
 	return lines
+
+## «1,30 → 2,04 м» или просто «2,04 м», если размер тот же.
+func _shift(from: float, to: float) -> String:
+	return (("%.2f м" % to) if absf(from - to) < 0.01 else "%.2f → %.2f м" % [from, to]).replace(".", ",")
+
+## К лучшему ли перемена из changes(): 1 - да, -1 - нет, 0 - как посмотреть.
+static func tone(line: String) -> int:
+	for good: String in ["↑ Ящиков", "↑ Просвет", "↑ Подъём", "↓ До 30", "↓ Масса", "↓ Ширина", "↓ Длина", "↓ Центр", "Песок: пройдёт", "В повороте не"]:
+		if line.begins_with(good):
+			return 1
+	return -1 if line[0] in "↑↓" or line.begins_with("Песок") else 0
 
 ## Чем эта машина отличается от той: только то, что изменилось.
 func changes(was: Master) -> Array[String]:
