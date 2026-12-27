@@ -23,6 +23,7 @@ var delivered := 0           # сдано заказов
 var delivered_boxes := 0
 var lost_orders := 0
 var earned := 0              # жетонов за заезд
+var _scattered: Array[Order] = [] # все ящики выпали; подобрать хоть один - заказ вернётся
 var _boards := {}            # посёлок -> Array[Order]
 var _last_town: Settlement
 var _cargo: Cargo
@@ -33,6 +34,7 @@ func setup(settlements: Array[Settlement], cargo: Cargo) -> void:
 	towns = settlements
 	_cargo = cargo
 	active.clear()
+	_scattered.clear()
 	_boards.clear()
 	target = null
 	_last_town = null
@@ -47,6 +49,7 @@ func setup(settlements: Array[Settlement], cargo: Cargo) -> void:
 ## Что не влезло, остаётся в order.left: уехать с тесным кузовом гараж не даст.
 func attach(cargo: Cargo) -> void:
 	_cargo = cargo
+	_scattered.clear() # упавшие ящики остались от прежней машины
 	for order in active:
 		_cargo.load_boxes(mini(order.left, free_places()), order)
 
@@ -96,6 +99,8 @@ func tick(delta: float) -> void:
 		order.spent += delta
 		if order.urgent() and before > 0.0 and order.rest() <= 0.0:
 			expired.emit(order)
+	for order in _scattered: # пока ящики лежат на дороге, срок не ждёт
+		order.spent += delta
 
 func for_town(town: Settlement) -> Array[Order]:
 	return active.filter(func(order): return order.to == town)
@@ -107,6 +112,7 @@ func deliver(town: Settlement) -> int:
 		var whole := _cargo.unload(order)
 		sum += whole
 		active.erase(order)
+		order.closed = true
 		delivered += 1
 		earned += order.pay(whole)
 		paid.emit(order.pay(whole))
@@ -114,7 +120,7 @@ func deliver(town: Settlement) -> int:
 	_retarget()
 	return sum
 
-## Ящик выпал. Возвращает заказ, если в нём не осталось ни одного ящика: такой заказ провален.
+## Ящик выпал. Возвращает заказ, если в нём не осталось ни одного ящика: он потерян, пока ящики не подберут.
 func on_box_lost(box: RigidBody3D) -> Order:
 	var order := _cargo.order_of(box)
 	if not order or not active.has(order):
@@ -123,7 +129,22 @@ func on_box_lost(box: RigidBody3D) -> Order:
 	if order.left > 0:
 		return null
 	active.erase(order)
+	_scattered.append(order)
 	lost_orders += 1
+	_retarget()
+	return order
+
+## Ящик подобран. Возвращает заказ, если он считался потерянным и теперь снова в силе.
+func on_box_picked(box: RigidBody3D) -> Order:
+	var order := _cargo.order_of(box)
+	if not order:
+		return null
+	order.left += 1
+	if not _scattered.has(order):
+		return null
+	_scattered.erase(order)
+	active.append(order)
+	lost_orders -= 1
 	_retarget()
 	return order
 

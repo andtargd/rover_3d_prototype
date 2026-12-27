@@ -1,6 +1,6 @@
 class_name Cargo
 extends Node3D
-## Ящики - отдельные тела в кузове, стоят ярусами. Ящик потерян, когда покинул зону кузова.
+## Ящики - отдельные тела в кузове, стоят ярусами. Ящик потерян, когда покинул зону кузова; его можно подобрать.
 ## Привязанный груз (доставка) держат ремни: их силы хватает на разгон, поворот и кочки, но не на удар.
 
 signal box_lost(box: RigidBody3D)
@@ -92,6 +92,17 @@ func load_mass() -> float:
 
 func is_lost(box: RigidBody3D) -> bool:
 	return _lost.has(box)
+
+## Ящики на земле. Ящики уже сданного заказа никому не нужны.
+func fallen() -> Array[RigidBody3D]:
+	return boxes.filter(func(box): return _lost.has(box) and not (_orders.has(box) and _orders[box].closed))
+
+## Вернуть упавший ящик в кузов. Остальные при этом укладываются и привязываются заново.
+func pick_up(box: RigidBody3D) -> void:
+	_lost.erase(box)
+	box.can_sleep = false
+	box.sleeping = false
+	place()
 
 ## Поставить оставшиеся ящики на свои места в кузове.
 func place() -> void:

@@ -14,6 +14,7 @@ var goods := ""
 var boxes := 1
 var left := 0                # сколько ящиков ещё в кузове
 var limit := 0.0             # срок, с; 0 - заказ не срочный
+var closed := false          # сдан: выпавшие по дороге ящики больше не нужны
 var spent := 0.0             # сколько секунд заказ уже в дороге
 var from: Settlement
 var to: Settlement

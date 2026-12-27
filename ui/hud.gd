@@ -17,6 +17,7 @@ const HURRY := 15.0          # с до конца срока: часы крас�
 const CALM := Color("ffc266")
 const LATE := Color("ff6a4d")
 const KEYS := "WASD или стрелки: езда · Пробел: ручник · Мышь: осмотреться · M: карта\nR: %s · Backspace: заново · %s"
+var pick_hint := ""          # про упавшие ящики рядом, пишет main.gd
 var _notice := ""
 var _notice_until := 0
 
@@ -30,10 +31,11 @@ func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camer
 	_cargo.text = "Ящики %d из %d\n%02d:%04.1f\n%s" % [
 		vehicle.cargo.count(), vehicle.cargo.capacity, int(time) / 60, fmod(time, 60.0), vehicle.surface_name()]
 	_orders.hide()
-	_prompt.hide()
+	_prompt.text = _hint(vehicle)
+	_prompt.visible = _prompt.text != ""
 	_keys.text = KEYS % ["на колёса у последних флажков", "1–9: машина · Tab: гараж"]
 	if vehicle.cargo.count() == 0 and not vehicle.cargo.strapped:
-		_cargo.text = "Груз потерян. Backspace: заново\n" + _cargo.text
+		_cargo.text = "Груз потерян. Подберите ящики или Backspace: заново\n" + _cargo.text
 	if vehicle.health < vehicle.build.frame.body.health or horde.killed > 0 or not horde.zombies.is_empty():
 		_cargo.text = "Прочность %d\nЗомби сбито: %d\n" % [ceili(vehicle.health), horde.killed] + _cargo.text
 		if horde.carried.size() > 0:
@@ -68,13 +70,19 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 			_distance.modulate = CALM if rush[0].rest() > HURRY else LATE
 	var town := dispatcher.town_at(vehicle.global_position)
 	_keys.text = KEYS % ["в последний посёлок", "Tab: гараж" if town else "Tab: гараж в Кордоне, заказы сбросятся"]
-	var text := ""
+	var text := _hint(vehicle)
 	if Time.get_ticks_msec() < _notice_until:
 		text = _notice
-	elif town:
-		text = "E: заказы, %s" % town.title if vehicle.speed_kmh() <= stop_speed else "Остановитесь, чтобы открыть заказы"
+	elif town and not vehicle.is_lying():
+		text += "\n" if text else ""
+		text += "E: заказы, %s" % town.title if vehicle.speed_kmh() <= stop_speed else "Остановитесь, чтобы открыть заказы"
 	_prompt.text = text
 	_prompt.visible = text != "" and not trading
+
+func _hint(vehicle: Vehicle) -> String:
+	if not vehicle.is_lying():
+		return pick_hint
+	return "Машина упала. Держите руль %s и газ (%s + W)" % (["вправо", "D"] if vehicle.righting_side() > 0.0 else ["влево", "A"])
 
 ## Показать сообщение на несколько секунд.
 func notice(text: String) -> void:

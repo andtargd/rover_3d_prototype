@@ -26,6 +26,7 @@ const SANDBOX := 4
 const DELIVERY := 5
 const WASTELAND := 6    # от DELIVERY и дальше - карты с заказами, прогресс у них общий
 const STOP_SPEED := 5.0 # км/ч, быстрее заказы не открыть
+const PICK_TIME := 0.6    # с, столько держать G на каждый ящик
 const GUARD := 34.0     # м, ближе к посёлку зомби не подпускает охрана
 
 @onready var track: Track = $Track
@@ -53,6 +54,7 @@ var route: Array[Checkpoint] = []  # точки по порядку; в своб
 var next_point := 1                # какую точку надо пройти следующей
 var started := false               # часы идут с первого нажатия газа
 var finished := false
+var picking := 0.0                 # сколько секунд игрок держит G у ящика
 
 func _enter_tree() -> void:
 	add_child(sound) # раньше окон: он озвучивает их кнопки
@@ -233,7 +235,33 @@ func _on_box_lost(box: RigidBody3D) -> void:
 	var order := dispatcher.on_box_lost(box)
 	if order:
 		Sound.play("delivery/order_lost")
-		hud.notice("Заказ потерян: %s, %s" % [order.to.title, order.goods.to_lower()])
+		hud.notice("Заказ потерян: %s, %s. Ящики ещё можно подобрать" % [order.to.title, order.goods.to_lower()])
+
+## Стоя рядом с упавшим ящиком, держать G: ящики по одному возвращаются в кузов.
+func _pick_up(delta: float, held: bool) -> void:
+	var near: Array[RigidBody3D] = []
+	if held and vehicle.speed_kmh() <= STOP_SPEED:
+		near = vehicle.boxes_nearby()
+	if near.is_empty():
+		picking = 0.0
+		return
+	picking += delta
+	if picking < PICK_TIME:
+		return
+	picking = 0.0
+	vehicle.cargo.pick_up(near[0])
+	Sound.play("cargo/load")
+	var order := dispatcher.on_box_picked(near[0])
+	if order:
+		hud.notice("Заказ снова в силе: %s, %s" % [order.to.title, order.goods.to_lower()])
+
+func _pick_hint() -> String:
+	var near := vehicle.boxes_nearby().size()
+	if near == 0 or finished:
+		return ""
+	if vehicle.speed_kmh() > STOP_SPEED:
+		return "Остановитесь, чтобы подобрать ящик"
+	return "Подбираю: %d%%" % roundi(picking / PICK_TIME * 100.0) if picking > 0.0 else "Держите G: подобрать ящик, рядом %d" % near
 
 func _on_expired(order: Order) -> void:
 	Sound.play("ui/warning")
@@ -344,6 +372,7 @@ func _physics_process(delta: float) -> void:
 		vehicle.throttle = 0.0
 		vehicle.steer_input = 0.0
 		vehicle.handbrake = true
+		picking = 0.0
 		return
 	vehicle.throttle = _axis(KEY_W, KEY_UP, KEY_S, KEY_DOWN)
 	started = started or vehicle.throttle != 0.0
@@ -352,9 +381,11 @@ func _physics_process(delta: float) -> void:
 	dispatcher.tick(delta)
 	vehicle.steer_input = _axis(KEY_D, KEY_RIGHT, KEY_A, KEY_LEFT)
 	vehicle.handbrake = Input.is_physical_key_pressed(KEY_SPACE)
+	_pick_up(delta, Input.is_physical_key_pressed(KEY_G))
 
 func _process(_delta: float) -> void:
 	if hud.visible:
+		hud.pick_hint = _pick_hint()
 		hud.show_state(vehicle, time, next_checkpoint(), camera, horde)
 		if dispatcher.towns:
 			hud.show_delivery(vehicle, dispatcher, camera, STOP_SPEED, orders.visible, career)

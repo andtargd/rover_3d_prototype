@@ -15,6 +15,16 @@ const SMOKE_BELOW := 50.0
 const WEAK_BELOW := 25.0     # ниже этой прочности мотор тянет слабее
 const WEAK_POWER := 0.75
 const ON_STANDS := 0.3       # м, на столько козлы поднимают голую раму
+const LYING := 55.0          # градусы к земле: с такого наклона машина считается упавшей
+const RIGHTED := 20.0        # при таком наклоне дальше справятся рессоры
+const RIGHTING_SPEED := 4.0  # м/с, быстрее машина ещё кувыркается или скользит
+const RIGHTING_RATE := 2.0   # рад/с, с такой скоростью она перекатывается на колёса
+const RIGHTING_FORCE := 0.9  # наибольший момент, в долях веса × ширину
+const FLIGHT_DELAY := 0.15   # с без опоры, чтобы кочки не считались полётом
+const FLIGHT_ACCEL := Vector2(1.5, 1.5) # рад/с²: наклон носа (газ) и поворот (руль) в воздухе
+const FLIGHT_RATE := 1.2     # рад/с, быстрее в воздухе не раскрутить
+const PICK_REACH := 3.0      # м от борта, ближе упавший ящик можно подобрать
+const PICK_TILT := 40.0      # градусы, на боку грузить некуда
 const RACE_BOXES := Blueprint.RACE_BOXES # груз на маршрутах и в песочнице; в доставке его берут в посёлках
 
 signal broken
@@ -34,6 +44,9 @@ var immortal := false        # чит: удары не отнимают проч
 var _race := false           # маршруты и песочница: четыре ящика без ремней
 var _steer := 0.0
 var _gas := 0.0
+var _righting := false       # игрок ставит упавшую машину на колёса
+var _flight := 0.0           # сколько секунд машина ничего не касается
+var _ground_gas := 0.0       # газ, зажатый ещё на земле: в полёте он нос не опускает
 var _links: Array = []       # [балка, откуда, куда]: рычаги, мосты и вилка ходят вместе с колёсами
 var _smoke: CPUParticles3D
 var _parts: Array = []       # [масса, позиция, размер] для центра масс и инерции
@@ -134,6 +147,9 @@ func place(ground: Vector3, heading: Basis) -> void:
 	angular_velocity = Vector3.ZERO
 	_steer = 0.0
 	_gas = 0.0
+	_righting = false
+	_flight = 0.0
+	_ground_gas = 0.0
 	for wheel in wheels:
 		wheel.reset()
 	reset_physics_interpolation()
@@ -158,7 +174,7 @@ func _physics_process(delta: float) -> void:
 	var braking := throttle != 0.0 and speed * throttle < -0.7
 	var brake := absf(throttle) if braking else (COAST_BRAKE if throttle == 0.0 else 0.0)
 	var force := 0.0
-	if not braking:
+	if not braking and not _righting: # пока машина встаёт, она не уезжает
 		force = _gas * minf(build.engine.max_force, build.engine.power / maxf(absf(speed), 0.1))
 		if health < WEAK_BELOW:
 			force *= WEAK_POWER
@@ -173,7 +189,84 @@ func _physics_process(delta: float) -> void:
 
 	apply_central_force(-linear_velocity * linear_velocity.length() * build.frame.air_drag)
 	apply_torque(-global_basis.z * clampf(global_basis.x.y * 4.0, -1.0, 1.0) * build.frame.balance)
+	_right_itself()
+	_steer_flight(delta)
 	_move_links()
+
+## Лежит на боку или на крыше: можно встать рулём и газом.
+func is_lying() -> bool:
+	return health > 0.0 and _tilt() > LYING and linear_velocity.length() < RIGHTING_SPEED and _touches(1 | 4)
+
+## Куда крутить руль, чтобы встать кратчайшим путём: 1 - вправо, -1 - влево.
+func righting_side() -> float:
+	return -1.0 if global_basis.x.y < 0.0 else 1.0
+
+## Руль до упора и газ катят упавшую машину в сторону руля, пока она не встанет на колёса.
+func _right_itself() -> void:
+	if throttle <= 0.0 or absf(steer_input) < 0.9:
+		_righting = false
+		return
+	_righting = _tilt() > RIGHTED if _righting else is_lying()
+	if not _righting:
+		return
+	var ahead := -global_basis.z
+	var arm := total_mass() * build.frame.width
+	var push := (signf(steer_input) * RIGHTING_RATE - angular_velocity.dot(ahead)) * arm * 9.8
+	apply_torque(ahead * clampf(push, -arm * 9.8 * RIGHTING_FORCE, arm * 9.8 * RIGHTING_FORCE))
+
+## В полёте газ опускает нос, задний ход поднимает, руль поворачивает машину. Сил мало: прыжок можно поправить, но не переделать.
+## Газ, зажатый с разгона, не считается: иначе на каждом трамплине машина клевала бы носом. Его нажимают заново.
+func _steer_flight(delta: float) -> void:
+	_flight = 0.0 if wheels.any(func(wheel): return wheel.grounded) or _touches(1) else _flight + delta
+	if _flight < FLIGHT_DELAY or health <= 0.0:
+		_ground_gas = throttle
+		return
+	if throttle != _ground_gas:
+		_ground_gas = 0.0
+	var nose := throttle if _ground_gas == 0.0 else 0.0
+	var spin := angular_velocity * global_basis
+	var push := Vector3(-nose * FLIGHT_ACCEL.x, -steer_input * FLIGHT_ACCEL.y, 0.0)
+	for axis in 2:
+		if spin[axis] * signf(push[axis]) > FLIGHT_RATE:
+			push[axis] = 0.0
+	# Груз крутится вместе с машиной, поэтому с ним нужно больше силы.
+	apply_torque(global_basis * (inertia * push) * total_mass() / mass)
+
+## Упавшие ящики, до которых можно дотянуться, ближний первым. На боку и в полном кузове подбирать некуда.
+func boxes_nearby() -> Array[RigidBody3D]:
+	var found: Array[RigidBody3D] = []
+	if health <= 0.0 or cargo.count() >= cargo.capacity:
+		return found
+	found = cargo.fallen().filter(func(box): return _reach_to(box) < PICK_REACH)
+	if found.is_empty() or _tilt() > PICK_TILT:
+		return []
+	found.sort_custom(func(a, b): return _reach_to(a) < _reach_to(b))
+	return found
+
+## Расстояние от борта до ящика.
+func _reach_to(box: RigidBody3D) -> float:
+	var at := to_local(box.global_position)
+	var body := hull()
+	return at.distance_to(at.clamp(body.position, body.end))
+
+## Наклон к земле под машиной в градусах: на склоне стоящая машина не считается упавшей.
+func _tilt() -> float:
+	var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, global_position + Vector3.DOWN * 4.0, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	var ground: Vector3 = hit.normal if hit and hit.normal.y > 0.7 else Vector3.UP
+	return rad_to_deg(global_basis.y.angle_to(ground))
+
+## Касается ли сам кузов земли и скал (слой 1) или ящиков (слой 4): упавшая машина может лежать на своём грузе.
+func _touches(layers: int) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = layers
+	query.margin = 0.05
+	for owner_id in get_shape_owners():
+		query.shape = shape_owner_get_shape(owner_id, 0)
+		query.transform = global_transform * shape_owner_get_transform(owner_id)
+		if get_world_3d().direct_space_state.intersect_shape(query, 1):
+			return true
+	return false
 
 func _rear_loose() -> bool:
 	for wheel in wheels:
