@@ -82,7 +82,7 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 func _hint(vehicle: Vehicle) -> String:
 	if not vehicle.is_lying():
 		return pick_hint
-	return "Машина упала. Держите руль %s и газ (%s + W)" % (["вправо", "D"] if vehicle.righting_side() > 0.0 else ["влево", "A"])
+	return "Машина упала. Заново нажмите и держите руль %s и газ (%s + W)" % (["вправо", "D"] if vehicle.righting_side() > 0.0 else ["влево", "A"])
 
 ## Показать сообщение на несколько секунд.
 func notice(text: String) -> void:

@@ -16,10 +16,16 @@ const WEAK_BELOW := 25.0     # ниже этой прочности мотор �
 const WEAK_POWER := 0.75
 const ON_STANDS := 0.3       # м, на столько козлы поднимают голую раму
 const LYING := 55.0          # градусы к земле: с такого наклона машина считается упавшей
+const ON_ROOF := 135.0       # с такого наклона машина лежит на крыше и встаёт в любую сторону
 const RIGHTED := 20.0        # при таком наклоне дальше справятся рессоры
-const RIGHTING_SPEED := 4.0  # м/с, быстрее машина ещё кувыркается или скользит
+const PROPPED := 35.0        # градусы: застряла полулёжа, привалившись к ящикам или скале
+const PROPPED_SPEED := 0.3   # м/с, медленнее машина именно застряла, а не ползёт по камням
+const LYING_SPEED := 4.0     # м/с, на склоне упавшая машина сползает
+const LYING_SPIN := 1.0      # рад/с, быстрее она ещё кувыркается
+const LYING_TIME := 0.5      # с, столько она должна пролежать спокойно
 const RIGHTING_RATE := 2.0   # рад/с, с такой скоростью она перекатывается на колёса
 const RIGHTING_FORCE := 0.9  # наибольший момент, в долях веса × ширину
+const BALANCE_LOST := Vector2(45.0, 60.0) # градусы крена: с первого водитель удерживает машину всё слабее, со второго она падает сама
 const FLIGHT_DELAY := 0.15   # с без опоры, чтобы кочки не считались полётом
 const FLIGHT_ACCEL := Vector2(1.5, 1.5) # рад/с²: наклон носа (газ) и поворот (руль) в воздухе
 const FLIGHT_RATE := 1.2     # рад/с, быстрее в воздухе не раскрутить
@@ -45,6 +51,8 @@ var _race := false           # маршруты и песочница: четы�
 var _steer := 0.0
 var _gas := 0.0
 var _righting := false       # игрок ставит упавшую машину на колёса
+var _lying := 0.0            # сколько секунд машина спокойно лежит
+var _let_go := false         # руль или газ отпускали, когда она уже лежала: зажатые с поворота её не поднимают
 var _flight := 0.0           # сколько секунд машина ничего не касается
 var _ground_gas := 0.0       # газ, зажатый ещё на земле: в полёте он нос не опускает
 var _links: Array = []       # [балка, откуда, куда]: рычаги, мосты и вилка ходят вместе с колёсами
@@ -148,6 +156,8 @@ func place(ground: Vector3, heading: Basis) -> void:
 	_steer = 0.0
 	_gas = 0.0
 	_righting = false
+	_lying = 0.0
+	_let_go = false
 	_flight = 0.0
 	_ground_gas = 0.0
 	for wheel in wheels:
@@ -188,30 +198,51 @@ func _physics_process(delta: float) -> void:
 		wheel.simulate(self, track, delta, share, brake, handbrake and wheel.is_rear, _steer)
 
 	apply_central_force(-linear_velocity * linear_velocity.length() * build.frame.air_drag)
-	apply_torque(-global_basis.z * clampf(global_basis.x.y * 4.0, -1.0, 1.0) * build.frame.balance)
-	_right_itself()
+	_hold_balance()
+	_right_itself(delta)
 	_steer_flight(delta)
 	_move_links()
 
-## Лежит на боку или на крыше: можно встать рулём и газом.
+## Водитель валкой машины перевешивается против крена. Легла - уже не удержать.
+func _hold_balance() -> void:
+	var lean := rad_to_deg(asin(clampf(global_basis.x.y, -1.0, 1.0)))
+	var hold := 1.0 - smoothstep(BALANCE_LOST.x, BALANCE_LOST.y, absf(lean)) if global_basis.y.y > 0.0 else 0.0
+	apply_torque(-global_basis.z * clampf(global_basis.x.y * 4.0, -1.0, 1.0) * build.frame.balance * hold)
+
+## Упала на бок или на крышу и успокоилась: можно встать рулём и газом.
 func is_lying() -> bool:
-	return health > 0.0 and _tilt() > LYING and linear_velocity.length() < RIGHTING_SPEED and _touches(1 | 4)
+	return _lying >= LYING_TIME
 
-## Куда крутить руль, чтобы встать кратчайшим путём: 1 - вправо, -1 - влево.
+func _count_lying(delta: float) -> void:
+	var tilt := _tilt()
+	var down := health > 0.0 and tilt > PROPPED
+	var slow := LYING_SPEED if tilt > LYING else PROPPED_SPEED
+	if down and linear_velocity.length() < slow and angular_velocity.length() < LYING_SPIN and _touches(1 | 4):
+		_lying += delta
+	else:
+		_lying = 0.0
+	_let_go = down and _let_go
+
+## Куда крутить руль, чтобы встать: в сторону бока, на котором лежит машина. 1 - вправо, -1 - влево.
 func righting_side() -> float:
-	return -1.0 if global_basis.x.y < 0.0 else 1.0
+	return 1.0 if global_basis.x.y < 0.0 else -1.0
 
-## Руль до упора и газ катят упавшую машину в сторону руля, пока она не встанет на колёса.
-func _right_itself() -> void:
+## Руль до упора в сторону упавшего бока и газ ставят машину на колёса. Руль в другую сторону её не двигает.
+## Нажать их нужно заново, когда она уже лежит: иначе машина вставала бы сама, едва упав в повороте.
+func _right_itself(delta: float) -> void:
+	_count_lying(delta)
 	if throttle <= 0.0 or absf(steer_input) < 0.9:
 		_righting = false
+		_let_go = _let_go or is_lying() or _lying > 0.0 and throttle <= 0.0 # руль во время падения просто перекладывают
 		return
-	_righting = _tilt() > RIGHTED if _righting else is_lying()
+	var tilt := _tilt()
+	var right_way := signf(steer_input) == righting_side() or tilt > ON_ROOF
+	_righting = right_way and (tilt > RIGHTED if _righting else is_lying() and _let_go)
 	if not _righting:
 		return
 	var ahead := -global_basis.z
 	var arm := total_mass() * build.frame.width
-	var push := (signf(steer_input) * RIGHTING_RATE - angular_velocity.dot(ahead)) * arm * 9.8
+	var push := (-signf(steer_input) * RIGHTING_RATE - angular_velocity.dot(ahead)) * arm * 9.8
 	apply_torque(ahead * clampf(push, -arm * 9.8 * RIGHTING_FORCE, arm * 9.8 * RIGHTING_FORCE))
 
 ## В полёте газ опускает нос, задний ход поднимает, руль поворачивает машину. Сил мало: прыжок можно поправить, но не переделать.
