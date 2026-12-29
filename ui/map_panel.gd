@@ -3,12 +3,12 @@ extends CanvasLayer
 ## Карта по клавише M: дороги с их испытаниями, города, взятые заказы, машина. По ней планируют рейс.
 
 const PAPER := Color("2a1f18")
-const LINES := {"packed": Color("b98a5e"), "deep_sand": Color("ead08c"), "salt": Color("f2ede4"), "scree": Color("a89a8c")}
+const LINES := {"packed": Color("b98a5e"), "shallow_sand": Color("f0dc9c"), "deep_sand": Color("e0a548"), "swamp": Color("6f8a4e"), "salt": Color("f2ede4"), "scree": Color("a89a8c")}
 const STEEP := Color("ff6a4d")
 const GATE := Color("ff9d3c")
 const DECK := Color("9fb4c4")
 const DEAD := Color("d8402c")
-const LEGEND := [["дорога", Color("b98a5e")], ["песок", Color("ead08c")], ["соль", Color("f2ede4")], ["крутая осыпь", STEEP], ["щель, м", GATE], ["хайвей", DECK], ["зомби", DEAD]]
+const LEGEND := [["дорога", Color("b98a5e")], ["неглубокий песок", Color("f0dc9c")], ["глубокий песок", Color("e0a548")], ["болото", Color("6f8a4e")], ["соль", Color("f2ede4")], ["крутая осыпь", STEEP], ["щель, м", GATE], ["хайвей", DECK], ["зомби", DEAD]]
 const STEEP_FROM := 24.0     # градусов, круче дорога рисуется красной
 const HORDE := 5             # группа от стольких зомби отмечена на карте
 const MARGIN := 46.0
@@ -48,7 +48,7 @@ func _survey() -> void:
 		var line := PackedVector2Array()
 		for point in points:
 			line.append(Vector2(point.x, point.z))
-		_roads.append([line, LINES.get(road.surface.resource_path.get_file().get_basename(), LINES.packed), minf(road.width, 16.0)])
+		_roads.append([line, LINES.get(road.surface.key(), LINES.packed), minf(road.width, 16.0)])
 		for i in points.size() - 1:
 			var way := points[i + 1] - points[i]
 			if absf(way.y) > Vector2(way.x, way.z).length() * tan(deg_to_rad(STEEP_FROM)):

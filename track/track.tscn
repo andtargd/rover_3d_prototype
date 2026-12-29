@@ -220,7 +220,7 @@ pixel_size = 0.009
 double_sided = false
 modulate = Color(1, 0.93, 0.8, 1)
 outline_modulate = Color(0.2, 0.1, 0.05, 1)
-text = "Песок"
+text = "Глубокий песок"
 font_size = 96
 outline_size = 24
 

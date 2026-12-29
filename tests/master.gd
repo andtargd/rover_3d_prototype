@@ -28,6 +28,7 @@ func _run() -> void:
 	main.select_route(main.TEST_GROUND)
 	root.add_child(pad)
 	Look.collider(slab, Vector3(2000, 2, 2000), Vector3(0, -1, 0))
+	slab.add_to_group(Track.SOIL)
 	root.add_child(slab)
 	slab.position = Vector3(3000, 50, 0)
 	await physics_frame
@@ -57,6 +58,18 @@ func _judge(build: BuildData) -> void:
 	var guess := master.sprint(30.0)
 	var time := await drive(20.0, 1, 0, func(): return car.speed_kmh() > 30.0)
 	_agree("разгон", time > 9.0 if guess > Master.CRAWL else absf(time - guess) < 0.5 + guess * 0.2, build, "разгон %.1f с, мастер %.1f" % [time, guess])
+	# Максимальная скорость: разгон с уже близкой, иначе тяжёлая машина набирает её минуту
+	var top := master.top_speed()
+	if master.most_boxes() >= 4:
+		var tops: Array[float] = []
+		for from in [0.85, 1.15]:
+			await _put(build, 0.0, Master.PACKED)
+			car.linear_velocity = -car.global_basis.z * top / 3.6 * from
+			for box in car.cargo.boxes:
+				box.linear_velocity = car.linear_velocity
+			await drive(12.0, 1, 0)
+			tops.append(_forward() * 3.6)
+		_agree("скорость", tops.all(func(real): return absf(real - top) < 2.0 + top * 0.03), build, "максимум %.0f и %.0f км/ч, мастер %.0f" % (tops + [top]))
 	# Подъём с места: на 3° положе едет, на 3° круче нет
 	var angle := master.climb()
 	for shift in [-3, 3]:
@@ -65,9 +78,10 @@ func _judge(build: BuildData) -> void:
 			await drive(3.5, 1, 0)
 			_agree("подъём", (_forward() > 0.6) == (shift < 0), build, "подъём %d°: %.1f м/с, мастер %d°" % [angle + shift, _forward(), angle])
 	# Песок
-	await _put(build, 0.0, Master.SAND)
-	await drive(4.0, 1, 0)
-	_agree("песок", (_forward() > 0.8) == master.crosses_sand(), build, "песок: %.1f м/с, мастер %s" % [_forward(), master.crosses_sand()])
+	for ground: SurfaceData in [Master.SHALLOW, Master.DEEP, Master.SWAMP]:
+		await _put(build, 0.0, ground)
+		await drive(4.0, 1, 0)
+		_agree(ground.title, (_forward() > 0.8) == master.crosses(ground), build, "%s: %.1f м/с, мастер %s" % [ground.title, _forward(), master.crosses(ground)])
 	# С разгона на 30° по дорожке полигона
 	main._rebuild(build)
 	car = main.vehicle

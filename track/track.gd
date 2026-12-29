@@ -4,9 +4,12 @@ extends Node3D
 ## Основа карты: сетка высот 1 м, меш, столкновения. Рельеф задают наследники.
 
 const PACKED := preload("res://data/surfaces/packed.tres")
+const ROADSIDE := preload("res://data/surfaces/roadside.tres")
 const CHUNK := 70             # сторона куска меша, м
+const SOIL := &"soil"         # группа рельефа: в мосты, скалы и обломки колёса не проваливаются
 
 var half := 90               # полуразмер карты, м
+var furrows: Furrows         # вид колеи; в редакторе и без окна его нет
 var _noise := FastNoiseLite.new()
 var _heights := PackedFloat32Array()
 var _zones: Array[SurfaceZone] = []
@@ -92,13 +95,22 @@ func _make_heights() -> void:
 
 func _make_terrain() -> void:
 	var side := half * 2 + 1
-	var material := Look.flat(Color.WHITE)
-	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = true
+	var material: Material
+	if Engine.is_editor_hint() or DisplayServer.get_name() == "headless":
+		var plain := Look.flat(Color.WHITE)
+		plain.vertex_color_use_as_albedo = true
+		plain.vertex_color_is_srgb = true
+		material = plain
+	else:
+		furrows = Furrows.new(side)
+		material = furrows.ground
 	# Меш нарезан на куски: то, что за спиной, не рисуется.
 	for z in range(0, side - 1, CHUNK):
 		for x in range(0, side - 1, CHUNK):
 			_make_chunk(x, z, mini(CHUNK, side - 1 - x), mini(CHUNK, side - 1 - z), material)
+	if furrows:
+		furrows.setup(_heights)
+		add_child(furrows)
 
 	var map := HeightMapShape3D.new()
 	map.map_width = side
@@ -107,6 +119,7 @@ func _make_terrain() -> void:
 	var shape := CollisionShape3D.new()
 	shape.shape = map
 	var body := StaticBody3D.new()
+	body.add_to_group(SOIL)
 	body.add_child(shape)
 	add_child(body)
 
@@ -133,6 +146,8 @@ func _make_chunk(from_x: int, from_z: int, width: int, depth: int, material: Mat
 			normals[at] = normal
 			colors[at] = _color(Vector3(x, 0, z), normal)
 			at += 1
+	if furrows:
+		furrows.paint(Vector2i(from_x, from_z), width + 1, depth + 1, colors)
 	var row := width + 1
 	at = 0
 	for j in depth:

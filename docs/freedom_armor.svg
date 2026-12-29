@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 460" width="1300" height="460" font-family="Segoe UI, Arial, sans-serif"><rect width="1300" height="460" fill="#faf5ea"/><text x="40" y="42" font-size="25" fill="#2f2925" text-anchor="start" font-weight="700">Обшивки: куда зомби могут повиснуть</text>
+<circle cx="560.0" cy="34.0" r="8.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<text x="576" y="39" font-size="13" fill="#6d6257" text-anchor="start" font-weight="400">место для зомби</text>
+<circle cx="720.0" cy="34.0" r="8.0" fill="none" stroke="#b3261e" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="736" y="39" font-size="13" fill="#6d6257" text-anchor="start" font-weight="400">закрыто обшивкой</text>
+
+<rect x="61.8" y="113.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="61.8" y="221.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="238.0" y="113.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="238.0" y="221.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="50.7" y="117.4" width="288.6" height="125.2" rx="6" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1"/>
+<rect x="144.7" y="134.1" width="92.5" height="91.8" rx="0" fill="#efe6d5" stroke="#8d7f6b" stroke-width="1.5" opacity="1"/>
+<circle cx="194.3" cy="180.0" r="14.8" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<rect x="251.7" y="145.6" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="251.7" y="181.1" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="287.2" y="145.6" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="287.2" y="181.1" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<circle cx="157.3" cy="104.4" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<circle cx="257.2" cy="104.4" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<circle cx="157.3" cy="255.6" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<circle cx="257.2" cy="255.6" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<circle cx="348.3" cy="150.4" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<circle cx="348.3" cy="209.6" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<text x="40" y="300" font-size="17" fill="#2f2925" text-anchor="start" font-weight="700">Без обшивки</text>
+<text x="40" y="321" font-size="13" fill="#6d6257" text-anchor="start" font-weight="400">6 мест, прочность 100</text>
+<text x="40" y="339" font-size="13" fill="#6d6257" text-anchor="start" font-weight="400">950 кг, 30° с места за 6,6 с</text>
+<text x="40" y="357" font-size="13" fill="#6d6257" text-anchor="start" font-weight="400">8 ящиков выкинут за 6 с*</text>
+<rect x="476.8" y="113.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="476.8" y="221.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="653.0" y="113.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="653.0" y="221.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="465.7" y="117.4" width="288.6" height="125.2" rx="6" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1"/>
+<rect x="559.7" y="134.1" width="92.5" height="91.8" rx="0" fill="#efe6d5" stroke="#8d7f6b" stroke-width="1.5" opacity="1"/>
+<circle cx="609.3" cy="180.0" r="14.8" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<rect x="666.6" y="145.6" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="666.6" y="181.1" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="702.2" y="145.6" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="702.2" y="181.1" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<polyline points="472.4,116.4 753.6,116.4" fill="none" stroke="#8d7f6b" stroke-width="6" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="472.4,243.6 753.6,243.6" fill="none" stroke="#8d7f6b" stroke-width="6" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="466.5,121.4 466.5,238.6" fill="none" stroke="#8d7f6b" stroke-width="6" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="572.3" cy="104.4" r="9.0" fill="#faf5ea" stroke="#b3261e" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="672.2" cy="104.4" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<circle cx="572.3" cy="255.6" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<circle cx="672.2" cy="255.6" r="9.0" fill="#faf5ea" stroke="#b3261e" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="763.3" cy="150.4" r="9.0" fill="#faf5ea" stroke="#b3261e" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="763.3" cy="209.6" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<text x="455" y="300" font-size="17" fill="#2f2925" text-anchor="start" font-weight="700">Листы и решётки</text>
+<text x="455" y="321" font-size="13" fill="#4d7a35" text-anchor="start" font-weight="400">3 места, прочность 150</text>
+<text x="455" y="339" font-size="13" fill="#b3261e" text-anchor="start" font-weight="400">+114 кг, 30° с места за 9,2 с</text>
+<text x="455" y="357" font-size="13" fill="#4d7a35" text-anchor="start" font-weight="400">8 ящиков выкинут за 9 с*</text>
+<rect x="891.8" y="113.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="891.8" y="221.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1068.0" y="113.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1068.0" y="221.4" width="81.4" height="25.2" rx="0" fill="#1d1a18" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="880.7" y="117.4" width="288.6" height="125.2" rx="6" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1"/>
+<rect x="974.7" y="134.1" width="92.5" height="91.8" rx="0" fill="#efe6d5" stroke="#8d7f6b" stroke-width="1.5" opacity="1"/>
+<circle cx="1024.3" cy="180.0" r="14.8" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<rect x="1081.6" y="145.6" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1081.6" y="181.1" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1117.2" y="145.6" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1117.2" y="181.1" width="33.3" height="33.3" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<polyline points="887.4,116.4 1168.6,116.4" fill="none" stroke="#46525c" stroke-width="11" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="887.4,243.6 1168.6,243.6" fill="none" stroke="#46525c" stroke-width="11" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="881.5,121.4 881.5,238.6" fill="none" stroke="#46525c" stroke-width="11" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="987.3" cy="104.4" r="9.0" fill="#faf5ea" stroke="#b3261e" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="1087.2" cy="104.4" r="9.0" fill="#faf5ea" stroke="#b3261e" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="987.3" cy="255.6" r="9.0" fill="#faf5ea" stroke="#b3261e" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="1087.2" cy="255.6" r="9.0" fill="#faf5ea" stroke="#b3261e" stroke-width="2" stroke-dasharray="4 3"/>
+<circle cx="1178.3" cy="150.4" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<circle cx="1178.3" cy="209.6" r="10.0" fill="#5f7a4a" stroke="#3d5030" stroke-width="1.5"/>
+<text x="870" y="300" font-size="17" fill="#2f2925" text-anchor="start" font-weight="700">Броня</text>
+<text x="870" y="321" font-size="13" fill="#4d7a35" text-anchor="start" font-weight="400">2 места, только сзади, прочность 200</text>
+<text x="870" y="339" font-size="13" fill="#b3261e" text-anchor="start" font-weight="400">+257 кг, 30° с места не берёт</text>
+<text x="870" y="357" font-size="13" fill="#4d7a35" text-anchor="start" font-weight="400">8 ящиков выкинут за 12 с*</text>
+<text x="40" y="400" font-size="13" fill="#6d6257" text-anchor="start" font-weight="400">* Если заняты все места: каждый зомби выкидывает по ящику раз в 3 секунды.</text>
+<text x="40" y="436" font-size="13" fill="#6d6257" text-anchor="start" font-weight="400">Масса и цена обшивок - предложение: +12% и +27% к массе машины.</text></svg>

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SurfaceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/surface_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Неглубокий песок"
+grip = 0.7
+driven_drag = Vector3(0.3, 0.16, 0.1)
+idle_drag = Vector3(2, 0.18, 0.12)
+sink = Vector3(0.08, 0.05, 0.04)
+dust = Color(0.92, 0.78, 0.56, 0.8)

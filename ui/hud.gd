@@ -31,7 +31,7 @@ func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camer
 	_cargo.text = "Ящики %d из %d\n%02d:%04.1f\n%s" % [
 		vehicle.cargo.count(), vehicle.cargo.capacity, int(time) / 60, fmod(time, 60.0), vehicle.surface_name()]
 	_orders.hide()
-	_prompt.text = _hint(vehicle)
+	_prompt.text = _hint(vehicle, "к последним флажкам")
 	_prompt.visible = _prompt.text != ""
 	_keys.text = KEYS % ["на колёса у последних флажков", "1–9: машина · Tab: гараж"]
 	if vehicle.cargo.count() == 0 and not vehicle.cargo.strapped:
@@ -70,7 +70,7 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 			_distance.modulate = CALM if rush[0].rest() > HURRY else LATE
 	var town := dispatcher.town_at(vehicle.global_position)
 	_keys.text = KEYS % ["в последний посёлок", "Tab: гараж" if town else "Tab: гараж в Кордоне, заказы сбросятся"]
-	var text := _hint(vehicle)
+	var text := _hint(vehicle, "в посёлок")
 	if Time.get_ticks_msec() < _notice_until:
 		text = _notice
 	elif town and not vehicle.is_lying():
@@ -79,10 +79,17 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 	_prompt.text = text
 	_prompt.visible = text != "" and not trading
 
-func _hint(vehicle: Vehicle) -> String:
+## home - куда вернёт R.
+func _hint(vehicle: Vehicle, home: String) -> String:
 	if not vehicle.is_lying():
-		return pick_hint
+		return "\n".join([_stuck_hint(vehicle, home), pick_hint].filter(func(line): return line != ""))
 	return "Машина упала. Заново нажмите и держите руль %s и газ (%s + W)" % (["вправо", "D"] if vehicle.righting_side() > 0.0 else ["влево", "A"])
+
+func _stuck_hint(vehicle: Vehicle, home: String) -> String:
+	if not vehicle.is_stuck():
+		return ""
+	var out: String = {-1: "S - назад по своей колее, ", 1: "W - вперёд по своей колее, "}.get(vehicle.way_out(), "")
+	return "Завязли. %sR - %s" % [out, home]
 
 ## Показать сообщение на несколько секунд.
 func notice(text: String) -> void:

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SurfaceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/surface_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Болото"
+grip = 0.45
+driven_drag = Vector3(2, 1.2, 0.28)
+idle_drag = Vector3(3, 2, 1.4)
+sink = Vector3(0.28, 0.25, 0.2)
+dust = Color(0.3, 0.27, 0.2, 0.7)

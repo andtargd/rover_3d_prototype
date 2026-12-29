@@ -11,6 +11,9 @@ const DRIVE_SIDE_LOSS := 0.4  # сколько бокового сцеплени
 const ANTI_PITCH := 0.5       # 0 - честные клевки и вставание на дыбы, 1 - без них
 const ANTI_ROLL := 0.5        # то же для боковой силы: крен и опрокидывание в повороте
 const BRAKE_GRIP := 0.85      # сила тормоза в долях нагрузки
+const SINK_RATE := 0.3        # м на метр пути: так быстро колесо проваливается в песок и выбирается из него
+const SINK_STILL := 0.03      # м/с: стоячее оседает медленно
+const FURROW_STEP := 0.08     # м: чаще след не рисуем
 
 var data: WheelData
 var travel := 0.25            # подвеска: из крепления оси
@@ -22,6 +25,7 @@ var pair: Wheel             # второе колесо оси, у вилки е
 var driven := false
 var steer_share := 0.0 # доля поворота руля: 1 - целиком, -1 - в обратную сторону, 0 - не рулит
 var is_rear := false
+var ruts: Ruts              # колея машины, одна на все колёса
 
 var grounded := false
 var load_force := 0.0
@@ -29,12 +33,15 @@ var compression := 0.0
 var sliding := false
 var surface: SurfaceData
 var on_bridge := false      # для звука: под колесом железный настил
+var sunk := 0.0             # м, на столько колесо сейчас провалилось
 
 var _bristle := Vector2.ZERO # деформация шины в пятне контакта: x - вбок, y - вдоль
 var _spin: Node3D
 var _wide := 0.2            # ширина всех колёс на ступице
 var _dust: CPUParticles3D
 var _query := PhysicsRayQueryParameters3D.new()
+var _furrow := Vector4(INF, 0, 0, 0) # докуда нарисован след, w - его глубина там
+var _before := Vector4(INF, 0, 0, 0) # где колесо было шаг назад: на экране оно едет с опозданием, и след не должен его обгонять
 
 ## bare - колеса нет, на оси голая ступица.
 func setup(wheel_data: WheelData, axle: AxleData, bare := false) -> void:
@@ -96,6 +103,8 @@ func rest(ground: float) -> void:
 
 func reset() -> void:
 	_bristle = Vector2.ZERO
+	sunk = 0.0
+	_lift_furrow()
 
 func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, brake: float, locked: bool, steer: float) -> void:
 	rotation.y = steer * steer_share
@@ -112,14 +121,21 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 		load_force = 0.0
 		sliding = false
 		_bristle = Vector2.ZERO
+		sunk = move_toward(sunk, 0.0, dt)
+		_lift_furrow()
 		_place_visual(drive_force * 0.01 * dt)
 		_update_dust(0.0)
 		return
 
 	var contact: Vector3 = hit.position
 	var normal: Vector3 = hit.normal
-	compression = travel + data.radius - (contact - hub).dot(-up)
 	surface = track.surface_at(contact)
+	var soil: bool = hit.collider.is_in_group(Track.SOIL)
+	var depth := surface.sink[data.size_class()] if soil else 0.0
+	sunk = move_toward(sunk, depth, (body.linear_velocity.length() * SINK_RATE + SINK_STILL) * dt)
+	compression = travel + data.radius - (contact - hub).dot(-up) - sunk
+	if Ruts.fits(surface) and ruts.leads(contact, ruts.way):
+		surface = ruts.ground
 	on_bridge = hit.collider is Bridge
 
 	var com := body.global_transform * body.center_of_mass
@@ -162,12 +178,17 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 			_bristle.y = 0.0
 		if not locked:
 			force.y += drive_force
-		force.y -= surface.rolling_for(data.radius) * load_force * clampf(v_long / 0.5, -1.0, 1.0)
+		var drag := surface.rolling_for(data, driven) * load_force * clampf(v_long / 0.5, -1.0, 1.0)
+		var digs := surface.is_soft() and not driven
+		if not digs:
+			force.y -= drag
 
 		# Продольная и боковая силы вместе не превышают μ × нагрузка.
 		sliding = force.length() > limit
 		if sliding:
 			force = force.limit_length(limit)
+		if digs: # неведущее колесо толкает песок перед собой: сцепление его не ограничивает
+			force.y -= drag
 
 	var arm := contact - body.global_position
 	var lift := normal * (com - contact).dot(normal)
@@ -175,8 +196,35 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 	# Продольная и боковая силы приложены выше пятна контакта, ближе к центру масс.
 	body.apply_force(side * force.x, arm + lift * ANTI_ROLL)
 	body.apply_force(forward * force.y, arm + lift * ANTI_PITCH)
+	if track is Track and track.furrows and soil and sunk > 0.005:
+		_draw_furrow(track.furrows, contact, forward)
+	else:
+		_lift_furrow()
 	_place_visual(0.0 if locked else v_long * dt)
 	_update_dust(velocity.length() + (4.0 if sliding and velocity.length() > 1.0 else 0.0))
+
+## Продолжить след до того места, где колесо было шаг назад.
+func _draw_furrow(furrows: Furrows, contact: Vector3, forward: Vector3) -> void:
+	var to := _before
+	_before = Vector4(contact.x, contact.y, contact.z, sunk)
+	if to.x == INF:
+		return
+	if _furrow.x == INF:
+		_furrow = to
+		return
+	var a := Vector3(_furrow.x, _furrow.y, _furrow.z)
+	var b := Vector3(to.x, to.y, to.z)
+	if a.distance_to(b) < FURROW_STEP:
+		return
+	# Боком колесо пашет полосу шире: на длину той части, что в песке.
+	var along := absf(a.direction_to(b).dot(forward))
+	var length := 2.0 * sqrt(maxf(sunk * (2.0 * data.radius - sunk), 0.0))
+	furrows.press(a, b, _wide * along + length * sqrt(maxf(1.0 - along * along, 0.0)), _furrow.w, to.w)
+	_furrow = to
+
+func _lift_furrow() -> void:
+	_furrow.x = INF
+	_before.x = INF
 
 func _place_visual(distance: float) -> void:
 	_spin.position.y = -travel + minf(compression, travel + 0.05)

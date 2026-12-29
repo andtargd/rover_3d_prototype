@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 860" width="1300" height="860" font-family="Segoe UI, Arial, sans-serif"><rect width="1300" height="860" fill="#faf5ea"/><text x="40" y="42" font-size="25" fill="#2f2925" text-anchor="start" font-weight="700">Второй мотор: два меньших почти равны одному большему</text>
+<rect x="860.0" y="25.0" width="18.0" height="18.0" rx="2" fill="#55504a" stroke="#c4501b" stroke-width="3" opacity="1"/>
+<text x="886" y="39" font-size="13" fill="#6d6257" text-anchor="start" font-weight="400">второй мотор</text>
+<text x="40" y="100" font-size="15" fill="#c4501b" text-anchor="start" font-weight="700">Джип</text>
+<polyline points="28.0,290.0 309.6,290.0" fill="none" stroke="#b9a88c" stroke-width="2" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="47.3,242.0 47.3,213.2 127.3,208.1 140.1,165.2 200.9,162.0 204.1,210.0 290.5,210.0 290.5,242.0" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="163.8,227.3 181.7,227.3 181.7,190.1 163.8,190.1" fill="#7b8b97" stroke="#46525c" stroke-width="1" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="172.1" cy="179.9" r="8.3" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<polyline points="172.1,222.1 145.1,224.1 136.9,250.3" fill="none" stroke="#7b8b97" stroke-width="6.545454545454546" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="44.1,246.5 292.3,246.5" fill="none" stroke="#c4501b" stroke-width="5.090909090909091" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="60.1,246.5 88.9,258.0 117.7,246.5" fill="none" stroke="#c4501b" stroke-width="2.909090909090909" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="212.3,246.5 241.1,258.0 269.9,246.5" fill="none" stroke="#c4501b" stroke-width="2.909090909090909" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="209.2" y="231.1" width="76.8" height="4.4" rx="0" fill="#6b3a22" stroke="#6b3a22" stroke-width="1" opacity="1"/>
+<rect x="217.8" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="217.8" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="248.5" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="248.5" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="209.2" y="215.8" width="76.8" height="15.4" rx="0" fill="#6b3a22" stroke="#2f2925" stroke-width="1" opacity="0.55"/>
+<rect x="76.9" y="222.4" width="29.0" height="29.0" rx="2" fill="#55504a" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<circle cx="88.8" cy="254.8" r="35.2" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="88.8" cy="254.8" r="18.3" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="88.8" cy="254.8" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<circle cx="241.2" cy="254.8" r="35.2" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="241.2" cy="254.8" r="18.3" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="241.2" cy="254.8" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<text x="332" y="185" font-size="15" fill="#2f2925" text-anchor="start" font-weight="700">Один легковой</text>
+<text x="332" y="204" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">900 жетонов</text>
+<text x="332" y="224" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">разгон до 30: 3,0 с</text>
+<text x="332" y="241" font-size="12" fill="#b3261e" text-anchor="start" font-weight="400">30° с места не берёт</text>
+<polyline points="443.0,290.0 724.6,290.0" fill="none" stroke="#b9a88c" stroke-width="2" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="462.3,242.0 462.3,213.2 542.3,208.1 555.1,165.2 615.9,162.0 619.1,210.0 705.5,210.0 705.5,242.0" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="578.8,227.3 596.7,227.3 596.7,190.1 578.8,190.1" fill="#7b8b97" stroke="#46525c" stroke-width="1" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="587.1" cy="179.9" r="8.3" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<polyline points="587.1,222.1 560.1,224.1 551.9,250.3" fill="none" stroke="#7b8b97" stroke-width="6.545454545454546" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="459.1,246.5 707.3,246.5" fill="none" stroke="#c4501b" stroke-width="5.090909090909091" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="475.1,246.5 503.9,258.0 532.7,246.5" fill="none" stroke="#c4501b" stroke-width="2.909090909090909" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="627.3,246.5 656.1,258.0 684.9,246.5" fill="none" stroke="#c4501b" stroke-width="2.909090909090909" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="624.2" y="231.1" width="76.8" height="4.4" rx="0" fill="#6b3a22" stroke="#6b3a22" stroke-width="1" opacity="1"/>
+<rect x="632.8" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="632.8" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="663.5" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="663.5" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="624.2" y="215.8" width="76.8" height="15.4" rx="0" fill="#6b3a22" stroke="#2f2925" stroke-width="1" opacity="0.55"/>
+<polyline points="737.7,239.5 692.6,239.5 679.8,245.2" fill="none" stroke="#c4501b" stroke-width="3.5" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="491.9" y="222.4" width="29.0" height="29.0" rx="2" fill="#55504a" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="708.6" y="208.5" width="29.0" height="29.0" rx="2" fill="#55504a" stroke="#c4501b" stroke-width="3" opacity="1"/>
+<circle cx="503.8" cy="254.8" r="35.2" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="503.8" cy="254.8" r="18.3" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="503.8" cy="254.8" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<circle cx="656.2" cy="254.8" r="35.2" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="656.2" cy="254.8" r="18.3" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="656.2" cy="254.8" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<text x="747" y="185" font-size="15" fill="#2f2925" text-anchor="start" font-weight="700">Два легковых</text>
+<text x="747" y="204" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">сейчас вышло бы</text>
+<text x="747" y="220" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">900 жетонов</text>
+<text x="747" y="240" font-size="12" fill="#4d7a35" text-anchor="start" font-weight="400">разгон 1,7 с</text>
+<text x="747" y="257" font-size="12" fill="#4d7a35" text-anchor="start" font-weight="400">30° с места за 9,4 с</text>
+<polyline points="858.0,290.0 1139.6,290.0" fill="none" stroke="#b9a88c" stroke-width="2" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="877.3,242.0 877.3,213.2 957.3,208.1 970.1,165.2 1030.9,162.0 1034.1,210.0 1120.5,210.0 1120.5,242.0" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="993.8,227.3 1011.7,227.3 1011.7,190.1 993.8,190.1" fill="#7b8b97" stroke="#46525c" stroke-width="1" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1002.1" cy="179.9" r="8.3" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<polyline points="1002.1,222.1 975.1,224.1 966.9,250.3" fill="none" stroke="#7b8b97" stroke-width="6.545454545454546" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="874.1,246.5 1122.3,246.5" fill="none" stroke="#c4501b" stroke-width="5.090909090909091" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="890.1,246.5 918.9,258.0 947.7,246.5" fill="none" stroke="#c4501b" stroke-width="2.909090909090909" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1042.3,246.5 1071.1,258.0 1099.9,246.5" fill="none" stroke="#c4501b" stroke-width="2.909090909090909" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1039.2" y="231.1" width="76.8" height="4.4" rx="0" fill="#6b3a22" stroke="#6b3a22" stroke-width="1" opacity="1"/>
+<rect x="1047.8" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1047.8" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1078.5" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1078.5" y="209.0" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1039.2" y="215.8" width="76.8" height="15.4" rx="0" fill="#6b3a22" stroke="#2f2925" stroke-width="1" opacity="0.55"/>
+<rect x="903.7" y="216.0" width="35.4" height="35.4" rx="2" fill="#55504a" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<circle cx="918.8" cy="254.8" r="35.2" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="918.8" cy="254.8" r="18.3" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="918.8" cy="254.8" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<circle cx="1071.2" cy="254.8" r="35.2" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="1071.2" cy="254.8" r="18.3" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="1071.2" cy="254.8" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<text x="1162" y="185" font-size="15" fill="#2f2925" text-anchor="start" font-weight="700">Один V8</text>
+<text x="1162" y="204" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">2200 жетонов</text>
+<text x="1162" y="224" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">разгон 1,7 с</text>
+<text x="1162" y="241" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">30° с места за 6,6 с</text>
+<text x="40" y="355" font-size="15" fill="#c4501b" text-anchor="start" font-weight="700">Тук-тук</text>
+<polyline points="34.5,545.0 240.6,545.0" fill="none" stroke="#b9a88c" stroke-width="2" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="78.7,518.1 78.7,484.2 97.9,434.9 163.8,433.0 167.0,490.6 218.2,490.6 218.2,518.1" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="126.7,498.9 144.6,498.9 144.6,461.8 126.7,461.8" fill="#7b8b97" stroke="#46525c" stroke-width="1" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="135.0" cy="451.5" r="8.3" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<polyline points="135.0,493.8 108.1,495.7 99.8,521.9" fill="none" stroke="#7b8b97" stroke-width="6.545454545454546" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="71.0,524.5 85.1,484.2 93.4,521.9 163.8,521.9 179.8,506.6 218.2,506.6" fill="none" stroke="#c4501b" stroke-width="5.090909090909091" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="163.8,521.9 199.0,524.5" fill="none" stroke="#c4501b" stroke-width="5.090909090909091" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="147.8" y="497.6" width="76.8" height="4.4" rx="0" fill="#6b3a22" stroke="#6b3a22" stroke-width="1" opacity="1"/>
+<rect x="156.4" y="475.6" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="156.4" y="475.6" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="187.2" y="475.6" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="187.2" y="475.6" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="147.8" y="477.2" width="76.8" height="20.5" rx="0" fill="#6b3a22" stroke="#2f2925" stroke-width="1" opacity="0.55"/>
+<rect x="174.4" y="505.0" width="23.7" height="23.7" rx="2" fill="#55504a" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<circle cx="71.0" cy="524.5" r="20.5" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="71.0" cy="524.5" r="10.6" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="71.0" cy="524.5" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<circle cx="199.0" cy="524.5" r="20.5" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="199.0" cy="524.5" r="10.6" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="199.0" cy="524.5" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<text x="272" y="440" font-size="15" fill="#2f2925" text-anchor="start" font-weight="700">Один мото</text>
+<text x="272" y="459" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">бесплатно</text>
+<text x="272" y="479" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">разгон до 30: 2,9 с</text>
+<text x="272" y="496" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">30° с места за 6,9 с</text>
+<polyline points="449.5,545.0 655.6,545.0" fill="none" stroke="#b9a88c" stroke-width="2" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="493.7,518.1 493.7,484.2 512.9,434.9 578.8,433.0 582.0,490.6 633.2,490.6 633.2,518.1" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="541.7,498.9 559.6,498.9 559.6,461.8 541.7,461.8" fill="#7b8b97" stroke="#46525c" stroke-width="1" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="550.0" cy="451.5" r="8.3" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<polyline points="550.0,493.8 523.1,495.7 514.8,521.9" fill="none" stroke="#7b8b97" stroke-width="6.545454545454546" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="486.0,524.5 500.1,484.2 508.4,521.9 578.8,521.9 594.8,506.6 633.2,506.6" fill="none" stroke="#c4501b" stroke-width="5.090909090909091" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="578.8,521.9 614.0,524.5" fill="none" stroke="#c4501b" stroke-width="5.090909090909091" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="562.8" y="497.6" width="76.8" height="4.4" rx="0" fill="#6b3a22" stroke="#6b3a22" stroke-width="1" opacity="1"/>
+<rect x="571.4" y="475.6" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="571.4" y="475.6" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="602.2" y="475.6" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="602.2" y="475.6" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="562.8" y="477.2" width="76.8" height="20.5" rx="0" fill="#6b3a22" stroke="#2f2925" stroke-width="1" opacity="0.55"/>
+<polyline points="663.3,506.0 623.6,506.0 610.8,511.7" fill="none" stroke="#c4501b" stroke-width="3.5" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="589.4" y="505.0" width="23.7" height="23.7" rx="2" fill="#55504a" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="639.6" y="480.4" width="23.7" height="23.7" rx="2" fill="#55504a" stroke="#c4501b" stroke-width="3" opacity="1"/>
+<circle cx="486.0" cy="524.5" r="20.5" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="486.0" cy="524.5" r="10.6" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="486.0" cy="524.5" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<circle cx="614.0" cy="524.5" r="20.5" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="614.0" cy="524.5" r="10.6" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="614.0" cy="524.5" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<text x="687" y="440" font-size="15" fill="#2f2925" text-anchor="start" font-weight="700">Два мото</text>
+<text x="687" y="459" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">сейчас вышло бы</text>
+<text x="687" y="475" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">бесплатно</text>
+<text x="687" y="495" font-size="12" fill="#4d7a35" text-anchor="start" font-weight="400">разгон 1,8 с</text>
+<text x="687" y="512" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">30° с места за 7,8 с</text>
+<polyline points="864.5,545.0 1070.6,545.0" fill="none" stroke="#b9a88c" stroke-width="2" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="908.7,518.1 908.7,484.2 927.9,434.9 993.8,433.0 997.0,490.6 1048.2,490.6 1048.2,518.1" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="956.7,498.9 974.6,498.9 974.6,461.8 956.7,461.8" fill="#7b8b97" stroke="#46525c" stroke-width="1" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="965.0" cy="451.5" r="8.3" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<polyline points="965.0,493.8 938.1,495.7 929.8,521.9" fill="none" stroke="#7b8b97" stroke-width="6.545454545454546" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="901.0,524.5 915.1,484.2 923.4,521.9 993.8,521.9 1009.8,506.6 1048.2,506.6" fill="none" stroke="#c4501b" stroke-width="5.090909090909091" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="993.8,521.9 1029.0,524.5" fill="none" stroke="#c4501b" stroke-width="5.090909090909091" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="977.8" y="492.3" width="76.8" height="4.4" rx="0" fill="#6b3a22" stroke="#6b3a22" stroke-width="1" opacity="1"/>
+<rect x="986.4" y="470.2" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="986.4" y="470.2" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1017.2" y="470.2" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="1017.2" y="470.2" width="28.8" height="21.8" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="977.8" y="471.8" width="76.8" height="20.5" rx="0" fill="#6b3a22" stroke="#2f2925" stroke-width="1" opacity="0.55"/>
+<rect x="1001.7" y="499.7" width="29.0" height="29.0" rx="2" fill="#55504a" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<circle cx="901.0" cy="524.5" r="20.5" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="901.0" cy="524.5" r="10.6" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="901.0" cy="524.5" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<circle cx="1029.0" cy="524.5" r="20.5" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="1029.0" cy="524.5" r="10.6" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="1029.0" cy="524.5" r="3.5" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<text x="1102" y="440" font-size="15" fill="#2f2925" text-anchor="start" font-weight="700">Один легковой</text>
+<text x="1102" y="459" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">900 жетонов</text>
+<text x="1102" y="479" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">разгон 1,8 с</text>
+<text x="1102" y="496" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">30° с места за 11,2 с</text>
+<text x="40" y="610" font-size="15" fill="#c4501b" text-anchor="start" font-weight="700">БТР</text>
+<polyline points="32.1,800.0 351.3,800.0" fill="none" stroke="#b9a88c" stroke-width="2" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="46.1,744.0 74.1,713.2 135.7,705.9 149.7,682.4 202.9,682.4 205.7,702.0 328.9,702.0 337.3,732.8 323.3,772.0 71.3,772.0" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="170.4,741.2 186.1,741.2 186.1,708.7 170.4,708.7" fill="#7b8b97" stroke="#46525c" stroke-width="1" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="177.7" cy="699.8" r="7.3" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<polyline points="177.7,736.7 154.1,738.4 146.9,761.4" fill="none" stroke="#7b8b97" stroke-width="5.7272727272727275" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="207.4" y="755.2" width="121.0" height="4.0" rx="0" fill="#6b3a22" stroke="#6b3a22" stroke-width="1" opacity="1"/>
+<rect x="241.8" y="735.9" width="25.2" height="19.0" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="241.8" y="735.9" width="25.2" height="19.0" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="268.7" y="735.9" width="25.2" height="19.0" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="268.7" y="735.9" width="25.2" height="19.0" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="207.4" y="702.0" width="121.0" height="53.2" rx="0" fill="#6b3a22" stroke="#2f2925" stroke-width="1" opacity="0.55"/>
+<polyline points="165.8,677.9 161.2,689.1" fill="none" stroke="#c4501b" stroke-width="3" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="190.6,677.9 195.3,689.1" fill="none" stroke="#c4501b" stroke-width="3" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="101.7" y="739.4" width="31.0" height="31.0" rx="2" fill="#55504a" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="162.7" y="646.9" width="31.0" height="31.0" rx="2" fill="#55504a" stroke="#c4501b" stroke-width="3" opacity="1"/>
+<circle cx="104.9" cy="769.2" r="30.8" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="104.9" cy="769.2" r="16.0" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="104.9" cy="769.2" r="3.1" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<circle cx="190.0" cy="769.2" r="30.8" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="190.0" cy="769.2" r="16.0" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="190.0" cy="769.2" r="3.1" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<circle cx="275.1" cy="769.2" r="30.8" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="275.1" cy="769.2" r="16.0" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="275.1" cy="769.2" r="3.1" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<text x="370" y="695" font-size="15" fill="#2f2925" text-anchor="start" font-weight="700">Два V8</text>
+<text x="370" y="714" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">сейчас вышло бы</text>
+<text x="370" y="730" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">2200 жетонов</text>
+<text x="370" y="750" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">разгон до 30: 1,8 с</text>
+<text x="370" y="767" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">30° с места за 7,4 с</text>
+<polyline points="552.1,800.0 871.3,800.0" fill="none" stroke="#b9a88c" stroke-width="2" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="566.1,744.0 594.1,713.2 655.7,705.9 669.7,682.4 722.9,682.4 725.7,702.0 848.9,702.0 857.3,732.8 843.3,772.0 591.3,772.0" fill="#d9cdb8" stroke="#8d7f6b" stroke-width="1.5" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="690.4,741.2 706.1,741.2 706.1,708.7 690.4,708.7" fill="#7b8b97" stroke="#46525c" stroke-width="1" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="697.7" cy="699.8" r="7.3" fill="#7b8b97" stroke="#46525c" stroke-width="1.5"/>
+<polyline points="697.7,736.7 674.1,738.4 666.9,761.4" fill="none" stroke="#7b8b97" stroke-width="5.7272727272727275" opacity="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="727.4" y="755.2" width="121.0" height="4.0" rx="0" fill="#6b3a22" stroke="#6b3a22" stroke-width="1" opacity="1"/>
+<rect x="761.8" y="735.9" width="25.2" height="19.0" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="761.8" y="735.9" width="25.2" height="19.0" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="788.7" y="735.9" width="25.2" height="19.0" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="788.7" y="735.9" width="25.2" height="19.0" rx="0" fill="#d99a38" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<rect x="727.4" y="702.0" width="121.0" height="53.2" rx="0" fill="#6b3a22" stroke="#2f2925" stroke-width="1" opacity="0.55"/>
+<rect x="611.9" y="719.8" width="50.6" height="50.6" rx="2" fill="#55504a" stroke="#2f2925" stroke-width="1" opacity="1"/>
+<circle cx="624.9" cy="769.2" r="30.8" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="624.9" cy="769.2" r="16.0" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="624.9" cy="769.2" r="3.1" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<circle cx="710.0" cy="769.2" r="30.8" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="710.0" cy="769.2" r="16.0" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="710.0" cy="769.2" r="3.1" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<circle cx="795.1" cy="769.2" r="30.8" fill="#1d1a18" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="795.1" cy="769.2" r="16.0" fill="#8f5a35" stroke="#2f2925" stroke-width="1.5"/>
+<circle cx="795.1" cy="769.2" r="3.1" fill="#fff" stroke="#c4501b" stroke-width="2.5"/>
+<text x="890" y="695" font-size="15" fill="#2f2925" text-anchor="start" font-weight="700">Один дизель</text>
+<text x="890" y="714" font-size="12" fill="#6d6257" text-anchor="start" font-weight="400">4000 жетонов</text>
+<text x="890" y="734" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">разгон 1,8 с</text>
+<text x="890" y="751" font-size="12" fill="#2f2925" text-anchor="start" font-weight="400">30° с места за 6,0 с</text></svg>

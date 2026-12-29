@@ -26,7 +26,9 @@ class Skill:
 	var boxes := 0           # с каким грузом посчитано
 	var width := 0.0
 	var speed := 0.0
-	var sand := 0.0
+	var shallow := 0.0       # скорость на вязких дорогах; 0 - завязнет
+	var deep := 0.0
+	var swamp := 0.0
 	var heavy := false
 	var scree := false       # заезжает на осыпь
 	var dunes := false       # переваливает барханы
@@ -39,10 +41,16 @@ class Skill:
 		width = plan.width
 		heavy = master.mass > 1300.0
 		speed = snappedf(minf(_reach(master, Master.PACKED, 0.0, 0.0, RUNWAY) * 0.98, CRUISE), 0.1)
-		sand = snappedf(_reach(master, Master.SAND, 0.0, 0.0, 60.0) * 0.8, 0.5)
+		shallow = _through(master, Master.SHALLOW)
+		deep = _through(master, Master.DEEP)
+		swamp = _through(master, Master.SWAMP)
 		jump = _reach(master, Master.PACKED, 0.0, 0.0, 140.0)
 		scree = plan.clearance() >= LOW and _reach(master, preload("res://data/surfaces/scree.tres"), deg_to_rad(33.0), minf(speed, 11.0), 31.0) > 0.0
-		dunes = _reach(master, Master.SAND, deg_to_rad(17.0), sand * 0.6, 30.0) > 0.0
+		dunes = deep > 0.0 and _reach(master, Master.DEEP, deg_to_rad(17.0), deep * 0.6, 30.0) > 0.0
+
+	## Средняя скорость на ровной вязкой дороге, если въехать с места.
+	func _through(master: Master, ground: SurfaceData) -> float:
+		return minf(snappedf(_reach(master, ground, 0.0, 0.0, 60.0) * 0.8, 0.5), CRUISE)
 
 	## Скорость в конце участка; 0 - остановилась.
 	func _reach(master: Master, ground: SurfaceData, slope: float, from: float, way: float) -> float:
@@ -64,7 +72,9 @@ class Skill:
 	static func ideal() -> Skill:
 		var skill := Skill.new(preload("res://data/builds/tuktuk.tres"), 0)
 		skill.speed = CRUISE
-		skill.sand = CRUISE
+		skill.shallow = CRUISE
+		skill.deep = CRUISE
+		skill.swamp = CRUISE
 		skill.heavy = true
 		skill.scree = true
 		skill.dunes = true
@@ -72,7 +82,7 @@ class Skill:
 		return skill
 
 	func key() -> String:
-		return "%s %s %s %s %s %s %s" % [width <= 1.7, width <= 2.1, speed, sand, heavy, scree, "%s %s" % [dunes, jump > 20.6]]
+		return " ".join([width <= 1.7, width <= 2.1, speed, shallow, deep, swamp, heavy, scree, dunes, jump > 20.6])
 
 func _init(track: Track) -> void:
 	towns = track.settlements()
@@ -129,8 +139,8 @@ func _add_edge(points: PackedVector3Array, road: Road, hard: Array, hordes: Arra
 		for i in points.size() - 1:
 			var way := points[i + 1] - points[i]
 			face = maxf(face, absf(way.y) / maxf(Vector2(way.x, way.z).length(), 0.1))
-		var ground := road.surface.resource_path.get_file().get_basename()
-		kind = {"deep_sand": "dunes" if face > tan(deg_to_rad(14.0)) else "sand", "salt": "salt", "scree": "scree"}.get(ground, "bumps" if road.bumps > 0.3 else "road")
+		var ground := road.surface.key()
+		kind = {"shallow_sand": "shallow", "deep_sand": "dunes" if face > tan(deg_to_rad(14.0)) else "deep", "swamp": "swamp", "salt": "salt", "scree": "scree"}.get(ground, "bumps" if road.bumps > 0.3 else "road")
 		for ridge: Ridge in hard:
 			for point in points:
 				if Vector2(point.x - ridge.global_position.x, point.z - ridge.global_position.z).length() < 3.0:
@@ -163,8 +173,10 @@ func cost(edge: Array, skill: Skill) -> float:
 		return INF
 	match edge[3]:
 		"jump": return length / 16.0 if skill.jump > edge[4] * 1.01 else INF
-		"sand": return length / skill.sand if skill.sand > 0.5 else INF
-		"dunes": return length / minf(skill.sand, 9.0) if skill.dunes else INF
+		"shallow": return length / skill.shallow if skill.shallow > 0.5 else INF
+		"deep": return length / skill.deep if skill.deep > 0.5 else INF
+		"swamp": return length / skill.swamp if skill.swamp > 0.5 else INF
+		"dunes": return length / minf(skill.deep, 9.0) if skill.dunes else INF
 		"scree": return length / minf(skill.speed, 9.0) if skill.scree else INF
 		"salt": return length / minf(skill.speed, 11.0)
 		"bumps": return length / (skill.speed * 0.8)

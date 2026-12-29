@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://track/checkpoint.gd" id="4"]
 [ext_resource type="Script" path="res://track/bridge.gd" id="6"]
 [ext_resource type="Resource" path="res://data/surfaces/deep_sand.tres" id="deep_sand"]
+[ext_resource type="Resource" path="res://data/surfaces/shallow_sand.tres" id="shallow_sand"]
+[ext_resource type="Script" path="res://track/signpost.gd" id="signpost"]
 [ext_resource type="Resource" path="res://data/surfaces/packed.tres" id="packed"]
 [ext_resource type="Resource" path="res://data/surfaces/salt.tres" id="salt"]
 [ext_resource type="Script" path="res://zombies/zombie_group.gd" id="zombie_group"]
@@ -148,7 +150,7 @@ directional_shadow_max_distance = 45.0
 [node name="Canyon" type="Path3D" parent="Roads"]
 curve = SubResource("Canyon")
 script = ExtResource("2")
-surface = ExtResource("deep_sand")
+surface = ExtResource("shallow_sand")
 width = 7.0
 shoulder = 5.0
 
@@ -243,6 +245,36 @@ script = ExtResource("2")
 surface = ExtResource("packed")
 width = 8.0
 shoulder = 6.0
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="ToCanyonNorth" type="Node3D" parent="Signs"]
+position = Vector3(-16.668, 0, -188.668)
+rotation_degrees = Vector3(0, -167.503, 0)
+script = ExtResource("signpost")
+text = "КАНЬОН\nнеглубокий песок\n380 м"
+color = Color(0.94, 0.86, 0.61, 1)
+
+[node name="ToCanyonSouth" type="Node3D" parent="Signs"]
+position = Vector3(14.404, 0, 189.024)
+rotation_degrees = Vector3(0, 9.37, 0)
+script = ExtResource("signpost")
+text = "КАНЬОН\nнеглубокий песок\n380 м"
+color = Color(0.94, 0.86, 0.61, 1)
+
+[node name="ToHillSand" type="Node3D" parent="Signs"]
+position = Vector3(48.366, 0, -135.294)
+rotation_degrees = Vector3(0, 162.514, 0)
+script = ExtResource("signpost")
+text = "НА ГОРУ\nглубокий песок\n90 м"
+color = Color(0.88, 0.65, 0.28, 1)
+
+[node name="ToHillSandDown" type="Node3D" parent="Signs"]
+position = Vector3(95.223, 0, -88.537)
+rotation_degrees = Vector3(0, 76.776, 0)
+script = ExtResource("signpost")
+text = "СПУСК\nглубокий песок\n90 м"
+color = Color(0.88, 0.65, 0.28, 1)
 
 [node name="Bridges" type="Node3D" parent="."]
 

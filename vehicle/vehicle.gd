@@ -26,6 +26,10 @@ const LYING_TIME := 0.5      # с, столько она должна проле
 const RIGHTING_RATE := 2.0   # рад/с, с такой скоростью она перекатывается на колёса
 const RIGHTING_FORCE := 0.9  # наибольший момент, в долях веса × ширину
 const BALANCE_LOST := Vector2(45.0, 60.0) # градусы крена: с первого водитель удерживает машину всё слабее, со второго она падает сама
+const STUCK_SPEED := 1.0     # м/с: на газу в песке медленнее - значит, завязла
+const STUCK_TIME := 3.0      # с буксования, потом подсказка
+const RUT_SPEED := 2.5       # м/с: медленнее по своей колее машину подталкивает
+const RUT_FORCE := 1.2       # не сильнее этой доли веса: задом на откос дороги мотор сам не вытянет
 const FLIGHT_DELAY := 0.15   # с без опоры, чтобы кочки не считались полётом
 const FLIGHT_ACCEL := Vector2(1.5, 1.5) # рад/с²: наклон носа (газ) и поворот (руль) в воздухе
 const FLIGHT_RATE := 1.2     # рад/с, быстрее в воздухе не раскрутить
@@ -53,6 +57,9 @@ var _gas := 0.0
 var _righting := false       # игрок ставит упавшую машину на колёса
 var _lying := 0.0            # сколько секунд машина спокойно лежит
 var _let_go := false         # руль или газ отпускали, когда она уже лежала: зажатые с поворота её не поднимают
+var ruts := Ruts.new()
+var _rut_turn := 0.0         # куда колея поворачивает отпущенный руль
+var _stuck := Vector2.ZERO   # сколько секунд буксует в песке: x - газом вперёд, y - назад
 var _flight := 0.0           # сколько секунд машина ничего не касается
 var _ground_gas := 0.0       # газ, зажатый ещё на земле: в полёте он нос не опускает
 var _links: Array = []       # [балка, откуда, куда]: рычаги, мосты и вилка ходят вместе с колёсами
@@ -158,6 +165,7 @@ func place(ground: Vector3, heading: Basis) -> void:
 	_righting = false
 	_lying = 0.0
 	_let_go = false
+	_stuck = Vector2.ZERO
 	_flight = 0.0
 	_ground_gas = 0.0
 	for wheel in wheels:
@@ -177,7 +185,8 @@ func _physics_process(delta: float) -> void:
 	var limit := minf(MAX_STEER, atan(plan.turn_base * build.frame.turn_accel / maxf(speed * speed, 0.1)) + 0.02 + slip)
 	if _rear_loose():
 		limit = maxf(limit, SLIDE_STEER)
-	_steer = move_toward(_steer, -steer_input * limit, STEER_RATE * delta)
+	var turn := steer_input if steer_input != 0.0 else _rut_turn
+	_steer = move_toward(_steer, -turn * limit, STEER_RATE * delta)
 
 	# Газ против движения - это тормоз.
 	_gas = move_toward(_gas, throttle, GAS_RATE * delta) if throttle * _gas >= 0.0 else 0.0
@@ -190,6 +199,7 @@ func _physics_process(delta: float) -> void:
 			force *= WEAK_POWER
 		if throttle < 0.0:
 			force *= REVERSE_FORCE * clampf(REVERSE_SPEED + speed, 0.0, 1.0)
+	_press_ruts()
 	var driven := 0
 	for wheel in wheels:
 		driven += int(wheel.driven)
@@ -197,11 +207,80 @@ func _physics_process(delta: float) -> void:
 		var share := clampf(force / driven, -wheel.max_drive, wheel.max_drive) if wheel.driven else 0.0
 		wheel.simulate(self, track, delta, share, brake, handbrake and wheel.is_rear, _steer)
 
+	if track is Track and track.furrows:
+		track.furrows.follow(global_position)
+
 	apply_central_force(-linear_velocity * linear_velocity.length() * build.frame.air_drag)
 	_hold_balance()
 	_right_itself(delta)
 	_steer_flight(delta)
+	_follow_rut()
+	_count_stuck(delta)
 	_move_links()
+
+## Куда машина едет, а стоячая - куда пробует тронуться.
+func _heading() -> Vector2:
+	var moving := Vector2(linear_velocity.x, linear_velocity.z)
+	return moving.normalized() if moving.length() > STUCK_SPEED / 2.0 else _nose() * signf(throttle)
+
+func _nose() -> Vector2:
+	return Vector2(-global_basis.z.x, -global_basis.z.z).normalized()
+
+## Колея остаётся под всей машиной, даже если с откоса она слетела по воздуху.
+func _press_ruts() -> void:
+	ruts.way = _heading()
+	for axle: int in [0, plan.axle_z.size() - 1]:
+		var at := to_global(Vector3(0, 0, plan.axle_z[axle]))
+		if Ruts.fits(track.surface_at(Vector3(at.x, -INF, at.z))): # что внизу, под мостом и прыжком
+			ruts.press(axle, at, plan.width)
+
+## Своя колея тянет завязшую машину обратно за ту ось, которой она едет вперёд: так её ещё и разворачивает вдоль колеи.
+## Отпущенный руль поворачивается туда же, поэтому игроку хватает газа.
+func _follow_rut() -> void:
+	_rut_turn = 0.0
+	if throttle == 0.0 or _righting or not wheels.any(func(wheel): return wheel.grounded and Ruts.fits(track.surface_at(wheel.global_position + Vector3.DOWN * 9.0))):
+		return
+	var side := signf(throttle)
+	var toward := _nose() * side
+	var ends: Array[Vector3] = [to_global(Vector3(0, 0, plan.axle_z[0])), to_global(Vector3(0, 0, plan.axle_z[-1]))]
+	if side < 0.0:
+		ends.reverse()
+	for from: Vector3 in [ends[0], global_position, ends[1]]: # сползла с колеи - ищем её под серединой и другим концом
+		if not ruts.leads(from, toward):
+			continue
+		var way := ruts.goal(from, from.distance_to(ends[0])) - Vector2(ends[0].x, ends[0].z)
+		_rut_turn = clampf(toward.angle_to(way) * side * 3.0, -1.0, 1.0)
+		var out := Vector3(way.x, 0, way.y).slide(global_basis.y).normalized()
+		var weight := total_mass() * 9.8
+		apply_force(out * clampf((RUT_SPEED - linear_velocity.dot(out)) * weight, 0.0, weight * RUT_FORCE), ends[0] - global_position)
+		return
+
+## Без газа счёт стоит: подсказка не пропадает, пока игрок её читает.
+func _count_stuck(delta: float) -> void:
+	var in_sand := wheels.any(func(wheel): return wheel.grounded and (wheel.surface.is_soft() or wheel.surface == ruts.ground))
+	if not in_sand or linear_velocity.length() > STUCK_SPEED:
+		_stuck = Vector2.ZERO
+	elif throttle != 0.0:
+		var side := Vector2.AXIS_X if throttle > 0.0 else Vector2.AXIS_Y
+		_stuck[side] += delta
+		if _stuck[side] >= STUCK_TIME: # сюда не едет - пусть снова попробует в другую сторону
+			_stuck[1 - side] = 0.0
+
+## Завязла в песке или болоте и сама не едет.
+func is_stuck() -> bool:
+	return maxf(_stuck.x, _stuck.y) >= STUCK_TIME
+
+## Куда завязшая машина может выехать по своей колее: -1 - назад, 1 - вперёд (если въехала задом), 0 - некуда.
+func way_out() -> int:
+	for side: int in [-1, 1]:
+		var tried := _stuck.x if side > 0 else _stuck.y
+		var toward := _nose() * side
+		var beyond := (plan.reach if side > 0 else plan.back) + 1.0
+		var at := global_position + Vector3(toward.x, 0, toward.y) * beyond
+		at.y = track.ground(at.x, at.z)
+		if tried < STUCK_TIME and (ruts.leads(at, toward) or not track.surface_at(at).is_soft()):
+			return side
+	return 0
 
 ## Водитель валкой машины перевешивается против крена. Легла - уже не удержать.
 func _hold_balance() -> void:
@@ -317,6 +396,7 @@ func _make_wheels() -> void:
 			wheel.is_rear = i == plan.wheels.size() - 1
 			wheel.driven = plan.driven(i)
 			wheel.steer_share = plan.steer_shares[i]
+			wheel.ruts = ruts
 			add_child(wheel)
 			wheel.setup(data, axle, plan.wheel_slot(i) in plan.empty)
 			wheels.append(wheel)

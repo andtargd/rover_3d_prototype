@@ -1,9 +1,10 @@
 @tool
 class_name RouteMap
 extends Track
-## Карта с дорогами. Дороги (Road) лепят рельеф под собой, вне дорог - дюны глубокого песка.
+## Карта с дорогами. Дороги (Road) лепят рельеф под собой, вдоль твёрдых - обочина, дальше дюны глубокого песка.
 
 const DEEP_SAND := preload("res://data/surfaces/deep_sand.tres")
+const ROADSIDE_WIDTH := 4.0  # м от края твёрдой дороги: здесь медленно, но никто не вязнет
 const DUNES := 2.2           # размах дюн, м
 const ROAD_NOISE := 0.35     # плавная волна на дороге, м
 const BUMP_FREQUENCY := 0.32
@@ -24,8 +25,8 @@ var _cover := PackedFloat32Array()   # насколько клетка прин�
 var _near := PackedFloat32Array()    # расстояние до ближайшей дороги в долях её полуширины
 var _bumps := PackedFloat32Array()
 var _surface := PackedByteArray()    # номер в _surfaces
-var _surfaces: Array[SurfaceData] = [DEEP_SAND]
-var _looks: Array[String] = ["deep_sand"] # имена поверхностей для покраски
+var _surfaces: Array[SurfaceData] = [DEEP_SAND, ROADSIDE]
+var _looks: Array[String] = ["deep_sand", "roadside"] # имена поверхностей для покраски
 
 func _prepare() -> void:
 	half = map_half
@@ -60,11 +61,13 @@ func _raise_hill(hill: Array) -> void:
 func _lay_road(road: Road) -> void:
 	if not _surfaces.has(road.surface):
 		_surfaces.append(road.surface)
-		_looks.append(road.surface.resource_path.get_file().get_basename())
+		_looks.append(road.surface.key())
 	var kind := _surfaces.find(road.surface)
 	var side := half * 2 + 1
 	var radius := road.width / 2.0
 	var reach := radius + road.shoulder
+	var side_reach := 0.0 if road.surface.is_soft() else radius + ROADSIDE_WIDTH
+	var search := maxf(reach, side_reach)
 	var points := road.points()
 	var distance := {} # клетка -> расстояние до оси
 	var height := {}
@@ -80,12 +83,12 @@ func _lay_road(road: Road) -> void:
 		# Поперечный уклон плавно сходит на нет к концам дороги.
 		var bank := tan(deg_to_rad(road.bank)) * minf(1.0, minf(i, points.size() - 2 - i) * Road.STEP / 10.0)
 		var square := length * length
-		for z in range(maxi(int(minf(a.z, b.z) - reach), -half), mini(int(maxf(a.z, b.z) + reach) + 1, half) + 1):
-			for x in range(maxi(int(minf(a.x, b.x) - reach), -half), mini(int(maxf(a.x, b.x) + reach) + 1, half) + 1):
+		for z in range(maxi(int(minf(a.z, b.z) - search), -half), mini(int(maxf(a.z, b.z) + search) + 1, half) + 1):
+			for x in range(maxi(int(minf(a.x, b.x) - search), -half), mini(int(maxf(a.x, b.x) + search) + 1, half) + 1):
 				var offset := Vector2(x, z) - from
 				var t := clampf(offset.dot(way) / square, 0.0, 1.0)
 				var gap := (offset - way * t).length()
-				if gap >= reach:
+				if gap >= search:
 					continue
 				var cell := (z + half) * side + x + half
 				if gap < distance.get(cell, 1e9):
@@ -100,8 +103,11 @@ func _lay_road(road: Road) -> void:
 		var relative: float = distance[cell] / radius
 		if relative < _near[cell]:
 			_near[cell] = relative
-			_surface[cell] = kind if relative <= 1.0 else 0
 			_bumps[cell] = road.bumps * smoothstep(1.3, 0.9, relative)
+			if relative <= 1.0:
+				_surface[cell] = kind
+		if _near[cell] > 1.0 and distance[cell] <= side_reach:
+			_surface[cell] = _surfaces.find(ROADSIDE)
 
 func _cell(x: float, z: float) -> int:
 	return clampi(roundi(z) + half, 0, half * 2) * (half * 2 + 1) + clampi(roundi(x) + half, 0, half * 2)
@@ -135,9 +141,16 @@ func _color(point: Vector3, normal: Vector3) -> Color:
 		"packed":
 			var road := Color("7d5b45").lerp(Color("8c6850"), tone)
 			return road.lerp(Color("5f4a40"), clampf(_bumps[cell] * 1.6, 0.0, 0.7))
-	if _near[cell] <= 1.0:
-		return Color("dfbb8c").lerp(Color("e8c89b"), tone) # наезженный песок объезда
+		"shallow_sand":
+			# Светлее дюн, но не до белого, как соль; рябь мелкая, через метр.
+			return Color("cdb07c").lerp(Color("d8bd8b"), tone).darkened(0.09 if int(point.z + point.x * 0.4) % 2 else 0.0)
+		"swamp":
+			return Color("3f4030").lerp(Color("56543a"), tone)
+		"roadside":
+			return Color("b98a5c").lerp(Color("c89a6a"), tone).lerp(Color("8f5c3c"), smoothstep(0.95, 0.8, normal.y))
 	var ripple := 0.1 if int(floorf((point.z + point.x * 0.4) / 2.0)) % 2 else 0.0
+	if _near[cell] <= 1.0: # дорога по глубокому песку: рыжее дюн вокруг
+		return Color("d79a55").lerp(Color("e2a964"), tone).darkened(ripple)
 	return Color("c4925f").lerp(Color("d4a571"), tone).darkened(ripple).lerp(Color("8f5c3c"), smoothstep(0.95, 0.8, normal.y))
 
 ## Скалы и обломки вне дорог. Зерно постоянное: карта одинакова в каждом заезде.

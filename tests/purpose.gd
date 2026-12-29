@@ -10,7 +10,7 @@ const MUSCLE := 3
 const BUGGY := 5
 const PICKUP := 6
 const BUS := 7
-const SLIT := 1.7            # м, узкий проезд из docs/frames.md
+const SLIT := 1.7            # м, узкий проезд из docs/tz_3_frames.md
 const FAST := 25.0           # м/с: маслкару мало обычных 16 у автопилота
 
 const LONGEST := 110.0       # с: дольше машина не едет, а кружит
@@ -152,14 +152,14 @@ func _bulk() -> void:
 	check(_ranked(scores, true).slice(0, 2) == [BUS, PICKUP], "автобус возит больше всех, за ним пикап")
 
 func _bulk_in_sand() -> void:
-	print("== Полный кузов по песку ущелья, ящиков в минуту пути")
+	print("== Полный кузов по глубокому песку к Ржавке, ящиков в минуту пути")
 	var diesel: BuildData = main.BUILDS[PICKUP].duplicate()
 	diesel.engine = Garage.ENGINES[3]
 	var third: BuildData = diesel.duplicate()
 	third.set_third_axle(true)
 	third.drive = third.axle_mask()
-	var scores := await _boxes_per_minute(["Canyon"], main.BUILDS + [diesel, third])
-	check(_ranked(scores.slice(0, 9), true)[0] == PICKUP, "по песку больше всех возит пикап")
+	var scores := await _boxes_per_minute(["RzhavkaSand"], main.BUILDS + [diesel, third])
+	check(_ranked(scores.slice(0, 9), true)[0] == PICKUP, "по глубокому песку больше всех возит пикап")
 	# V8 хватает и двух осей: его тяги на третью уже нет. Дизель на двух осях буксует.
 	check(scores[10] > scores[9], "третья ось нужна дизелю: %.0f вместо %.0f" % [scores[10], scores[9]])
 	check(Master.new(Blueprint.new(third), 20).climb() >= Master.STEEP and Master.new(Blueprint.new(diesel), 20).climb() < Master.STEEP, "и с полным кузовом берёт с места 30°")

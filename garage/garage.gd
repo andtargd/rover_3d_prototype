@@ -96,6 +96,7 @@ var _installed := ""         # куда только что поставили �
 var _angle := Vector2(-2.5, 0.35) # поворот камеры относительно машины и высота, рад
 var _distance := 6.5
 var _length := 0.0
+var _top_speed := ""         # строка о максимальной скорости: считается один раз на сборку
 var _dragged := 0.0          # сколько пикселей мышь прошла с нажатой кнопкой
 
 func _ready() -> void:
@@ -324,7 +325,10 @@ func _apply() -> void:
 			build.character = known.character
 	if build.is_whole():
 		_donor = build.duplicate()
-		_verdict.text = "Мастер: " + Master.new(Blueprint.new(build), _boxes()).verdict()
+		var master := Master.new(Blueprint.new(build), _boxes())
+		_verdict.text = "Мастер: " + master.verdict()
+		_top_speed = "Максимальная скорость %d км/ч с %d %s" % [roundi(master.top_speed()), master.boxes,
+			"ящиком" if master.boxes % 10 == 1 and master.boxes % 100 != 11 else "ящиками"]
 		if not career or career.cost(build) == 0:
 			if not _as_is or not _book().of(build.frame):
 				_book().remember(build)
@@ -527,8 +531,8 @@ func _process(_delta: float) -> void:
 			roundi(build.dry_mass()), build.frame.width, build.frame.length(), build.capacity()]
 	else:
 		var load_text := "с грузом" if _vehicle.cargo.count() > 0 else "без груза"
-		_stats.text = "%s, %s %d кг, мотор %d кВт\nВ доставке до %d ящиков\nЦентр масс: %.2f м над землёй, %s\nШирина %.2f м, длина %.2f м, просвет %.2f м" % [
-			build.frame.title if build.title == "Своя сборка" else build.title, load_text, roundi(_vehicle.total_mass()), roundi(build.engine.power / 1000.0), build.capacity(),
+		_stats.text = "%s, %s %d кг, мотор %d кВт\n%s · В доставке до %d ящиков\nЦентр масс: %.2f м над землёй, %s\nШирина %.2f м, длина %.2f м, просвет %.2f м" % [
+			build.frame.title if build.title == "Своя сборка" else build.title, load_text, roundi(_vehicle.total_mass()), roundi(build.engine.power / 1000.0), _top_speed, build.capacity(),
 			_vehicle.rest_height(center), _along(center.z), _vehicle.full_width(), _vehicle.plan.reach + _vehicle.plan.back, _vehicle.plan.clearance()]
 	_stats.text = _stats.text.replace(".", ",")
 

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://track/checkpoint.gd" id="4"]
 [ext_resource type="Script" path="res://track/bridge.gd" id="6"]
 [ext_resource type="Resource" path="res://data/surfaces/deep_sand.tres" id="deep_sand"]
+[ext_resource type="Resource" path="res://data/surfaces/shallow_sand.tres" id="shallow_sand"]
 [ext_resource type="Resource" path="res://data/surfaces/packed.tres" id="packed"]
 [ext_resource type="Resource" path="res://data/surfaces/salt.tres" id="salt"]
 [ext_resource type="Script" path="res://zombies/zombie_group.gd" id="zombie_group"]
@@ -329,7 +330,7 @@ directional_shadow_max_distance = 45.0
 [node name="Canyon" type="Path3D" parent="Roads"]
 curve = SubResource("Canyon")
 script = ExtResource("2")
-surface = ExtResource("deep_sand")
+surface = ExtResource("shallow_sand")
 width = 7.0
 shoulder = 5.0
 
@@ -470,7 +471,7 @@ shoulder = 5.0
 [node name="WestSand" type="Path3D" parent="Roads"]
 curve = SubResource("WestSand")
 script = ExtResource("2")
-surface = ExtResource("deep_sand")
+surface = ExtResource("shallow_sand")
 width = 10.0
 shoulder = 6.0
 
@@ -555,7 +556,7 @@ shoulder = 5.0
 [node name="BarhanyEast" type="Path3D" parent="Roads"]
 curve = SubResource("BarhanyEast")
 script = ExtResource("2")
-surface = ExtResource("deep_sand")
+surface = ExtResource("shallow_sand")
 width = 10.0
 shoulder = 6.0
 
@@ -728,15 +729,15 @@ color = Color(0.85, 0.27, 0.18, 1)
 position = Vector3(-177.574, 0, -90.658)
 rotation_degrees = Vector3(0, 112.38, 0)
 script = ExtResource("signpost")
-text = "РЖАВКА\nпесок, 340 м"
-color = Color(0.95, 0.72, 0.2, 1)
+text = "РЖАВКА\nнеглубокий песок\n340 м"
+color = Color(0.94, 0.86, 0.61, 1)
 
 [node name="ToWestSandBack" type="Node3D" parent="Signs"]
 position = Vector3(-344.465, 0, 102.421)
 rotation_degrees = Vector3(0, 22.782, 0)
 script = ExtResource("signpost")
-text = "НА СЕВЕР\nпесок, 340 м"
-color = Color(0.95, 0.72, 0.2, 1)
+text = "НА СЕВЕР\nнеглубокий песок\n340 м"
+color = Color(0.94, 0.86, 0.61, 1)
 
 [node name="ToVerhniyRoad" type="Node3D" parent="Signs"]
 position = Vector3(63.099, 0, -167.107)
@@ -812,22 +813,22 @@ color = Color(0.88, 0.5, 0.15, 1)
 position = Vector3(111.701, 0, 230.505)
 rotation_degrees = Vector3(0, 176.367, 0)
 script = ExtResource("signpost")
-text = "БАРХАНЫ\nпесок, 210 м"
-color = Color(0.95, 0.72, 0.2, 1)
+text = "БАРХАНЫ\nнеглубокий песок\n210 м"
+color = Color(0.94, 0.86, 0.61, 1)
 
 [node name="ToBarhanyEastBack" type="Node3D" parent="Signs"]
 position = Vector3(17.338, 0, 357.948)
 rotation_degrees = Vector3(0, -75.124, 0)
 script = ExtResource("signpost")
-text = "НА ВОСТОК\nпесок, 210 м"
-color = Color(0.95, 0.72, 0.2, 1)
+text = "НА ВОСТОК\nнеглубокий песок\n210 м"
+color = Color(0.94, 0.86, 0.61, 1)
 
 [node name="ToBarhanySand" type="Node3D" parent="Signs"]
 position = Vector3(0.286, 0, 233.183)
 rotation_degrees = Vector3(0, 174.806, 0)
 script = ExtResource("signpost")
-text = "БАРХАНЫ\nдорог нет, песок 17°"
-color = Color(0.95, 0.72, 0.2, 1)
+text = "БАРХАНЫ\nглубокий песок\nподъёмы 17°"
+color = Color(0.88, 0.65, 0.28, 1)
 
 [node name="ToBarhanyRound" type="Node3D" parent="Signs"]
 position = Vector3(-145.644, 0, 117.584)
@@ -870,6 +871,41 @@ rotation_degrees = Vector3(0, -3.576, 0)
 script = ExtResource("signpost")
 text = "КОРДОН\nпрыжки, от 75 км/ч"
 color = Color(0.85, 0.27, 0.18, 1)
+
+[node name="ToCanyonNorth" type="Node3D" parent="Signs"]
+position = Vector3(-6.807, 0, -144.463)
+rotation_degrees = Vector3(0, -165.758, 0)
+script = ExtResource("signpost")
+text = "КАНЬОН\nнеглубокий песок\n290 м"
+color = Color(0.94, 0.86, 0.61, 1)
+
+[node name="ToCanyonSouth" type="Node3D" parent="Signs"]
+position = Vector3(6.73, 0, 144.578)
+rotation_degrees = Vector3(0, 13.261, 0)
+script = ExtResource("signpost")
+text = "КАНЬОН\nнеглубокий песок\n290 м"
+color = Color(0.94, 0.86, 0.61, 1)
+
+[node name="ToHillSand" type="Node3D" parent="Signs"]
+position = Vector3(48.366, 0, -135.294)
+rotation_degrees = Vector3(0, 162.514, 0)
+script = ExtResource("signpost")
+text = "НА ГОРУ\nглубокий песок\n90 м"
+color = Color(0.88, 0.65, 0.28, 1)
+
+[node name="ToHillSandDown" type="Node3D" parent="Signs"]
+position = Vector3(95.223, 0, -88.537)
+rotation_degrees = Vector3(0, 76.776, 0)
+script = ExtResource("signpost")
+text = "СПУСК\nглубокий песок\n90 м"
+color = Color(0.88, 0.65, 0.28, 1)
+
+[node name="ToBarhanySandBack" type="Node3D" parent="Signs"]
+position = Vector3(8.45, 0, 330.9)
+rotation_degrees = Vector3(0, -1.3, 0)
+script = ExtResource("signpost")
+text = "К КАНЬОНУ\nглубокий песок\nподъёмы 17°"
+color = Color(0.88, 0.65, 0.28, 1)
 
 [node name="Wrecks" type="Node3D" parent="."]
 
@@ -1200,7 +1236,7 @@ title = "Барханы"
 color = Color(0.9, 0.55, 0.7, 1)
 style = 5
 hardship = 0.3
-approach = "Дорог нет: барханы 17° или песок с востока. Есть большой круг и щель 1,7 м"
+approach = "Барханы 17° по глубокому песку, неглубокий песок с востока, большой круг, щель 1,7 м"
 
 [node name="Rzhavka" type="Node3D" parent="Settlements"]
 position = Vector3(-345, 2, 120)
@@ -1209,7 +1245,7 @@ title = "Ржавка"
 color = Color(0.95, 0.72, 0.2, 1)
 style = 4
 hardship = 0.2
-approach = "Прямая дорога в зомби, объезд с юга, песок с севера, щель 1,7 м"
+approach = "Прямая дорога в зомби, объезд с юга, неглубокий песок с севера, щель 1,7 м"
 
 [node name="Zombies" type="Node3D" parent="."]
 

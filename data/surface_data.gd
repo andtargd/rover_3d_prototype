@@ -1,3 +1,4 @@
+@tool
 class_name SurfaceData
 extends Resource
 
@@ -8,8 +9,26 @@ extends Resource
 @export var rolling := 0.02
 ## Насколько большие колёса легче катятся: 0 - размер не важен.
 @export var radius_effect := 0.0
+@export_group("Вязкая: песок и болото")
+## Сопротивление ведущему колесу, доля от нагрузки: x - мото, y - легковое, z - джип. Если задано, rolling не действует.
+@export var driven_drag := Vector3.ZERO
+## То же для неведущего. Оно зарывается: его сопротивление сцеплением не ограничено.
+@export var idle_drag := Vector3.ZERO
+## На сколько колесо проваливается, м: x - мото, y - легковое, z - джип. Просвет меньше на столько же.
+@export var sink := Vector3.ZERO
+@export_group("")
 
 @export var dust := Color(0.72, 0.52, 0.36, 0.6)
 
-func rolling_for(radius: float) -> float:
-	return rolling * pow(0.35 / radius, radius_effect)
+## Вязнут ли здесь колёса: решают их размер и привод.
+func is_soft() -> bool:
+	return idle_drag != Vector3.ZERO
+
+func rolling_for(wheel: WheelData, driven: bool) -> float:
+	if is_soft():
+		return (driven_drag if driven else idle_drag)[wheel.size_class()]
+	return rolling * pow(0.35 / wheel.radius, radius_effect)
+
+## Имя файла: по нему поверхность узнают карта, звук, раскраска и расчёт дорог.
+func key() -> String:
+	return resource_path.get_file().get_basename()

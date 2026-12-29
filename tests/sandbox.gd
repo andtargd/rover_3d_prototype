@@ -58,8 +58,8 @@ func _trip(roads: Array, index: int) -> void:
 			car.place(_on_ground(path[at]), Basis(Vector3.UP, atan2(-way.x, -way.z)))
 	var where := car.global_position
 	# О машине, которой не хватает тяги на песок, гараж предупредил: она и должна завязнуть.
-	var sand := roads.any(func(title): return main.track.get_node("Roads/" + title.trim_prefix("-")).surface == Master.SAND)
-	var warned := sand and not Master.new(car.plan, loaded).crosses_sand()
+	var master := Master.new(car.plan, loaded)
+	var warned := roads.any(func(title): return not master.crosses(main.track.get_node("Roads/" + title.trim_prefix("-")).surface))
 	check((at >= path.size() - 3) != warned, ("завязла, как и обещал мастер: " if warned else "") + "%s %s: %.0f с, ящики %d, конец (%.0f, %.1f, %.0f)%s" % [
 		main.build.title, " + ".join(roads), time, car.cargo.count(), where.x, where.y, where.z, ", опрокидывалась" if returns else ""])
 

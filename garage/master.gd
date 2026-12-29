@@ -4,12 +4,17 @@ extends RefCounted
 ## сверяет их с физикой tests/master.gd.
 
 const PACKED := preload("res://data/surfaces/packed.tres")
-const SAND := preload("res://data/surfaces/deep_sand.tres")
+const SHALLOW := preload("res://data/surfaces/shallow_sand.tres")
+const DEEP := preload("res://data/surfaces/deep_sand.tres")
+const SWAMP := preload("res://data/surfaces/swamp.tres")
 const STEP := 0.05           # с, шаг прикидки разгона
 const STEEP := 30.0          # самый крутой подъём на маршрутах
 const SLOW := 7.0            # с до 30 км/ч: дольше - мастер ворчит
 const CRAWL := 10.0          # с: дальше машина почти на пределе, и точное число уже не угадать
 const GRAVITY := 9.8
+const BOX_DRAG := 0.1        # 1/с: каждый ящик - своё тело, его тормозит обычное для Godot затухание, а машину он держит
+const PASSES := ": пройдёт"
+const SINKS := ": завязнет"
 const LIGHT_NOSE := 0.1      # меньше этой доли веса на передней оси - первая же кочка поставит на хвост: снято с tests/bays.gd
 
 var plan: Blueprint
@@ -46,9 +51,10 @@ func pull(speed: float, slope := 0.0, ground: SurfaceData = PACKED, gas := 1.0) 
 			var count := plan.axles[i].wheel_count()
 			var on_wheel := loads[i] / count
 			var force := minf(share, plan.max_drive(i)) if plan.driven(i) else 0.0
-			force -= ground.rolling_for(plan.wheels[i].radius) * on_wheel * rolling
+			force -= ground.rolling_for(plan.wheels[i], plan.driven(i)) * on_wheel * rolling
 			var limit := ground.grip * on_wheel
-			if absf(force) > limit:
+			var digs := ground.is_soft() and not plan.driven(i) # зарывается: сцепление его не ограничивает
+			if absf(force) > limit and not digs:
 				force = signf(force) * limit * (Wheel.SPIN_GRIP if plan.driven(i) else 1.0)
 			push += force * count
 	return (push - plan.frame.air_drag * speed * speed) / mass - GRAVITY * sin(slope)
@@ -64,12 +70,17 @@ func sprint(kmh: float) -> float:
 			return INF
 	return time
 
-## Предельная скорость на ровном, м/с.
+## Максимальная скорость на ровной дороге, км/ч: на ней тяга мотора равна сопротивлению. 0 - не едет.
 func top_speed() -> float:
-	var speed := 1.0
-	while speed < 40.0 and pull(speed) > 0.05:
-		speed += 0.5
-	return speed
+	var low := 0.0
+	var high := 60.0
+	while high - low > 0.02:
+		var speed := (low + high) / 2.0
+		if pull(speed) > BOX_DRAG * speed * boxes * Blueprint.BOX_MASS / mass:
+			low = speed
+		else:
+			high = speed
+	return low * 3.6 if low > 0.1 else 0.0
 
 ## Самый крутой подъём с места, градусов (до 40).
 func climb() -> int:
@@ -92,9 +103,19 @@ func climbs_with_run(angle: float, runway := 15.0, way := 11.0) -> bool:
 			return false
 	return true
 
-## Трогается ли с места в глубоком песке.
-func crosses_sand() -> bool:
-	return pull(0.5, 0.0, SAND) > 0.1
+## Трогается ли с места на этой поверхности.
+func crosses(ground: SurfaceData) -> bool:
+	return pull(0.5, 0.0, ground) > 0.1
+
+## Где завязнет: про каждую глубину отдельно.
+func soft_ground() -> String:
+	match [SHALLOW, DEEP, SWAMP].map(crosses):
+		[true, true, true]: return "Пройдёт любой песок и болото"
+		[true, true, false]: return "Пройдёт любой песок, в болоте завязнет"
+		[true, false, false]: return "Неглубокий песок пройдёт, в глубоком завязнет"
+		[true, false, true]: return "Завязнет только в глубоком песке" # разные колёса: болото скользкое и маленькое ведущее колесо держит слабее
+		[false, true, _]: return "Глубокий песок пройдёт, в неглубоком завязнет"
+	return "Завязнет в любом песке"
 
 ## Сколько ящиков можно взять, чтобы нос не задрался на полном газу: длинный отсек свисает за заднюю ось.
 func most_boxes() -> int:
@@ -127,8 +148,6 @@ func verdict() -> String:
 	var angle := climb()
 	if angle < STEEP:
 		lines.append("На %d° заедет только с разгона" % STEEP if climbs_with_run(STEEP) else "Не заедет на %d°, с места берёт %d°" % [STEEP, angle])
-	if not crosses_sand():
-		lines.append("Завязнет в песке")
 	if tips_at() < INF:
 		lines.append("Ляжет в повороте с %d км/ч" % tips_at())
 	if most_boxes() < plan.bay.capacity():
@@ -136,7 +155,8 @@ func verdict() -> String:
 	if plan.build.axles_of("steering") == BuildData.Axle.MIDDLE:
 		lines.append("Рулит одна середина: почти не повернёт")
 	if lines.is_empty():
-		return "Хорошая машина: %d° с места, песок не страшен, в повороте не ляжет." % STEEP
+		lines.append("Хорошая машина: %d° с места, в повороте не ляжет" % STEEP)
+	lines.append(soft_ground())
 	return ". ".join(lines) + "."
 
 ## Как встала деталь, если она не родная. was - машина до замены: видно, насколько стало шире.
@@ -171,10 +191,12 @@ func _shift(from: float, to: float) -> String:
 
 ## К лучшему ли перемена из changes(): 1 - да, -1 - нет, 0 - как посмотреть.
 static func tone(line: String) -> int:
-	for good: String in ["↑ Ящиков", "↑ Просвет", "↑ Подъём", "↓ До 30", "↓ Масса", "↓ Ширина", "↓ Длина", "↓ Центр", "Песок: пройдёт", "В повороте не"]:
+	for good: String in ["↑ Ящиков", "↑ Просвет", "↑ Подъём", "↑ Макс. скорость", "↓ До 30", "↓ Масса", "↓ Ширина", "↓ Длина", "↓ Центр", "В повороте не"]:
 		if line.begins_with(good):
 			return 1
-	return -1 if line[0] in "↑↓" or line.begins_with("Песок") else 0
+	if line.ends_with(PASSES):
+		return 1
+	return -1 if line[0] in "↑↓" or line.ends_with(SINKS) else 0
 
 ## Чем эта машина отличается от той: только то, что изменилось.
 func changes(was: Master) -> Array[String]:
@@ -187,8 +209,10 @@ func changes(was: Master) -> Array[String]:
 	_change(lines, "Центр масс", was.height, height, "%.2f", " м", 0.01)
 	_change(lines, "Подъём с места", was.climb(), climb(), "%.0f", "°", 1.0)
 	_change(lines, "До 30 км/ч", minf(was.sprint(30.0), CRAWL), minf(sprint(30.0), CRAWL), "%.1f", " с", 0.1, CRAWL)
-	if was.crosses_sand() != crosses_sand():
-		lines.append("Песок: пройдёт" if crosses_sand() else "Песок: завязнет")
+	_change(lines, "Макс. скорость", was.top_speed(), top_speed(), "%.0f", " км/ч", 1.0)
+	for ground: SurfaceData in [SHALLOW, DEEP, SWAMP]:
+		if was.crosses(ground) != crosses(ground):
+			lines.append(ground.title + (PASSES if crosses(ground) else SINKS))
 	if was.tips_at() != tips_at():
 		lines.append("В повороте не ляжет" if tips_at() == INF else "В повороте ляжет с %d км/ч" % tips_at())
 	return lines

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://track/checkpoint.gd" id="4"]
 [ext_resource type="Script" path="res://track/bridge.gd" id="6"]
 [ext_resource type="Resource" path="res://data/surfaces/deep_sand.tres" id="deep_sand"]
+[ext_resource type="Resource" path="res://data/surfaces/shallow_sand.tres" id="shallow_sand"]
 [ext_resource type="Resource" path="res://data/surfaces/packed.tres" id="packed"]
 [ext_resource type="Resource" path="res://data/surfaces/salt.tres" id="salt"]
 [ext_resource type="Script" path="res://zombies/zombie_group.gd" id="zombie_group"]
@@ -314,7 +315,7 @@ directional_shadow_max_distance = 45.0
 [node name="Canyon" type="Path3D" parent="Roads"]
 curve = SubResource("Canyon")
 script = ExtResource("2")
-surface = ExtResource("deep_sand")
+surface = ExtResource("shallow_sand")
 width = 7.0
 shoulder = 5.0
 
@@ -555,7 +556,7 @@ shoulder = 5.0
 [node name="BrodSand" type="Path3D" parent="Roads"]
 curve = SubResource("BrodSand")
 script = ExtResource("2")
-surface = ExtResource("deep_sand")
+surface = ExtResource("shallow_sand")
 width = 9.0
 shoulder = 6.0
 
@@ -611,8 +612,8 @@ color = Color(0.85, 0.27, 0.18, 1)
 position = Vector3(128.906, 0, 144.931)
 rotation_degrees = Vector3(0, -126.158, 0)
 script = ExtResource("signpost")
-text = "СОЛЁНЫЙ БРОД\nпесок"
-color = Color(0.95, 0.72, 0.2, 1)
+text = "СОЛЁНЫЙ БРОД\nнеглубокий песок"
+color = Color(0.94, 0.86, 0.61, 1)
 
 [node name="SignRzhavka" type="Node3D" parent="Signs"]
 position = Vector3(-169.88, 0, 63.3)
@@ -625,8 +626,8 @@ color = Color(0.88, 0.5, 0.15, 1)
 position = Vector3(-87.304, 0, 146.674)
 rotation_degrees = Vector3(0, 118.551, 0)
 script = ExtResource("signpost")
-text = "РЖАВКА\nпесок"
-color = Color(0.95, 0.72, 0.2, 1)
+text = "РЖАВКА\nглубокий песок"
+color = Color(0.88, 0.65, 0.28, 1)
 
 [node name="SignZombies" type="Node3D" parent="Signs"]
 position = Vector3(-143.931, 0, 120.08)
@@ -634,6 +635,48 @@ rotation_degrees = Vector3(0, 147.381, 0)
 script = ExtResource("signpost")
 text = "РЖАВКА\nзомби на дороге"
 color = Color(0.85, 0.27, 0.18, 1)
+
+[node name="ToCanyonNorth" type="Node3D" parent="Signs"]
+position = Vector3(-6.807, 0, -144.463)
+rotation_degrees = Vector3(0, -165.758, 0)
+script = ExtResource("signpost")
+text = "КАНЬОН\nнеглубокий песок\n290 м"
+color = Color(0.94, 0.86, 0.61, 1)
+
+[node name="ToCanyonSouth" type="Node3D" parent="Signs"]
+position = Vector3(6.73, 0, 144.578)
+rotation_degrees = Vector3(0, 13.261, 0)
+script = ExtResource("signpost")
+text = "КАНЬОН\nнеглубокий песок\n290 м"
+color = Color(0.94, 0.86, 0.61, 1)
+
+[node name="ToHillSand" type="Node3D" parent="Signs"]
+position = Vector3(48.366, 0, -135.294)
+rotation_degrees = Vector3(0, 162.514, 0)
+script = ExtResource("signpost")
+text = "НА ГОРУ\nглубокий песок\n90 м"
+color = Color(0.88, 0.65, 0.28, 1)
+
+[node name="ToHillSandDown" type="Node3D" parent="Signs"]
+position = Vector3(95.223, 0, -88.537)
+rotation_degrees = Vector3(0, 76.776, 0)
+script = ExtResource("signpost")
+text = "СПУСК\nглубокий песок\n90 м"
+color = Color(0.88, 0.65, 0.28, 1)
+
+[node name="SignBrodSandBack" type="Node3D" parent="Signs"]
+position = Vector3(207.1, 0, 176.1)
+rotation_degrees = Vector3(0, 70.0, 0)
+script = ExtResource("signpost")
+text = "К КОЛЬЦУ\nнеглубокий песок"
+color = Color(0.94, 0.86, 0.61, 1)
+
+[node name="SignRzhavkaSandBack" type="Node3D" parent="Signs"]
+position = Vector3(-179.3, 0, 216.0)
+rotation_degrees = Vector3(0, -56.6, 0)
+script = ExtResource("signpost")
+text = "К КОЛЬЦУ\nглубокий песок"
+color = Color(0.88, 0.65, 0.28, 1)
 
 [node name="Bridges" type="Node3D" parent="."]
 
@@ -869,14 +912,14 @@ color = Color(0.25, 0.6, 0.85, 1)
 position = Vector3(225, 0.5, 190)
 script = ExtResource("settlement")
 title = "Солёный Брод"
-approach = "Дороги с востока, запада и от кольца, песок напрямую"
+approach = "Дороги с востока, запада и от кольца, напрямую по неглубокому песку"
 color = Color(0.3, 0.72, 0.42, 1)
 
 [node name="Rzhavka" type="Node3D" parent="Settlements"]
 position = Vector3(-205, 2, 225)
 script = ExtResource("settlement")
 title = "Ржавка"
-approach = "Дороги с запада и востока, от кольца через зомби, щель 1,7 м, песок"
+approach = "Дороги с запада и востока, от кольца через зомби, щель 1,7 м, глубокий песок"
 color = Color(0.95, 0.72, 0.2, 1)
 
 [node name="Zombies" type="Node3D" parent="."]
