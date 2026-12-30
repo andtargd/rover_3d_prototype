@@ -49,21 +49,18 @@ position = Vector3(0, 0, 42)
 script = ExtResource("4")
 surface = ExtResource("5")
 size = Vector2(36, 30)
-tint = Color(0.86, 0.63, 0.37, 1)
 
 [node name="ShallowSand" type="Node3D" parent="."]
 position = Vector3(-46, 0, 42)
 script = ExtResource("4")
 surface = ExtResource("6")
 size = Vector2(32, 30)
-tint = Color(0.93, 0.85, 0.69, 1)
 
 [node name="Swamp" type="Node3D" parent="."]
 position = Vector3(42, 0, 62)
 script = ExtResource("4")
 surface = ExtResource("7")
 size = Vector2(32, 28)
-tint = Color(0.29, 0.29, 0.21, 1)
 
 [node name="WallA" type="StaticBody3D" parent="."]
 position = Vector3(-34, 0, -13.575)

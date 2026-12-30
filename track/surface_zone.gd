@@ -5,7 +5,6 @@ extends Node3D
 
 @export var surface: SurfaceData
 @export var size := Vector2(20, 20)
-@export var tint := Color("d9a860")
 
 func contains(point: Vector3) -> bool:
 	var local := to_local(point)

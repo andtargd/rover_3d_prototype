@@ -1,5 +1,5 @@
 extends "res://tests/sandbox.gd"
-## Вид колеи: карта следов рисуется там, где прошли колёса, стирается позади и не мешает на дороге.
+## Вид колеи: карта следов рисуется там, где прошли колёса, при возвращении восстанавливается, за Ruts.keep забывается вместе с физикой, на дороге следов нет.
 ## Нужна видеокарта, поэтому запускать с окном, без --headless:
 ## godot --path . --script res://tests/furrows.gd
 
@@ -20,6 +20,7 @@ func _run() -> void:
 	await _check_crumble()
 	await _check_heal()
 	await _check_window()
+	await _check_keep()
 	main.select_route(main.SANDBOX)
 	await physics_frame
 	await _check_road()
@@ -27,7 +28,7 @@ func _run() -> void:
 
 ## Глубина канавки на карте - та, на которую провалилось колесо, рядом земля не тронута.
 func _check_depths() -> void:
-	for spot: Array in [["неглубокий песок", -46.0, 0.04, 32], ["глубокий песок", 0.0, 0.14, 32], ["болото", 42.0, 0.2, 53]]:
+	for spot: Array in [["неглубокий песок", -46.0, 0.14, 32], ["глубокий песок", 0.0, 0.28, 32], ["болото", 42.0, 0.2, 53]]:
 		await _ride(Vector3(spot[1], 0, spot[3]), 180.0, 2.5)
 		var rear := car.wheels.filter(func(wheel): return wheel.is_rear)
 		var behind := car.global_basis.z * 1.5
@@ -94,11 +95,46 @@ func _check_window() -> void:
 		view.follow(at + Vector3(step + 1, 0, 0))
 	await _read()
 	check(absf(_depth(at + Vector3(2, 0, 0)) - 0.2) < 0.01, "машина отъехала на 10 м, след остался")
-	for step in 40:
+	for step in 50:
 		view.follow(at + Vector3(step + 11, 0, 0))
 	await _read()
-	check(_painted() == 0, "машина отъехала на 50 м, карта чистая: %d точек" % _painted())
+	check(_painted() == 0, "машина отъехала на 60 м, ближняя карта чистая: %d точек" % _painted())
 	check(not view._net.visible, "мелкая сетка вдали от следов спрятана")
+	check(absf(_far_depth(at + Vector3(2, 0, 0)) - 0.2) < 0.02, "на дальней карте след остался: %.2f м" % _far_depth(at + Vector3(2, 0, 0)))
+	for step in 60:
+		view.follow(at + Vector3(60 - step, 0, 0))
+	await _read()
+	check(absf(_depth(at + Vector3(2, 0, 0)) - 0.2) < 0.01 and absf(_depth(at + Vector3(10, 0, 0)) - 0.2) < 0.01, "вернулась: ближняя карта нарисована заново")
+	check(view._net.visible, "и мелкая сетка снова видна")
+
+## Дальше Ruts.keep колея забывается, и вид, и физика. Радиус меняется на ходу.
+func _check_keep() -> void:
+	check(Ruts.keep == 160, "обычно колея хранится в %d м" % Ruts.keep)
+	await _ride(Vector3(0, 0, 32), 180.0, 2.5)
+	car.freeze = true
+	car.set_physics_process(false)
+	var home := car.global_position
+	var spot: Vector3 = car.wheels.filter(func(wheel): return wheel.is_rear)[0].global_position + car.global_basis.z * 1.5
+	await create_timer(2.0).timeout # песок осыпался
+	for keep: int in [320, 40, 160]:
+		main._keep_ruts(keep)
+		_visit(home)
+		await _read()
+		check(absf(_far_depth(spot) - _depth(spot)) < 0.06 and _far_depth(spot) > 0.1, "%d м: след на дальней карте %.2f м, на ближней %.2f" % [keep, _far_depth(spot), _depth(spot)])
+		check(car.ruts.leads(home + Vector3.BACK * -2.0, Vector2(0, -1)), "%d м: колея тянет" % keep)
+	_visit(home + Vector3(140, 0, 0))
+	_visit(home)
+	await _read()
+	check(_depth(spot) > 0.1 and car.ruts.leads(home + Vector3.BACK * -2.0, Vector2(0, -1)), "отъехала на 140 м и вернулась: колея видна и тянет")
+	_visit(home + Vector3(180, 0, 0))
+	_visit(home)
+	await _read()
+	check(_depth(spot) == 0.0 and _far_depth(spot) == 0.0 and view._strokes.is_empty(), "отъехала на 180 м: колея забыта")
+	check(car.ruts._chunks.is_empty(), "и машину больше не тянет")
+
+func _visit(at: Vector3) -> void:
+	view.follow(at)
+	car.ruts.follow(at, 0.0)
 
 ## По твёрдой дороге и мосту следов нет.
 func _check_road() -> void:
@@ -119,7 +155,12 @@ func _read() -> void:
 	for i in 3:
 		await process_frame
 	await RenderingServer.frame_post_draw
-	image = view._sheet.get_texture().get_image()
+	image = view._near.get_texture().get_image()
+
+func _far_depth(at: Vector3) -> float:
+	var far := view._far.get_texture().get_image()
+	var scale_to := Furrows.FAR_SIZE / view._far.span
+	return far.get_pixel(posmod(floori(at.x * scale_to), Furrows.FAR_SIZE), posmod(floori(at.z * scale_to), Furrows.FAR_SIZE)).r * Furrows.DEEP
 
 ## Глубина следа в этой точке мира, м.
 func _depth(at: Vector3) -> float:

@@ -1,5 +1,5 @@
 extends "res://tests/career.gd"
-## Читы по F1: жетоны и детали сохраняются, ремонт, бессмертие, зомби, прыжок в посёлок с грузом.
+## Читы по F1: жетоны и детали сохраняются, ремонт, бессмертие, зомби, дальность колеи, прыжок в посёлок с грузом.
 ## godot --headless --path . --fixed-fps 60 --script res://tests/cheats.gd
 
 func _run() -> void:
@@ -47,6 +47,10 @@ func _run() -> void:
 	main.vehicle.hurt(1000.0)
 	check(main.vehicle.health > 0.0 and not main.finished, "бессмертную не сломать")
 	check(main.horde.zombies.size() > 0, "зомби на карте: %d" % main.horde.zombies.size())
+	_press_button("40")
+	check(Ruts.keep == 40, "колея хранится в 40 м")
+	_press_button("160")
+	check(Ruts.keep == 160, "и снова в 160 м")
 	_press_button("Убить всех зомби")
 	check(main.horde.zombies.all(func(z): return z.state == Zombie.State.DEAD), "все мертвы")
 	_press_button(order.to.title)

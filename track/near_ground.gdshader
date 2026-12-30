@@ -48,17 +48,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 normal = normalize(up);
-	vec3 color = tint;
-	float strength = furrow_fade(world.xz);
-	float wet = wetness(kind);
-	mark_ground(world.xz, strength, wet, normal, color);
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.1;
-	sand_ground(world.xz, CAMERA_POSITION_WORLD - world, sandiness(kind), strength, normal, color, ROUGHNESS, SPECULAR);
-	if (wet > 0.0) {
-		wet_ground(world.xz, wet, strength, normal, color, ROUGHNESS, SPECULAR);
-	}
+	vec3 normal;
+	vec3 color;
+	paint_ground(world.xz, CAMERA_POSITION_WORLD - world, normalize(up), tint, kind, furrow_fade(world.xz), 0.0, normal, color, ROUGHNESS, SPECULAR);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normal, 0.0)).xyz);
 	ALBEDO = color;
 }

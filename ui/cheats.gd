@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Читы для проверки игры, клавиша F1: жетоны, все детали, ремонт, бессмертие, зомби, прыжок в посёлок.
+## Читы для проверки игры, клавиша F1: жетоны, все детали, ремонт, бессмертие, зомби, дальность колеи, прыжок в посёлок.
 ## Только в отладочном запуске (из редактора): в выпущенной сборке клавиша молчит.
 ## Окно ничего не меняет само, всё делает main.gd.
 
@@ -8,10 +8,12 @@ signal parts_pressed
 signal repair_pressed
 signal immortal_toggled(on: bool)
 signal zombies_pressed
+signal ruts_chosen(keep: int)
 signal town_pressed(town: Settlement)
 signal closed
 
 const GIFTS := [500, 5000, 50000]
+const RUTS := [40, 80, 160, 320] # м, кратно Ruts.CHUNK; дальняя карта следов одного размера, поэтому чем дальше, тем она грубее
 
 var immortal := false        # переживает смену машины: main передаёт его каждой новой
 var _money := Label.new()
@@ -58,6 +60,18 @@ func _ready() -> void:
 		immortal_toggled.emit(on))
 	list.add_child(shield)
 	list.add_child(_button(_zombies, "Убить всех зомби", func(): zombies_pressed.emit()))
+	var far_title := Label.new()
+	far_title.text = "Колея видна и тянет машину, м вокруг неё:"
+	list.add_child(far_title)
+	var far := HBoxContainer.new()
+	list.add_child(far)
+	var one := ButtonGroup.new()
+	for keep: int in RUTS:
+		var choice := _button(Button.new(), str(keep), func(): ruts_chosen.emit(keep))
+		choice.toggle_mode = true
+		choice.button_group = one
+		choice.set_pressed_no_signal(keep == Ruts.keep)
+		far.add_child(choice)
 	_towns_title.text = "Перенестись вместе с грузом:"
 	list.add_child(_towns_title)
 	list.add_child(_towns)

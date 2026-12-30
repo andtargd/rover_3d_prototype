@@ -3,7 +3,6 @@ class_name RouteMap
 extends Track
 ## Карта с дорогами. Дороги (Road) лепят рельеф под собой, вдоль твёрдых - обочина, дальше дюны глубокого песка.
 
-const DEEP_SAND := preload("res://data/surfaces/deep_sand.tres")
 const ROADSIDE_WIDTH := 4.0  # м от края твёрдой дороги: здесь медленно, но никто не вязнет
 const DUNES := 2.2           # размах дюн, м
 const ROAD_NOISE := 0.35     # плавная волна на дороге, м
@@ -137,29 +136,27 @@ func _detail(x: int, z: int) -> float:
 	return _bump_noise.get_noise_2d(x, z) * bump if bump > 0.0 else 0.0
 
 func _color(point: Vector3, normal: Vector3) -> Color:
-	var cell := _cell(point.x, point.z)
+	var kind := _surface[_cell(point.x, point.z)]
+	if _surfaces[kind] in LAND:
+		return _tint(_surfaces[kind])
 	var tone := _noise.get_noise_2d(point.x * 3.0, point.z * 3.0) + 0.5
-	match _looks[_surface[cell]]:
+	match _looks[kind]:
 		"salt":
-			return Color(Color("d9d2c8").lerp(Color("bfb3a8"), tone), HARD)
+			return Color(Color("d6d6d2").lerp(Color("bcbab6"), tone), HARD)
 		"scree":
 			return Color(Color("7f7468").lerp(Color("978a7b"), clampf(tone + _bump_noise.get_noise_2d(point.x * 4.0, point.z * 4.0), 0.0, 1.0)), HARD)
-		"packed":
-			var road := Color("7d5b45").lerp(Color("8c6850"), tone)
-			return Color(road.lerp(Color("5f4a40"), clampf(_bumps[cell] * 1.6, 0.0, 0.7)), HARD)
-		"shallow_sand":
-			# Светлее дюн, но не до белого, как соль; рябь мелкая, через метр.
-			return Color("cdb07c").lerp(Color("d8bd8b"), tone).darkened(0.09 if int(point.z + point.x * 0.4) % 2 else 0.0)
-		"swamp":
-			# Нулевая прозрачность - знак шейдеру: мокро. Склон на краю карты сухой: вода на нём не стоит.
-			var dry := smoothstep(0.97, 0.88, normal.y)
-			return Color(Color("33352a").lerp(Color("4a4a35"), tone).lerp(Color("c27a45"), dry), dry)
-		"roadside":
-			return Color("b98a5c").lerp(Color("c89a6a"), tone).lerp(Color("8f5c3c"), smoothstep(0.95, 0.8, normal.y))
-	var ripple := 0.1 if int(floorf((point.z + point.x * 0.4) / 2.0)) % 2 else 0.0
-	if _near[cell] <= 1.0: # дорога по глубокому песку: рыжее дюн вокруг
-		return Color("d79a55").lerp(Color("e2a964"), tone).darkened(ripple)
-	return Color("c4925f").lerp(Color("d4a571"), tone).darkened(ripple).lerp(Color("8f5c3c"), smoothstep(0.95, 0.8, normal.y))
+	# Болото. Нулевая прозрачность - знак шейдеру: мокро. Склон на краю карты сухой: вода на нём не стоит.
+	var dry := smoothstep(0.97, 0.88, normal.y)
+	return Color(Color("33352a").lerp(Color("4a4a35"), tone).lerp(DEEP_SAND.tint, dry), dry)
+
+func _lands() -> PackedByteArray:
+	var list := PackedByteArray()
+	list.resize(_surface.size() * 3)
+	for i in _surface.size():
+		_put_land(list, i, _surfaces[_surface[i]])
+		if _bumps[i] > 0.0:
+			list[i * 3 + 2] = mini(int(_bumps[i] * 400.0), 255)
+	return list
 
 ## Скалы и обломки вне дорог. Зерно постоянное: карта одинакова в каждом заезде.
 func _decorate() -> void:

@@ -27,6 +27,7 @@ var driven := false
 var steer_share := 0.0 # доля поворота руля: 1 - целиком, -1 - в обратную сторону, 0 - не рулит
 var is_rear := false
 var ruts: Ruts              # колея машины, одна на все колёса
+var room := INF             # м, глубже не провалится: машина села бы днищем и повисла на нём
 
 var grounded := false
 var load_force := 0.0
@@ -142,7 +143,7 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 	surface = track.surface_at(contact)
 	earth = surface
 	var soil: bool = hit.collider.is_in_group(Track.SOIL)
-	var depth := surface.sink[data.size_class()] if soil else 0.0
+	var depth := minf(surface.sink[data.size_class()], room) if soil else 0.0
 	sunk = move_toward(sunk, depth, (body.linear_velocity.length() * SINK_RATE + SINK_STILL) * dt)
 	compression = travel + data.radius - (contact - hub).dot(-up) - sunk
 	if Ruts.fits(surface) and ruts.leads(contact, ruts.way):

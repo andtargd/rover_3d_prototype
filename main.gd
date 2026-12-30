@@ -205,7 +205,16 @@ func _connect_cheats() -> void:
 	cheats.repair_pressed.connect(func(): vehicle.repair())
 	cheats.immortal_toggled.connect(func(on: bool): vehicle.immortal = on)
 	cheats.zombies_pressed.connect(horde.kill_all)
+	cheats.ruts_chosen.connect(_keep_ruts)
 	cheats.town_pressed.connect(_jump_to)
+
+## Сколько метров вокруг машины хранить колею: и вид, и то, как она тянет.
+func _keep_ruts(keep: int) -> void:
+	Ruts.keep = keep
+	if vehicle:
+		vehicle.ruts.trim(Vector2(vehicle.global_position.x, vehicle.global_position.z))
+	if track.furrows:
+		track.furrows.resize()
 
 func toggle_cheats() -> void:
 	if cheats.visible:

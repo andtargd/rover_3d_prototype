@@ -74,6 +74,8 @@ func setup(build_data: BuildData, track_node: Node) -> void:
 	_race = track.settlements().is_empty()
 	_apply_mass()
 	_make_wheels()
+	if track is Track and track.furrows:
+		track.furrows.forget() # колея своя у каждой машины
 	Chassis.build(self)
 	if build.plough:
 		Plough.attach(self)
@@ -199,6 +201,7 @@ func _physics_process(delta: float) -> void:
 			force *= WEAK_POWER
 		if throttle < 0.0:
 			force *= REVERSE_FORCE * clampf(REVERSE_SPEED + speed, 0.0, 1.0)
+	ruts.follow(global_position, delta if linear_velocity.length() > STUCK_SPEED else 0.0)
 	_press_ruts()
 	var driven := 0
 	for wheel in wheels:
@@ -241,8 +244,9 @@ func _press_ruts() -> void:
 	ruts.way = _heading()
 	for axle: int in [0, plan.axle_z.size() - 1]:
 		var at := to_global(Vector3(0, 0, plan.axle_z[axle]))
-		if Ruts.fits(track.surface_at(Vector3(at.x, -INF, at.z))): # что внизу, под мостом и прыжком
-			ruts.press(axle, at, plan.width)
+		var earth: SurfaceData = track.surface_at(Vector3(at.x, -1000.0, at.z)) # что внизу, под мостом и прыжком
+		if Ruts.fits(earth):
+			ruts.press(axle, at, plan.width, earth.heal if earth.wet else 0.0)
 
 ## Своя колея тянет завязшую машину обратно за ту ось, которой она едет вперёд: так её ещё и разворачивает вдоль колеи.
 ## Отпущенный руль поворачивается туда же, поэтому игроку хватает газа.
@@ -407,6 +411,7 @@ func _make_wheels() -> void:
 			wheel.driven = plan.driven(i)
 			wheel.steer_share = plan.steer_shares[i]
 			wheel.ruts = ruts
+			wheel.room = plan.sink_room()
 			add_child(wheel)
 			wheel.setup(data, axle, plan.wheel_slot(i) in plan.empty)
 			wheels.append(wheel)

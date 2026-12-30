@@ -18,7 +18,7 @@ const FULL := 7              # привод на все оси
 ## Одинаковые колёса на всех осях: с каким приводом проходит неглубокий, глубокий, болото. 0 - ни с каким, 1 - с полным, 2 - с любым.
 const RULE := [[1, 0, 0], [2, 1, 0], [2, 2, 1]]
 ## На сколько проваливаются мото, легковое и джип-колесо, м: неглубокий, глубокий, болото.
-const SINK := [[0.08, 0.05, 0.04], [0.20, 0.17, 0.14], [0.28, 0.25, 0.20]]
+const SINK := [[0.20, 0.17, 0.14], [0.40, 0.34, 0.28], [0.28, 0.25, 0.20]]
 ## Рама, размер колёс, полный ли привод, поверхность: проходит вопреки правилу, почти весь вес на задней оси.
 const LUCKY := [[0, 1, false, 1]]
 
@@ -102,7 +102,7 @@ func _crosses_on_map(build: BuildData, ground: int) -> bool:
 		hold_line(true, at.x, 180)
 		return car.global_position.z > at.y + CLEAR)
 	for wheel in car.wheels:
-		var due: float = SINK[ground][wheel.data.size_class()]
+		var due: float = minf(SINK[ground][wheel.data.size_class()], car.plan.sink_room()) # низкая машина глубже просвета не уходит
 		if wheel.grounded and wheel.surface == GROUNDS[ground] and car.global_position.z > at.y + 2.0 and absf(wheel.sunk - due) > 0.01:
 			check(false, "%s, %s: колесо «%s» провалилось на %.2f м, надо %.2f" % [build.title, GROUNDS[ground].title, wheel.data.title, wheel.sunk, due])
 	return _forward() > MOVING

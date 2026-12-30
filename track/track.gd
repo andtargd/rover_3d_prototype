@@ -5,6 +5,9 @@ extends Node3D
 
 const PACKED := preload("res://data/surfaces/packed.tres")
 const ROADSIDE := preload("res://data/surfaces/roadside.tres")
+const SHALLOW_SAND := preload("res://data/surfaces/shallow_sand.tres")
+const DEEP_SAND := preload("res://data/surfaces/deep_sand.tres")
+const LAND: Array[SurfaceData] = [PACKED, ROADSIDE, SHALLOW_SAND, DEEP_SAND] # от мелкого к глубокому: цвет темнеет, соседние переходят друг в друга
 const CHUNK := 70             # сторона куска меша, м
 const HARD := 0.5             # прозрачность цвета у твёрдой земли; у мокрой 0, у песка 1: по ней шейдер рисует рябь или лужи
 const SOIL := &"soil"         # группа рельефа: в мосты, скалы и обломки колёса не проваливаются
@@ -118,7 +121,7 @@ func _make_terrain() -> void:
 		for x in range(0, side - 1, CHUNK):
 			_make_chunk(x, z, mini(CHUNK, side - 1 - x), mini(CHUNK, side - 1 - z), material)
 	if furrows:
-		furrows.setup(_heights)
+		furrows.setup(_heights, _lands())
 		add_child(furrows)
 
 	var map := HeightMapShape3D.new()
@@ -182,12 +185,27 @@ func _make_chunk(from_x: int, from_z: int, width: int, depth: int, material: Mat
 	view.mesh = mesh
 	add_child(view)
 
-func _color(point: Vector3, normal: Vector3) -> Color:
+## Что за земля в клетке, по три байта: место в LAND (0..255), цвет из LAND (255) или свой (0), кочки.
+func _lands() -> PackedByteArray:
+	var side := half * 2 + 1
+	var list := PackedByteArray()
+	list.resize(side * side * 3)
+	for i in side * side:
+		@warning_ignore("integer_division")
+		_put_land(list, i, surface_at(to_global(Vector3(i % side - half, -100, i / side - half))))
+	return list
+
+func _put_land(list: PackedByteArray, cell: int, surface: SurfaceData) -> void:
+	var place := LAND.find(surface)
+	list[cell * 3] = maxi(place, 0) * 85
+	list[cell * 3 + 1] = 255 if place >= 0 else 0
+
+## Свой цвет клетки. У земли из LAND шейдер подмешивает к нему пятна и переходы, здесь она ровная.
+func _color(point: Vector3, _normal: Vector3) -> Color:
 	for zone in _zones:
 		if zone.contains(to_global(point)):
-			if zone.surface.wet:
-				return Color(zone.tint, 0.0)
-			# Рябь, чтобы глубокий песок читался издалека.
-			return Color(zone.tint.darkened(0.12 if int(floorf(point.z / 2.0)) % 2 else 0.0), 1.0 if zone.surface.is_soft() else HARD)
-	var sand := Color("a87a52").lerp(Color("bd9063"), _noise.get_noise_2d(point.x * 3.0, point.z * 3.0) + 0.5)
-	return Color(sand.lerp(Color("7f5238"), smoothstep(0.97, 0.85, normal.y)), HARD) # здесь цвета песка, но укатано
+			return _tint(zone.surface)
+	return _tint(PACKED)
+
+func _tint(surface: SurfaceData) -> Color:
+	return Color(surface.tint, 0.0 if surface.wet else (HARD if surface == PACKED else 1.0))

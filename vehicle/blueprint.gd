@@ -4,6 +4,7 @@ extends RefCounted
 ## По нему собирается машина (vehicle.gd) и судит мастер в гараже (garage/master.gd), поэтому они не расходятся.
 ## Координаты машины: нос в минус z, y считается от середины базы чуть выше ступиц.
 
+const BELLY := 0.05          # м, столько остаётся между днищем и песком, когда колёса провалились
 const SPACER := 0.04         # м от борта до колеса, которое не вошло в арку
 const ELBOW := 0.5           # м, ближе друг к другу зомби не повиснут
 const LOOSE := 0.7           # мотор меньше такой доли своего места болтается в нём
@@ -198,6 +199,10 @@ func droop(z: float) -> float:
 ## Просвет под рамой.
 func clearance() -> float:
 	return frame.clearance + ride - frame.design_radius - maxf(droop(axle_z[0]), droop(axle_z[-1]))
+
+## На сколько колёса могут уйти в песок: дальше машина села бы днищем.
+func sink_room() -> float:
+	return maxf(clearance() - BELLY, 0.0)
 
 ## Крепление рессор каждой оси выше ступицы: родная сборка с RACE_BOXES ящиками стоит ровно.
 func tuned_sag(axle: int) -> float:

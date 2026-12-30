@@ -3,13 +3,13 @@ extends CanvasLayer
 ## Карта по клавише M: дороги с их испытаниями, города, взятые заказы, машина. По ней планируют рейс.
 
 const PAPER := Color("2a1f18")
-const LINES := {"packed": Color("b98a5e"), "shallow_sand": Color("f0dc9c"), "deep_sand": Color("e0a548"), "swamp": Color("6f8a4e"), "salt": Color("f2ede4"), "scree": Color("a89a8c")}
+const LINES := {"packed": Color("e6d3ae"), "shallow_sand": Color("b98650"), "deep_sand": Color("94582f"), "swamp": Color("6f8a4e"), "salt": Color("cfe8f2"), "scree": Color("a89a8c")}
 const STEEP := Color("ff6a4d")
 const GATE := Color("ff9d3c")
 const DECK := Color("9fb4c4")
 const DEAD := Color("d8402c")
 const LOAD := Color("b3261e")
-const LEGEND := [["дорога", Color("b98a5e")], ["неглубокий песок", Color("f0dc9c")], ["глубокий песок", Color("e0a548")], ["болото", Color("6f8a4e")], ["соль", Color("f2ede4")], ["крутая осыпь", STEEP], ["щель, м", GATE], ["предел моста, т", LOAD], ["хайвей", DECK], ["зомби", DEAD]]
+const LEGEND := [["дорога", LINES.packed], ["неглубокий песок", LINES.shallow_sand], ["глубокий песок", LINES.deep_sand], ["болото", Color("6f8a4e")], ["соль", LINES.salt], ["крутая осыпь", STEEP], ["щель, м", GATE], ["предел моста, т", LOAD], ["хайвей", DECK], ["зомби", DEAD]]
 const STEEP_FROM := 24.0     # градусов, круче дорога рисуется красной
 const HORDE := 5             # группа от стольких зомби отмечена на карте
 const MARGIN := 46.0
@@ -72,7 +72,7 @@ func _paint() -> void:
 		_sheet.draw_polyline(line, item[1], maxf(item[2] * zoom * 0.7, 2.0), true)
 	for bridge: Bridge in track.find_children("*", "Bridge"):
 		var reach := bridge.global_basis.z * bridge.length / 2.0
-		_sheet.draw_line(spot.call(bridge.global_position - reach), spot.call(bridge.global_position + reach), LINES.packed.lightened(0.2), 4.0, true)
+		_sheet.draw_line(spot.call(bridge.global_position - reach), spot.call(bridge.global_position + reach), LINES.packed.lightened(0.5), 4.0, true)
 		if bridge.state == Bridge.State.FALLEN:
 			var at: Vector2 = spot.call(bridge.global_position)
 			for way: Vector2 in [Vector2(11, 11), Vector2(11, -11)]:

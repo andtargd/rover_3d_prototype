@@ -11,4 +11,5 @@ idle_drag = Vector3(3, 2, 1.4)
 sink = Vector3(0.28, 0.25, 0.2)
 wet = true
 heal = 30.0
+tint = Color(0.29, 0.29, 0.21, 1)
 dust = Color(0.2, 0.18, 0.12, 0.9)
