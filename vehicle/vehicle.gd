@@ -58,6 +58,8 @@ var _righting := false       # игрок ставит упавшую машин
 var _lying := 0.0            # сколько секунд машина спокойно лежит
 var _let_go := false         # руль или газ отпускали, когда она уже лежала: зажатые с поворота её не поднимают
 var ruts := Ruts.new()
+## Крюк-кошка. Не preload: при загрузке игры он потянул бы за собой карту раньше, чем готов скрипт поверхностей, и земля осталась бы без них.
+var grapple: Node3D = load("res://vehicle/grapple.gd").new()
 var _rut_turn := 0.0         # куда колея поворачивает отпущенный руль
 var _stuck := Vector2.ZERO   # сколько секунд буксует в песке: x - газом вперёд, y - назад
 var _flight := 0.0           # сколько секунд машина ничего не касается
@@ -79,6 +81,8 @@ func setup(build_data: BuildData, track_node: Node) -> void:
 	Chassis.build(self)
 	if build.plough:
 		Plough.attach(self)
+	add_child(grapple)
+	grapple.setup(self)
 
 func _ready() -> void:
 	# Ящики не дети машины, иначе они двигались бы вместе с ней.
@@ -174,10 +178,12 @@ func place(ground: Vector3, heading: Basis) -> void:
 		wheel.reset()
 	reset_physics_interpolation()
 	cargo.place()
+	grapple.reset()
 
 func _physics_process(delta: float) -> void:
 	if health <= 0.0:
 		throttle = 0.0 # мотор заглох, руль и ручник работают
+	grapple.tick(delta)
 	var speed := linear_velocity.dot(-global_basis.z)
 	# Предел руля отсчитывается от направления движения: в заносе можно и доворачивать, и ловить машину.
 	# Мерится в точке поворота: там в обычном повороте бокового движения нет.

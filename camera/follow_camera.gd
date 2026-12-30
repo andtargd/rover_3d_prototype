@@ -3,6 +3,8 @@ extends Camera3D
 ## Камера от третьего лица: поворачивается за машиной по курсу, но не наклоняется с кузовом.
 ## Движение мыши поворачивает взгляд; если мышь не трогать, на ходу он сам возвращается за машину.
 
+signal clicked(button: int)    # щелчок во время заезда; тот, что возвращает курсор, не в счёт
+
 @export var distance := 6.0
 @export var height := 3.0
 @export var turn_speed := 3.5
@@ -13,6 +15,7 @@ extends Camera3D
 @export var return_delay := 1.5  # с после последнего движения мыши
 @export var return_speed := 3.0
 
+const OVER_ROOF := deg_to_rad(13.0) # на столько взгляд поднят над машиной: в центре экрана прицел крюка, а не её крыша
 const PITCH_RANGE := Vector2(0.05, 1.35) # наклон взгляда сверху, рад
 
 var target: RigidBody3D
@@ -27,9 +30,9 @@ var _idle := 0.0
 var _yaw := 0.0
 var _focus := Vector3.ZERO
 
-## От длинной машины камера стоит дальше: тук-тук 6 м, БТР 7 м.
+## От длинной машины камера стоит дальше: тук-тук 7 м, БТР 8 м.
 func keep_off(length: float) -> void:
-	distance = 4.6 + length * 0.5
+	distance = 5.6 + length * 0.5
 	height = distance / 2.0
 
 func snap() -> void:
@@ -68,7 +71,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not current or not mouse_look:
 		return
 	if event is InputEventMouseButton and event.pressed:
+		var waited := _paused
 		capture_mouse(true) # после Esc клик возвращает управление камерой
+		if not waited:
+			clicked.emit(event.button_index)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		capture_mouse(false)
 	elif event is InputEventMouseMotion:
@@ -78,6 +84,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_paused = true # браузер сам снял захват по Esc
 		if not _paused:
 			look(event.relative)
+
+## Куда смотрит прицел крюка: он в центре экрана.
+func aim_way() -> Vector3:
+	return -global_basis.z
 
 ## Повернуть взгляд на сдвиг мыши в пикселях.
 func look(shift: Vector2) -> void:
@@ -106,3 +116,4 @@ func _update(delta: float) -> void:
 	if hit and hit.position.y < pivot.y + height:
 		wanted.y = maxf(wanted.y, hit.position.y + clearance)
 	look_at_from_position(wanted, pivot)
+	rotate_object_local(Vector3.RIGHT, OVER_ROOF)

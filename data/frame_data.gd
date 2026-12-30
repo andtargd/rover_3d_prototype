@@ -50,6 +50,8 @@ extends Resource
 ## Пол отсека: высота и z переднего края изнутри. Длинный чужой свисает сзади.
 @export var bed_height := 0.9
 @export var bed_front := 0.7
+## Место для крюка-кошки на капоте, если крыша занята решёткой с грузом: высота от земли и z. Ноль - капота нет.
+@export var hood := Vector2.ZERO
 ## Отсек, с которым рама продаётся.
 @export var own_bay: BayData
 

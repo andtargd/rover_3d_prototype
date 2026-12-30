@@ -57,6 +57,7 @@ var next_point := 1                # какую точку надо пройти
 var started := false               # часы идут с первого нажатия газа
 var finished := false
 var _weak_bridges: Array = []      # мосты карты, у которых есть предел
+var _winch := false                # левая кнопка мыши нажата в заезде и ещё не отпущена
 var picking := 0.0                 # сколько секунд игрок держит G у ящика
 
 func _enter_tree() -> void:
@@ -75,6 +76,7 @@ func _ready() -> void:
 	dispatcher.expired.connect(_on_expired)
 	garage.route_chosen.connect(select_route)
 	garage.reset_pressed.connect(_reset_career)
+	camera.clicked.connect(_on_click)
 	result.again_pressed.connect(func(): restart(build))
 	result.garage_pressed.connect(open_garage)
 	orders.closed.connect(func(): camera.mouse_look = true)
@@ -241,6 +243,16 @@ func _jump_to(town: Settlement) -> void:
 	last_stop = Transform3D(Basis.IDENTITY, Vector3(at.x, track.ground(at.x, at.z), at.z))
 	_return_to_checkpoint()
 	cheats.close()
+
+## Крюк-кошка: левая кнопка стреляет, а если крюк держится - тянет, пока нажата. Правая отцепляет.
+func _on_click(button: int) -> void:
+	if not ride.driving:
+		return
+	if button == MOUSE_BUTTON_LEFT:
+		_winch = true
+		vehicle.grapple.fire()
+	elif button == MOUSE_BUTTON_RIGHT:
+		vehicle.grapple.release()
 
 func _on_box_lost(box: RigidBody3D) -> void:
 	Sound.at("cargo/drop", box)
@@ -414,8 +426,13 @@ func _physics_process(delta: float) -> void:
 		vehicle.throttle = 0.0
 		vehicle.steer_input = 0.0
 		vehicle.handbrake = true
+		vehicle.grapple.winding = false
+		_winch = false
 		picking = 0.0
 		return
+	_winch = _winch and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	vehicle.grapple.winding = _winch
+	vehicle.grapple.aim(camera.global_position, camera.aim_way())
 	vehicle.throttle = _axis(KEY_W, KEY_UP, KEY_S, KEY_DOWN)
 	started = started or vehicle.throttle != 0.0
 	if started:
@@ -433,6 +450,7 @@ func _process(_delta: float) -> void:
 			Sound.play("ui/warning")
 		hud.bridge_hint = warning
 		hud.show_state(vehicle, time, next_checkpoint(), camera, horde)
+		hud.show_aim(vehicle.grapple, ride.driving)
 		if dispatcher.towns:
 			hud.show_delivery(vehicle, dispatcher, camera, STOP_SPEED, orders.visible, career)
 

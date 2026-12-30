@@ -166,6 +166,18 @@ func plough_clearance() -> float:
 func plough_z() -> float:
 	return -reach - 0.06
 
+## Куда встаёт крюк-кошка: на крышу, а если там решётка с грузом - на капот или на стойку перед решёткой.
+func hook_base() -> Vector3:
+	if not bay.rack:
+		return Vector3(0, cab.y + body.height, cab.z + body.length * 0.6)
+	if hook_on_stand():
+		return Vector3(0, rack + 0.1, rack_at - bay.rack_size().y / 2.0 - 0.3)
+	return Vector3(0, frame.level(frame.hood.x), frame.hood.y)
+
+## Капота нет, он снят или из него торчит мотор.
+func hook_on_stand() -> bool:
+	return bay.rack != Vector2i.ZERO and (frame.hood == Vector2.ZERO or engine_loose() or engine_excess() > 0.02)
+
 ## Место ящика по порядку: снизу вверх, от середины отсека к краям, последними - на решётку над кабиной.
 func slot(index: int) -> Vector3:
 	var on_rack := index - bay.grid.z * bay.tier()

@@ -151,7 +151,7 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 		normal = (normal / normal.y + slope).normalized()
 	sunk = move_toward(sunk, depth, (body.linear_velocity.length() * SINK_RATE + SINK_STILL) * dt)
 	compression = travel + data.radius - (contact - hub).dot(-up) - sunk
-	if Ruts.fits(surface) and ruts.leads(contact, ruts.way):
+	if Ruts.fits(surface) and (ruts.towed or ruts.leads(contact, ruts.way)):
 		surface = ruts.ground
 	deck = hit.collider as Bridge
 

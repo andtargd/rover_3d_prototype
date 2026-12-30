@@ -58,4 +58,5 @@ cab_front = -0.66
 cab_height = 0.32
 bed_height = 0.6
 bed_front = 0.4
+hood = Vector2(0.93, -0.88)
 own_bay = ExtResource("bay")

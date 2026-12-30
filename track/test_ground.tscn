@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://track/test_ground.gd" id="1"]
 [ext_resource type="Script" path="res://track/rock.gd" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/surfaces/deep_sand.tres" id="5"]
 [ext_resource type="Resource" path="res://data/surfaces/shallow_sand.tres" id="6"]
 [ext_resource type="Resource" path="res://data/surfaces/swamp.tres" id="7"]
+[ext_resource type="Script" path="res://track/debris.gd" id="8"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 sky_top_color = Color(0.45, 0.36, 0.38, 1)
@@ -61,6 +62,16 @@ position = Vector3(42, 0, 62)
 script = ExtResource("4")
 surface = ExtResource("7")
 size = Vector2(32, 28)
+
+[node name="HookSand" type="StaticBody3D" parent="."]
+position = Vector3(9, 0, 60)
+script = ExtResource("8")
+kind = 3
+
+[node name="HookSwamp" type="StaticBody3D" parent="."]
+position = Vector3(49, 0, 78)
+script = ExtResource("8")
+kind = 3
 
 [node name="WallA" type="StaticBody3D" parent="."]
 position = Vector3(-34, 0, -13.575)

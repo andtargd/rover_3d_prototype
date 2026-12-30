@@ -12,15 +12,26 @@ extends CanvasLayer
 @onready var _prompt: Label = %Prompt
 @onready var _keys: Label = %Keys
 
+const Crosshair := preload("res://ui/crosshair.gd")
 const NOTICE_TIME := 4.0
 const HURRY := 15.0          # с до конца срока: часы краснеют
 const CALM := Color("ffc266")
 const LATE := Color("ff6a4d")
-const KEYS := "WASD или стрелки: езда · Пробел: ручник · Мышь: осмотреться · M: карта\nR: %s · Backspace: заново · %s"
+const KEYS := "WASD или стрелки: езда · Пробел: ручник · Левая кнопка мыши: крюк · M: карта\nR: %s · Backspace: заново · %s"
 var pick_hint := ""          # про упавшие ящики рядом, пишет main.gd
 var bridge_hint := ""        # про мост впереди, который машину не держит, пишет main.gd
 var _notice := ""
+var _crosshair := Crosshair.new()
 var _notice_until := 0
+
+func _ready() -> void:
+	$Root.add_child(_crosshair)
+	$Root.move_child(_crosshair, 0)
+
+## Прицел крюка. Пока крюк держится, целиться нечем.
+func show_aim(grapple: Node3D, driving: bool) -> void:
+	_crosshair.visible = driving and grapple.can_shoot()
+	_crosshair.gap = grapple.gap()
 
 func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camera3D, horde: Horde) -> void:
 	var build := vehicle.build
@@ -83,7 +94,8 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 ## home - куда вернёт R.
 func _hint(vehicle: Vehicle, home: String) -> String:
 	if not vehicle.is_lying():
-		return "\n".join([bridge_hint, _stuck_hint(vehicle, home), pick_hint].filter(func(line): return line != ""))
+		var way_out := "Держите левую кнопку мыши: тянуть · Правая: отцепить" if vehicle.grapple.holding() else _stuck_hint(vehicle, home)
+		return "\n".join([bridge_hint, way_out, pick_hint].filter(func(line): return line != ""))
 	return "Машина упала. Заново нажмите и держите руль %s и газ (%s + W)" % (["вправо", "D"] if vehicle.righting_side() > 0.0 else ["влево", "A"])
 
 func _stuck_hint(vehicle: Vehicle, home: String) -> String:
