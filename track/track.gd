@@ -6,6 +6,7 @@ extends Node3D
 const PACKED := preload("res://data/surfaces/packed.tres")
 const ROADSIDE := preload("res://data/surfaces/roadside.tres")
 const CHUNK := 70             # сторона куска меша, м
+const HARD := 0.5             # прозрачность цвета у твёрдой земли; у мокрой 0, у песка 1: по ней шейдер рисует рябь или лужи
 const SOIL := &"soil"         # группа рельефа: в мосты, скалы и обломки колёса не проваливаются
 
 var half := 90               # полуразмер карты, м
@@ -185,8 +186,8 @@ func _color(point: Vector3, normal: Vector3) -> Color:
 	for zone in _zones:
 		if zone.contains(to_global(point)):
 			if zone.surface.wet:
-				return Color(zone.tint, 0.0) # нулевая прозрачность - знак шейдеру: мокро
+				return Color(zone.tint, 0.0)
 			# Рябь, чтобы глубокий песок читался издалека.
-			return zone.tint.darkened(0.12 if int(floorf(point.z / 2.0)) % 2 else 0.0)
+			return Color(zone.tint.darkened(0.12 if int(floorf(point.z / 2.0)) % 2 else 0.0), 1.0 if zone.surface.is_soft() else HARD)
 	var sand := Color("a87a52").lerp(Color("bd9063"), _noise.get_noise_2d(point.x * 3.0, point.z * 3.0) + 0.5)
-	return sand.lerp(Color("7f5238"), smoothstep(0.97, 0.85, normal.y))
+	return Color(sand.lerp(Color("7f5238"), smoothstep(0.97, 0.85, normal.y)), HARD) # здесь цвета песка, но укатано

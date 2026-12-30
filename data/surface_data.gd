@@ -20,6 +20,8 @@ extends Resource
 @export var wet := false
 ## За сколько секунд затягивается след колеса; 0 - остаётся.
 @export var heal := 0.0
+## Какая доля глубины следа остаётся потом: болото смыкается, песок осыпается не до конца.
+@export var heal_left := 0.0
 @export_group("")
 
 @export var dust := Color(0.72, 0.52, 0.36, 0.6)

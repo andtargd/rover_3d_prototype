@@ -12,9 +12,12 @@ const SLOTS := 16            # SPAN / SLOT
 const NEAR := 24             # м, сторона мелкой сетки
 const CELL := 0.1            # м, её клетка
 const REACH := 0.2           # м: на столько насыпанный край шире колеса
+const DRY_REACH := 0.5       # м: то же в песке, там ещё и откос
 const OVERLAP := 0.04        # м: полосы заходят друг на друга, чтобы в повороте не было щелей
 const HEAL_STEP := 1.0       # с: затягивающийся след перерисовывают чуть мельче раз в столько
-const FRESH_CELL := 0.3      # м: клетка, в которой новый след не даёт старому рисоваться поверх себя
+const DRY_STEP := 0.3        # с: то же в песке, он осыпается за секунду
+const FRESH_CELL := 0.3125   # м: клетка, в которой новый след не даёт старому рисоваться поверх себя
+const FRESH_SIDE := 128      # SPAN / FRESH_CELL: клетки повторяются вместе с картой следов, иначе их копилось бы всё больше
 const FRESH_LAG := 1.5       # с: передние и задние колёса одной машины - ещё один след
 const WARM_UP := 1.5         # с: сетка видна с начала, чтобы её шейдер собрался в гараже, а не рывком в песке
 
@@ -34,9 +37,23 @@ var _points := PackedVector2Array()
 var _uvs := PackedVector2Array()
 var _marks := PackedColorArray()
 var _indices := PackedInt32Array()
-var _soft: Array[Array] = []         # следы в болоте по порядку: [когда перерисовать, когда затянется, за сколько, откуда, куда, ширина, глубины]
-var _fresh := {}                     # клетка FRESH_CELL -> когда здесь проехали в последний раз
+var _soft: Array[Mark] = []          # следы в болоте по порядку: когда их перерисовать
+var _loose: Array[Mark] = []         # то же в песке
+var _fresh := {}                     # клетка FRESH_CELL -> когда здесь проехали в последний раз и какое колесо
 var _clock := 0.0
+
+## След, который затягивается.
+class Mark:
+	var next: float                  # когда перерисовать
+	var born: float
+	var heal: float                  # за сколько затянется, с
+	var left: float                  # какая доля глубины останется
+	var from: Vector3
+	var to: Vector3
+	var wide: float
+	var deep: Vector2                # глубина в начале и в конце, м
+	var dry: bool                    # песок, а не болото
+	var who: int                     # чьё колесо
 
 func _init(side: int) -> void:
 	_tints = Image.create(side, side, false, Image.FORMAT_RGBA8)
@@ -80,6 +97,8 @@ func setup(heights: PackedFloat32Array) -> void:
 	add_child(_net)
 	for material: ShaderMaterial in [ground, _fine]:
 		material.set_shader_parameter("furrows", _sheet.get_texture())
+		material.set_shader_parameter("grains", load("res://track/sand_grains.res"))
+		material.set_shader_parameter("ripples", load("res://track/sand_ripples.res"))
 
 ## Машина здесь: карта следов и мелкая сетка едут за ней.
 func follow(at: Vector3) -> void:
@@ -100,49 +119,65 @@ func follow(at: Vector3) -> void:
 		for material: ShaderMaterial in [ground, _fine]:
 			material.set_shader_parameter("near_box", corners)
 
-## Продавить канавку по прямой. wide - ширина колеса, глубина в начале и в конце, м; heal - за сколько секунд она затянется, 0 - останется.
-func press(from: Vector3, to: Vector3, wide: float, deep_from: float, deep_to: float, heal := 0.0) -> void:
+## Продавить канавку по прямой. wide - ширина колеса, глубина в начале и в конце, м; earth - что за земля, без неё след остаётся как есть; who - номер колеса.
+func press(from: Vector3, to: Vector3, wide: float, deep_from: float, deep_to: float, earth: SurfaceData = null, who := 0) -> void:
 	_last = Vector2(to.x, to.z)
-	_stamp_line(from, to, wide, deep_from, deep_to)
-	if heal > 0.0:
-		_soft.append([_clock + HEAL_STEP, _clock + heal, heal, from, to, wide, Vector2(deep_from, deep_to)])
-		var cell := _fresh_cell(to)
-		for x in [-1, 0, 1]:
-			for z in [-1, 0, 1]:
-				_fresh[cell + Vector2i(x, z)] = _clock
+	var dry := earth != null and not earth.wet
+	var deep := Vector2(deep_from, deep_to)
+	_stamp_line(from, to, wide, deep, deep if dry else Vector2.ZERO)
+	if earth == null or earth.heal <= 0.0:
+		return
+	var mark := Mark.new()
+	mark.next = _clock + (DRY_STEP if dry else HEAL_STEP)
+	mark.born = _clock
+	mark.heal = earth.heal
+	mark.left = earth.heal_left
+	mark.from = from
+	mark.to = to
+	mark.wide = wide
+	mark.deep = deep
+	mark.dry = dry
+	mark.who = who
+	(_loose if dry else _soft).append(mark)
+	for x in [-1, 0, 1]:
+		for z in [-1, 0, 1]:
+			_fresh[_fresh_cell(to, x, z)] = Vector2(_clock, who)
 
-func _fresh_cell(at: Vector3) -> Vector2i:
-	return Vector2i(roundi(at.x / FRESH_CELL), roundi(at.z / FRESH_CELL))
+func _fresh_cell(at: Vector3, x := 0, z := 0) -> int:
+	return posmod(roundi(at.x / FRESH_CELL) + x, FRESH_SIDE) * FRESH_SIDE + posmod(roundi(at.z / FRESH_CELL) + z, FRESH_SIDE)
 
-## Болото затягивает следы: каждый рисуется поверх себя всё мельче. Перерисованный уходит в конец очереди, поэтому она всегда по времени.
-## Старый след под новым ждёт, пока затянется новый: иначе он раз в секунду проступал бы поверх.
-func _heal() -> void:
+## След затягивается: его рисуют поверх себя всё мельче. Перерисованный уходит в конец очереди, поэтому она всегда по времени,
+## а очередей две: песок осыпается быстро, болото смыкается долго.
+func _heal(marks: Array[Mark], step: float) -> void:
 	var middle := Vector2(_slot) * SLOT
-	while not _soft.is_empty() and _soft[0][0] <= _clock:
-		var mark: Array = _soft.pop_front()
-		var at := Vector2(mark[4].x, mark[4].z)
+	while not marks.is_empty() and marks[0].next <= _clock:
+		var mark: Mark = marks.pop_front()
 		# Уехал за край карты: там уже лежат чужие следы. Метр запаса - на ширину колеса.
-		if maxf(absf(at.x - middle.x), absf(at.y - middle.y)) > SPAN / 2.0 - 1.0:
+		if maxf(absf(mark.to.x - middle.x), absf(mark.to.z - middle.y)) > SPAN / 2.0 - 1.0:
 			continue
-		var newest: float = _fresh.get(_fresh_cell(mark[4]), 0.0)
-		if newest > mark[1] - mark[2] + FRESH_LAG and newest + mark[2] > _clock:
-			mark[0] = _clock + HEAL_STEP
-			_soft.append(mark)
+		var newest: Vector2 = _fresh.get(_fresh_cell(mark.to), Vector2.ZERO)
+		if mark.dry:
+			# Следом прошло другое колесо: дальше осыпается уже его след.
+			if newest.x > mark.born and int(newest.y) != mark.who:
+				continue
+		elif newest.x > mark.born + FRESH_LAG and newest.x + mark.heal > _clock:
+			# Старый след под новым ждёт, пока затянется новый: иначе он раз в секунду проступал бы поверх.
+			mark.next = _clock + step
+			marks.append(mark)
 			continue
-		var left := clampf((mark[1] - _clock) / mark[2], 0.0, 1.0)
-		_stamp_line(mark[3], mark[4], mark[5], mark[6].x * left, mark[6].y * left)
-		if left > 0.0:
-			mark[0] = _clock + HEAL_STEP
-			_soft.append(mark)
-	if _soft.is_empty():
-		_fresh.clear()
+		var part := clampf((_clock - mark.born) / mark.heal, 0.0, 1.0)
+		_stamp_line(mark.from, mark.to, mark.wide, mark.deep * lerpf(1.0, mark.left, part), mark.deep if mark.dry else Vector2.ZERO)
+		if part < 1.0:
+			mark.next = _clock + step
+			marks.append(mark)
 
-func _stamp_line(from: Vector3, to: Vector3, wide: float, deep_from: float, deep_to: float) -> void:
+## deep - глубина в начале и в конце, м; dug - какой она была сначала, если это песок.
+func _stamp_line(from: Vector3, to: Vector3, wide: float, deep: Vector2, dug: Vector2) -> void:
 	var a := Vector2(from.x, from.z)
 	var b := Vector2(to.x, to.z)
 	var way := (b - a).normalized()
 	var scale_to := SIZE / SPAN
-	var reach := wide / 2.0 + REACH
+	var reach := wide / 2.0 + (DRY_REACH if dug != Vector2.ZERO else REACH)
 	var side := way.orthogonal() * reach
 	a -= way * OVERLAP
 	b += way * OVERLAP
@@ -156,7 +191,7 @@ func _stamp_line(from: Vector3, to: Vector3, wide: float, deep_from: float, deep
 			for i in 4:
 				_points.append(corners[i] * scale_to - Vector2(x, y) * SIZE)
 				_uvs.append(Vector2(reach if i % 2 == 0 else -reach, 0))
-				_marks.append(Color((deep_from if i < 2 else deep_to) / DEEP, wide / 2.0, 0))
+				_marks.append(Color((deep.x if i < 2 else deep.y) / DEEP, wide / 2.0, (dug.x if i < 2 else dug.y) / DEEP))
 			_indices.append_array([first, first + 1, first + 2, first + 1, first + 3, first + 2])
 
 ## Стереть то, что въехало в карту с другого края: там следы, оставленные 40 м назад.
@@ -170,6 +205,7 @@ func _clear_new(slot: Vector2i) -> void:
 		_marks.clear()
 		_indices.clear()
 		_soft.clear()
+		_loose.clear()
 		_fresh.clear()
 		press(Vector3.ZERO, Vector3.RIGHT * 0.1, 0.1, 0.0, 0.0) # пустой: шейдер отпечатка собирается сейчас, а не на первом песке
 		_last = Vector2.INF
@@ -184,7 +220,8 @@ func _clear_new(slot: Vector2i) -> void:
 func _process(delta: float) -> void:
 	_warm -= delta
 	_clock += delta
-	_heal()
+	_heal(_soft, HEAL_STEP)
+	_heal(_loose, DRY_STEP)
 	if _wipes.is_empty() and _points.is_empty():
 		return
 	_eraser.queue_redraw()

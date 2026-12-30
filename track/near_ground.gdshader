@@ -10,7 +10,7 @@ uniform sampler2D tints : filter_nearest, hint_default_white;
 varying vec3 world;
 varying vec3 up;
 varying vec3 tint;
-varying float wet;
+varying float kind;
 
 float height(ivec2 cell) {
 	return texelFetch(heights, clamp(cell, ivec2(0), textureSize(heights, 0) - 1), 0).r;
@@ -41,7 +41,7 @@ void vertex() {
 	up = slope(a) * share.x + slope(b) * share.y + slope(c) * share.z;
 	vec4 paint = texelFetch(tints, a, 0) * share.x + texelFetch(tints, b, 0) * share.y + texelFetch(tints, c, 0) * share.z;
 	tint = paint.rgb;
-	wet = 1.0 - paint.a;
+	kind = paint.a;
 	if (!OUTPUT_IS_SRGB) {
 		tint = mix(pow((tint + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), tint * (1.0 / 12.92), lessThan(tint, vec3(0.04045)));
 	}
@@ -51,9 +51,11 @@ void fragment() {
 	vec3 normal = normalize(up);
 	vec3 color = tint;
 	float strength = furrow_fade(world.xz);
-	mark_ground(world.xz, strength, normal, color);
+	float wet = wetness(kind);
+	mark_ground(world.xz, strength, wet, normal, color);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
+	sand_ground(world.xz, CAMERA_POSITION_WORLD - world, sandiness(kind), strength, normal, color, ROUGHNESS, SPECULAR);
 	if (wet > 0.0) {
 		wet_ground(world.xz, wet, strength, normal, color, ROUGHNESS, SPECULAR);
 	}

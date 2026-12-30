@@ -9,4 +9,6 @@ grip = 0.85
 driven_drag = Vector3(1.2, 0.3, 0.2)
 idle_drag = Vector3(2, 0.85, 0.3)
 sink = Vector3(0.2, 0.17, 0.14)
+heal = 1.2
+heal_left = 0.6
 dust = Color(0.88, 0.7, 0.48, 0.9)

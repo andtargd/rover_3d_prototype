@@ -14,6 +14,7 @@ const BRAKE_GRIP := 0.85      # сила тормоза в долях нагру
 const SINK_RATE := 0.3        # м на метр пути: так быстро колесо проваливается в песок и выбирается из него
 const SINK_STILL := 0.03      # м/с: стоячее оседает медленно
 const FURROW_STEP := 0.08     # м: чаще след не рисуем
+const GRIT_TONE := Color(1.0, 0.8, 0.6) # песчинки темнее и рыжее пыли
 
 var data: WheelData
 var travel := 0.25            # подвеска: из крепления оси
@@ -43,6 +44,7 @@ var _spin: Node3D
 var _wide := 0.2            # ширина всех колёс на ступице
 var _dust: CPUParticles3D
 var _splash: CPUParticles3D # вместо пыли там, где мокро
+var _grit: CPUParticles3D   # к пыли там, где колесо проваливается в песок
 var _query := PhysicsRayQueryParameters3D.new()
 var _furrow := Vector4(INF, 0, 0, 0) # докуда нарисован след, w - его глубина там
 var _before := Vector4(INF, 0, 0, 0) # где колесо было шаг назад: на экране оно едет с опозданием, и след не должен его обгонять
@@ -78,6 +80,8 @@ func setup(wheel_data: WheelData, axle: AxleData, bare := false) -> void:
 		add_child(_dust)
 		_splash = Dust.splash(data)
 		add_child(_splash)
+		_grit = Dust.grit(data)
+		add_child(_grit)
 
 ## Проставка между колесом и бортом: труба с фланцем.
 func add_spacer(length: float, color: Color, flange: Color) -> void:
@@ -226,7 +230,7 @@ func _draw_furrow(furrows: Furrows, contact: Vector3, forward: Vector3) -> void:
 	# Боком колесо пашет полосу шире: на длину той части, что в песке.
 	var along := absf(a.direction_to(b).dot(forward))
 	var length := 2.0 * sqrt(maxf(sunk * (2.0 * data.radius - sunk), 0.0))
-	furrows.press(a, b, _wide * along + length * sqrt(maxf(1.0 - along * along, 0.0)), _furrow.w, to.w, earth.heal)
+	furrows.press(a, b, _wide * along + length * sqrt(maxf(1.0 - along * along, 0.0)), _furrow.w, to.w, earth, get_index())
 	_furrow = to
 
 func _lift_furrow() -> void:
@@ -243,8 +247,9 @@ func _update_dust(speed: float) -> void:
 	var wet := earth != null and earth.wet
 	_dust.emitting = speed > 2.5 and not wet
 	_splash.emitting = speed > 2.0 and wet
-	for spray: CPUParticles3D in [_dust, _splash]:
+	_grit.emitting = speed > 2.0 and sunk > 0.02 and not wet
+	for spray: CPUParticles3D in [_dust, _splash, _grit]:
 		if spray.emitting:
 			spray.position.y = _spin.position.y - data.radius * 0.8
 			spray.speed_scale = clampf(speed / 8.0, 0.6, 1.4)
-			spray.color = earth.dust
+			spray.color = earth.dust * GRIT_TONE if spray == _grit else earth.dust

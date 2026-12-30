@@ -17,6 +17,7 @@ func _run() -> void:
 	main.select_route(main.TEST_GROUND)
 	await physics_frame
 	await _check_depths()
+	await _check_crumble()
 	await _check_heal()
 	await _check_window()
 	main.select_route(main.SANDBOX)
@@ -35,6 +36,29 @@ func _check_depths() -> void:
 		check(_depth(car.global_position + behind) == 0.0, "%s: между колёсами ровно" % spot[0])
 		check(_depth(car.global_position - car.global_basis.z * 5.0) == 0.0, "%s: впереди машины следа нет" % spot[0])
 		check(view._net.visible, "%s: мелкая сетка видна" % spot[0])
+
+## Песок осыпается: за секунду след мельчает, но остаётся, и стенка у него не круче, чем лежит сухой песок. Глубина у колеса прежняя.
+func _check_crumble() -> void:
+	await _ride(Vector3(0, 0, 32), 180.0, 2.5)
+	car.freeze = true
+	car.set_physics_process(false)
+	var wheel: Wheel = car.wheels.filter(func(one): return one.is_rear)[0]
+	var spot := wheel.global_position + car.global_basis.z * 1.5
+	var sunk := wheel.sunk
+	var surface: SurfaceData = main.track.surface_at(spot)
+	await create_timer(surface.heal + 0.7).timeout
+	await _read()
+	var left := _depth(spot)
+	check(absf(left - sunk * surface.heal_left) < 0.02, "песок осыпался: %.2f м вместо %.2f" % [left, sunk])
+	var steep := 0.0
+	var step := Furrows.SPAN / Furrows.SIZE
+	for i in range(-12, 12):
+		var across := spot + car.global_basis.x * i * step
+		steep = maxf(steep, absf(_depth(across + car.global_basis.x * step) - _depth(across)) / step)
+	check(steep > 0.1 and steep < tan(deg_to_rad(40.0)), "стенка колеи не круче 40°: %.0f°" % rad_to_deg(atan(steep)))
+	await create_timer(2.0).timeout
+	await _read()
+	check(absf(_depth(spot) - left) < 0.01, "дальше след в песке не мельчает: %.2f м" % _depth(spot))
 
 ## В болоте след затягивается сам: сперва мельчает, потом пропадает.
 func _check_heal() -> void:

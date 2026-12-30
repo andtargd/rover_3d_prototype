@@ -12,4 +12,4 @@
 
 `tz_1_concept_first_draft.docx` рядом с первым планом - его более ранняя версия.
 
-Не планы, поэтому без номера: `mechanics.html` - матрица механик, `sounds.md` и `sounds.html` - список звуков.
+Не планы, поэтому без номера: `mechanics.html` - матрица механик, `sounds.md` и `sounds.html` - список звуков, `sand_journey.md` - разбор песка из Journey и что из него взято.

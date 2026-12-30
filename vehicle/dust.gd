@@ -45,10 +45,30 @@ static func splash(wheel: WheelData) -> CPUParticles3D:
 	drops.initial_velocity_min = 1.5
 	drops.initial_velocity_max = 4.2
 	drops.gravity = Vector3(0, -9.8, 0)
-	drops.scale_amount_min = wheel.radius * 0.14
-	drops.scale_amount_max = wheel.radius * 0.6
+	drops.scale_amount_min = wheel.radius * 0.3
+	drops.scale_amount_max = wheel.radius * 1.1
 	drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return drops
+
+## Песок из-под колеса: зёрна летят вверх и назад и сразу падают.
+static func grit(wheel: WheelData) -> CPUParticles3D:
+	var grit := CPUParticles3D.new()
+	grit.mesh = _puff()
+	grit.amount = 36
+	grit.lifetime = 0.55
+	grit.emitting = false
+	grit.local_coords = false
+	grit.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	grit.emission_sphere_radius = wheel.width * 0.5
+	grit.direction = Vector3(0, 1.0, 0.7)
+	grit.spread = 28.0
+	grit.initial_velocity_min = 1.2
+	grit.initial_velocity_max = 3.6
+	grit.gravity = Vector3(0, -9.8, 0)
+	grit.scale_amount_min = wheel.radius * 0.08
+	grit.scale_amount_max = wheel.radius * 0.3
+	grit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return grit
 
 ## Ржавчина и пыль, что сыплются с настила перегруженного моста. area - ширина и длина моста, м.
 static func crumbs(area: Vector2) -> CPUParticles3D:
@@ -110,6 +130,7 @@ static func _puff() -> QuadMesh:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true # иначе размер частицы не действует и каждая выходит метровой
 	material.vertex_color_use_as_albedo = true
 	material.albedo_texture = texture
 	_mesh = QuadMesh.new()

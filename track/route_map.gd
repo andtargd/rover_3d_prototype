@@ -141,12 +141,12 @@ func _color(point: Vector3, normal: Vector3) -> Color:
 	var tone := _noise.get_noise_2d(point.x * 3.0, point.z * 3.0) + 0.5
 	match _looks[_surface[cell]]:
 		"salt":
-			return Color("d9d2c8").lerp(Color("bfb3a8"), tone)
+			return Color(Color("d9d2c8").lerp(Color("bfb3a8"), tone), HARD)
 		"scree":
-			return Color("7f7468").lerp(Color("978a7b"), clampf(tone + _bump_noise.get_noise_2d(point.x * 4.0, point.z * 4.0), 0.0, 1.0))
+			return Color(Color("7f7468").lerp(Color("978a7b"), clampf(tone + _bump_noise.get_noise_2d(point.x * 4.0, point.z * 4.0), 0.0, 1.0)), HARD)
 		"packed":
 			var road := Color("7d5b45").lerp(Color("8c6850"), tone)
-			return road.lerp(Color("5f4a40"), clampf(_bumps[cell] * 1.6, 0.0, 0.7))
+			return Color(road.lerp(Color("5f4a40"), clampf(_bumps[cell] * 1.6, 0.0, 0.7)), HARD)
 		"shallow_sand":
 			# Светлее дюн, но не до белого, как соль; рябь мелкая, через метр.
 			return Color("cdb07c").lerp(Color("d8bd8b"), tone).darkened(0.09 if int(point.z + point.x * 0.4) % 2 else 0.0)

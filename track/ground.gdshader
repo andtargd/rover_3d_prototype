@@ -6,7 +6,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 varying vec3 world;
 varying vec3 up;
-varying float wet;
+varying float kind;
 
 // Рисуется ли сейчас тень от солнца: у него проекция параллельная, у камеры игры нет.
 bool for_shadow(mat4 projection) {
@@ -19,7 +19,7 @@ void vertex() {
 	}
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	up = NORMAL;
-	wet = 1.0 - COLOR.a; // у болота цвет вершин прозрачный
+	kind = COLOR.a;
 	// Тень рельеф отбрасывает и из-под сетки, но с высоты дна: иначе канавка лежала бы в его тени.
 	if (for_shadow(PROJECTION_MATRIX) && in_near_box(world.xz, 0.0)) {
 		VERTEX.y -= DEEP;
@@ -34,12 +34,15 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 	float strength = furrow_window.z > 0.0 ? furrow_fade(world.xz) : 0.0;
-	if (strength > 0.0 || wet > 0.0) {
+	float wet = wetness(kind);
+	float sand = sandiness(kind);
+	if (strength > 0.0 || wet > 0.0 || sand > 0.0) {
 		vec3 normal = normalize(up);
 		vec3 color = COLOR.rgb;
 		if (strength > 0.0) {
-			mark_ground(world.xz, strength, normal, color);
+			mark_ground(world.xz, strength, wet, normal, color);
 		}
+		sand_ground(world.xz, CAMERA_POSITION_WORLD - world, sand, strength, normal, color, ROUGHNESS, SPECULAR);
 		if (wet > 0.0) {
 			wet_ground(world.xz, wet, strength, normal, color, ROUGHNESS, SPECULAR);
 		}
