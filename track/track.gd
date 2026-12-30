@@ -10,12 +10,14 @@ const DEEP_SAND := preload("res://data/surfaces/deep_sand.tres")
 const LAND: Array[SurfaceData] = [PACKED, ROADSIDE, SHALLOW_SAND, DEEP_SAND] # от мелкого к глубокому: цвет темнеет, соседние переходят друг в друга
 const CHUNK := 70             # сторона куска меша, м
 const HARD := 0.5             # прозрачность цвета у твёрдой земли; у мокрой 0, у песка 1: по ней шейдер рисует рябь или лужи
+const SAND_RISE := 0.12       # м на метр: так полого песок поднимается от твёрдой земли к своей полной глубине
 const SOIL := &"soil"         # группа рельефа: в мосты, скалы и обломки колёса не проваливаются
 
 var half := 90               # полуразмер карты, м
 var furrows: Furrows         # вид колеи; в редакторе и без окна его нет
 var _noise := FastNoiseLite.new()
 var _heights := PackedFloat32Array()
+var _sand := PackedFloat32Array() # м: на сколько песок в клетке лежит выше твёрдой земли; в _heights он уже вошёл
 var _zones: Array[SurfaceZone] = []
 
 func _ready() -> void:
@@ -75,14 +77,24 @@ func surface_at(point: Vector3) -> SurfaceData:
 			return zone.surface
 	return PACKED
 
-## Высота земли в точке (по сетке, с интерполяцией).
+## Высота земли в точке, вместе с песком.
 func ground(x: float, z: float) -> float:
+	return _sample(_heights, x, z)
+
+## На сколько здесь проваливается колесо этого размера, м. В песке - пока под ним есть песок: у края его меньше, и дно выходит вровень с дорогой.
+func sink_at(point: Vector3, surface: SurfaceData, size: int) -> float:
+	if surface.pile() <= 0.0:
+		return surface.sink[size]
+	return _sample(_sand, point.x, point.z) * surface.sink[size] / surface.pile()
+
+## Значение сетки в точке, с интерполяцией.
+func _sample(list: PackedFloat32Array, x: float, z: float) -> float:
 	var side := half * 2 + 1
 	var fx := clampf(x + half, 0.0, side - 1.001)
 	var fz := clampf(z + half, 0.0, side - 1.001)
 	var i := int(fz) * side + int(fx)
 	var tx := fx - int(fx)
-	return lerpf(lerpf(_heights[i], _heights[i + 1], tx), lerpf(_heights[i + side], _heights[i + side + 1], tx), fz - int(fz))
+	return lerpf(lerpf(list[i], list[i + 1], tx), lerpf(list[i + side], list[i + side + 1], tx), fz - int(fz))
 
 func _dunes(x: float, z: float) -> float:
 	return _noise.get_noise_2d(x, z)
@@ -104,6 +116,43 @@ func _make_heights() -> void:
 		for i in range(1, side - 1):
 			var c := j * side + i
 			_heights[c] = raw[c] * 0.4 + (raw[c - 1] + raw[c + 1] + raw[c - side] + raw[c + side]) * 0.15 + _detail(i - half, j - half)
+	_pour_sand()
+
+## Насыпать песок на готовый рельеф: на твёрдой земле его нет, дальше он набирает глубину по SAND_RISE.
+func _pour_sand() -> void:
+	var side := half * 2 + 1
+	var pile := _piles()
+	# Два прохода туда и обратно: толщина не больше, чем у соседа плюс подъём на шаг.
+	var slant := SAND_RISE * sqrt(2.0)
+	for j in range(1, side - 1):
+		for i in range(1, side - 1):
+			var c := j * side + i
+			if pile[c] > 0.0:
+				pile[c] = minf(pile[c], minf(minf(pile[c - 1], pile[c - side]) + SAND_RISE, minf(pile[c - side - 1], pile[c - side + 1]) + slant))
+	for j in range(side - 2, 0, -1):
+		for i in range(side - 2, 0, -1):
+			var c := j * side + i
+			if pile[c] > 0.0:
+				pile[c] = minf(pile[c], minf(minf(pile[c + 1], pile[c + side]) + SAND_RISE, minf(pile[c + side + 1], pile[c + side - 1]) + slant))
+	# Сглаживание скругляет подошву и верх откоса, на твёрдую землю песок не заходит.
+	_sand = pile.duplicate()
+	for j in range(1, side - 1):
+		for i in range(1, side - 1):
+			var c := j * side + i
+			if pile[c] > 0.0:
+				_sand[c] = pile[c] * 0.4 + (pile[c - 1] + pile[c + 1] + pile[c - side] + pile[c + side]) * 0.15
+	for c in side * side:
+		_heights[c] += _sand[c]
+
+## Полная толщина песка по клеткам, м.
+func _piles() -> PackedFloat32Array:
+	var side := half * 2 + 1
+	var list := PackedFloat32Array()
+	list.resize(side * side)
+	for i in side * side:
+		@warning_ignore("integer_division")
+		list[i] = surface_at(to_global(Vector3(i % side - half, 0, i / side - half))).pile()
+	return list
 
 func _make_terrain() -> void:
 	var side := half * 2 + 1

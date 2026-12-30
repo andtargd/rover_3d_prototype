@@ -13,6 +13,7 @@ const ANTI_ROLL := 0.5        # то же для боковой силы: кре
 const BRAKE_GRIP := 0.85      # сила тормоза в долях нагрузки
 const SINK_RATE := 0.3        # м на метр пути: так быстро колесо проваливается в песок и выбирается из него
 const SINK_STILL := 0.03      # м/с: стоячее оседает медленно
+const BED_STEP := 0.5         # м: на таком расстоянии меряем наклон дна под песком
 const FURROW_STEP := 0.08     # м: чаще след не рисуем
 const GRIT_TONE := Color(1.0, 0.8, 0.6) # песчинки темнее и рыжее пыли
 
@@ -143,7 +144,11 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 	surface = track.surface_at(contact)
 	earth = surface
 	var soil: bool = hit.collider.is_in_group(Track.SOIL)
-	var depth := minf(surface.sink[data.size_class()], room) if soil else 0.0
+	var depth := _depth_at(track, contact) if soil else 0.0
+	if depth > 0.0: # стоит на дне, а не на откосе песка: иначе у дороги откос выталкивал бы колесо назад
+		var slope := Vector3(_depth_at(track, contact + Vector3.RIGHT * BED_STEP) - _depth_at(track, contact + Vector3.LEFT * BED_STEP), 0.0,
+			_depth_at(track, contact + Vector3.BACK * BED_STEP) - _depth_at(track, contact + Vector3.FORWARD * BED_STEP)) / (2.0 * BED_STEP)
+		normal = (normal / normal.y + slope).normalized()
 	sunk = move_toward(sunk, depth, (body.linear_velocity.length() * SINK_RATE + SINK_STILL) * dt)
 	compression = travel + data.radius - (contact - hub).dot(-up) - sunk
 	if Ruts.fits(surface) and ruts.leads(contact, ruts.way):
@@ -214,6 +219,11 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 		_lift_furrow()
 	_place_visual(0.0 if locked else v_long * dt)
 	_update_dust(velocity.length() + (4.0 if sliding and velocity.length() > 1.0 else 0.0))
+
+## На сколько колесо провалилось бы в этой точке, если земля там та же, м.
+func _depth_at(track: Node, at: Vector3) -> float:
+	var size := data.size_class()
+	return minf(track.sink_at(at, surface, size) if track is Track else surface.sink[size], room)
 
 ## Продолжить след до того места, где колесо было шаг назад.
 func _draw_furrow(furrows: Furrows, contact: Vector3, forward: Vector3) -> void:

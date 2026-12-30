@@ -122,6 +122,14 @@ func surface_at(point: Vector3) -> SurfaceData:
 		return PACKED # мост или обломок
 	return _surfaces[_surface[_cell(point.x, point.z)]]
 
+func _piles() -> PackedFloat32Array:
+	var deep := _surfaces.map(func(surface): return surface.pile())
+	var list := PackedFloat32Array()
+	list.resize(_surface.size())
+	for i in _surface.size():
+		list[i] = deep[_surface[i]]
+	return list
+
 func _shape(x: float, z: float) -> float:
 	var cell := _cell(x, z)
 	var wave := _noise.get_noise_2d(x, z)

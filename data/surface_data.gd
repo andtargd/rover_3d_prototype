@@ -32,6 +32,10 @@ extends Resource
 func is_soft() -> bool:
 	return idle_drag != Vector3.ZERO
 
+## На сколько песок насыпан выше твёрдой земли, м: на глубину самого узкого колеса, поэтому ниже дороги не уходит никто. Болото не насыпано.
+func pile() -> float:
+	return 0.0 if wet else sink.x
+
 func rolling_for(wheel: WheelData, driven: bool) -> float:
 	if is_soft():
 		return (driven_drag if driven else idle_drag)[wheel.size_class()]

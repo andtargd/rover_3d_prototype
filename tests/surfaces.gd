@@ -98,7 +98,7 @@ func _crosses_on_map(build: BuildData, ground: int) -> bool:
 	car.handbrake = false
 	if car.wheels.any(func(wheel): return wheel.surface != GROUNDS[ground]):
 		check(false, "%s стоит мимо площадки «%s»" % [build.title, GROUNDS[ground].title])
-	await drive(START, 1, 0, func():
+	await drive(START + 1.0, 1, 0, func(): # секунда сверх плиты: стоит у откоса песка, перегруженный автобус трогается еле-еле
 		hold_line(true, at.x, 180)
 		return car.global_position.z > at.y + CLEAR)
 	for wheel in car.wheels:
@@ -138,9 +138,36 @@ func _check_roadside() -> void:
 					if found != due:
 						wrong.append("%s %s: %s" % [road.name, at, found.title])
 	check(seen.size() == 2 and wrong.is_empty(), "у дорог проверено %s, не на месте %d %s" % [seen, wrong.size(), wrong.slice(0, 5)])
+	_check_rise()
 	for surface: SurfaceData in GROUNDS + [RouteMap.ROADSIDE, Ruts.new().ground]:
 		check(RideSound.GROUNDS.has(surface.key()), "звук качения: %s" % surface.title)
 		check(surface in [RouteMap.ROADSIDE, Ruts.new().ground] or MapPanel.LINES.has(surface.key()), "цвет на карте: %s" % surface.title)
+
+## Песок насыпан поверх дороги: на твёрдой земле и в болоте его нет, вдали он полной глубины, между ними пологий откос. Ниже дороги не уходит ни одно колесо.
+func _check_rise() -> void:
+	var track: RouteMap = main.track
+	var side := track.half * 2 + 1
+	var spilled := 0
+	var full := 0
+	var steep := 0.0
+	var below := 0.0
+	for i in range(side, side * (side - 2)): # крайний ряд клеток не насыпают, он за бортом карты
+		var x := i % side
+		if x == 0 or x >= side - 2:
+			continue
+		var surface: SurfaceData = track._surfaces[track._surface[i]]
+		var sand := track._sand[i]
+		spilled += int(surface.pile() == 0.0 and sand != 0.0)
+		full += int(surface == Master.DEEP and is_equal_approx(sand, 0.4))
+		steep = maxf(steep, maxf(absf(track._sand[i + 1] - sand), absf(track._sand[i + side] - sand)))
+		if surface.pile() > 0.0:
+			@warning_ignore("integer_division")
+			var at := Vector3(x - track.half, 0, i / side - track.half)
+			for size in 3:
+				below = maxf(below, track.sink_at(at, surface, size) - sand)
+	check(spilled == 0 and full > 10000, "песок насыпан рядом с дорогой, а не на неё: лишних клеток %d, полной глубины %d" % [spilled, full])
+	check(steep > 0.05 and steep < 0.15, "откос песка пологий: круче всего %.0f см на метр" % (steep * 100.0))
+	check(below < 0.001, "колёса не уходят ниже дороги")
 
 ## Сколько метров до края ближайшей другой дороги.
 func _nearest_other(lines: Dictionary, road: Road, at: Vector3) -> float:
