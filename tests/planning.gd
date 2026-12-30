@@ -57,8 +57,9 @@ func _check_yards(towns: Array[Settlement]) -> void:
 		var high := -INF
 		for i in 16:
 			var at := town.position + Vector3(sin(i * TAU / 16), 0, cos(i * TAU / 16)) * 13.0
-			low = minf(low, main.track.ground(at.x, at.z))
-			high = maxf(high, main.track.ground(at.x, at.z))
+			var bed: float = main.track.ground(at.x, at.z) - main.track._sample(main.track._sand, at.x, at.z) # без песка: он заходит во двор по песчаной дороге
+			low = minf(low, bed)
+			high = maxf(high, bed)
 		var roads: Array = main.track.find_children("*", "Road").filter(func(road):
 			return [road.points()[0], road.points()[-1]].any(func(tip): return tip.distance_to(town.position) < 12.0))
 		var kinds := {}
