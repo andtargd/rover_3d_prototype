@@ -14,7 +14,7 @@ const CRASH_GAP := 0.25      # с, повторный удар слабее пр
 const BOTTOM := 0.9         # доля хода подвески, с которой слышен отбойник
 const LANDING := 2.5         # м/с вниз, с такого приземления тоже
 const TOWN_REACH := 45.0     # м от границы двора, дальше посёлка не слышно
-const GROUNDS := {"packed": "packed", "roadside": "sand", "rut": "sand", "shallow_sand": "sand", "deep_sand": "sand", "swamp": "sand", "salt": "salt", "scree": "sand"} # файл поверхности -> петля качения
+const GROUNDS := {"packed": "packed", "roadside": "sand", "rut": "sand", "shallow_sand": "sand", "deep_sand": "sand", "swamp": "swamp", "salt": "salt", "scree": "sand"} # файл поверхности -> петля качения
 
 var driving := false         # идёт заезд: игрок управляет машиной
 var garage := true           # в гараже мотор заглушен
@@ -162,7 +162,7 @@ func _wheels() -> void:
 		_flying[i] = not wheel.grounded
 		if not wheel.grounded:
 			continue
-		var ground: String = GROUNDS[wheel.surface.key()]
+		var ground: String = GROUNDS[wheel.earth.key()]
 		var on := "wheels/roll_" + ("bridge" if wheel.on_bridge else ground)
 		roll[on] = roll.get(on, 0.0) + share
 		if not wheel.sliding:
@@ -170,6 +170,8 @@ func _wheels() -> void:
 		var slide := "wheels/skid_dirt"
 		if ground == "sand" and speed < 3.0:
 			slide = "wheels/spin_sand"
+		elif ground == "swamp":
+			slide = "wheels/spin_swamp"
 		elif ground == "salt":
 			slide = "wheels/skid_salt"
 		elif wheel.on_bridge or _in_town:

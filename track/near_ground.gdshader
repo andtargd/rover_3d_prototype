@@ -10,6 +10,7 @@ uniform sampler2D tints : filter_nearest, hint_default_white;
 varying vec3 world;
 varying vec3 up;
 varying vec3 tint;
+varying float wet;
 
 float height(ivec2 cell) {
 	return texelFetch(heights, clamp(cell, ivec2(0), textureSize(heights, 0) - 1), 0).r;
@@ -38,7 +39,9 @@ void vertex() {
 	VERTEX = vec3(at.x, ground + furrow(at) * edge, at.y);
 	world = VERTEX;
 	up = slope(a) * share.x + slope(b) * share.y + slope(c) * share.z;
-	tint = texelFetch(tints, a, 0).rgb * share.x + texelFetch(tints, b, 0).rgb * share.y + texelFetch(tints, c, 0).rgb * share.z;
+	vec4 paint = texelFetch(tints, a, 0) * share.x + texelFetch(tints, b, 0) * share.y + texelFetch(tints, c, 0) * share.z;
+	tint = paint.rgb;
+	wet = 1.0 - paint.a;
 	if (!OUTPUT_IS_SRGB) {
 		tint = mix(pow((tint + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), tint * (1.0 / 12.92), lessThan(tint, vec3(0.04045)));
 	}
@@ -47,9 +50,13 @@ void vertex() {
 void fragment() {
 	vec3 normal = normalize(up);
 	vec3 color = tint;
-	mark_ground(world.xz, furrow_fade(world.xz), normal, color);
-	NORMAL = normalize((VIEW_MATRIX * vec4(normal, 0.0)).xyz);
-	ALBEDO = color;
+	float strength = furrow_fade(world.xz);
+	mark_ground(world.xz, strength, normal, color);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
+	if (wet > 0.0) {
+		wet_ground(world.xz, wet, strength, normal, color, ROUGHNESS, SPECULAR);
+	}
+	NORMAL = normalize((VIEW_MATRIX * vec4(normal, 0.0)).xyz);
+	ALBEDO = color;
 }

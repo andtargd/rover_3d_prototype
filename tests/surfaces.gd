@@ -121,6 +121,8 @@ func _check_roadside() -> void:
 	for road: Road in main.track.find_children("*", "Road"):
 		lines[road] = road.points()
 	for road: Road in lines:
+		if road.surface.wet: # болото шире дороги, обочины у него нет
+			continue
 		var points: PackedVector3Array = lines[road]
 		for i in range(4, points.size() - 5, 4):
 			var way := (points[i + 1] - points[i - 1]).normalized()

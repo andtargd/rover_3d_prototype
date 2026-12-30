@@ -206,6 +206,7 @@ func _physics_process(delta: float) -> void:
 	for wheel in wheels:
 		var share := clampf(force / driven, -wheel.max_drive, wheel.max_drive) if wheel.driven else 0.0
 		wheel.simulate(self, track, delta, share, brake, handbrake and wheel.is_rear, _steer)
+	_press_bridge()
 
 	if track is Track and track.furrows:
 		track.furrows.follow(global_position)
@@ -217,6 +218,15 @@ func _physics_process(delta: float) -> void:
 	_follow_rut()
 	_count_stuck(delta)
 	_move_links()
+
+## Мост держит машину целиком, даже если на нём пока одна ось.
+func _press_bridge() -> void:
+	var decks := {}
+	for wheel in wheels:
+		if wheel.deck and wheel.grounded:
+			decks[wheel.deck] = true
+	for deck: Bridge in decks:
+		deck.carry(total_mass())
 
 ## Куда машина едет, а стоячая - куда пробует тронуться.
 func _heading() -> Vector2:

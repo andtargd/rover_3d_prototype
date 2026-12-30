@@ -27,6 +27,8 @@ const DELIVERY := 5
 const WASTELAND := 6    # от DELIVERY и дальше - карты с заказами, прогресс у них общий
 const STOP_SPEED := 5.0 # км/ч, быстрее заказы не открыть
 const PICK_TIME := 0.6    # с, столько держать G на каждый ящик
+const BRIDGE_NEAR := 60.0 # м до слабого моста, с которых о нём предупреждают
+const BRIDGE_UNDER := 4.5 # м: ниже настила на столько - машина едет под мостом
 const GUARD := 34.0     # м, ближе к посёлку зомби не подпускает охрана
 
 @onready var track: Track = $Track
@@ -54,6 +56,7 @@ var route: Array[Checkpoint] = []  # точки по порядку; в своб
 var next_point := 1                # какую точку надо пройти следующей
 var started := false               # часы идут с первого нажатия газа
 var finished := false
+var _weak_bridges: Array = []      # мосты карты, у которых есть предел
 var picking := 0.0                 # сколько секунд игрок держит G у ящика
 
 func _enter_tree() -> void:
@@ -120,6 +123,7 @@ func select_route(index: int) -> void:
 func _connect_track() -> void:
 	for point in track.find_children("*", "Checkpoint"):
 		point.reached.connect(_on_checkpoint)
+	_weak_bridges = track.find_children("*", "Bridge").filter(func(bridge): return bridge.limit > 0.0)
 	dispatcher.net = RoadNet.new(track) if track.settlements() else null
 	_pick_route()
 
@@ -263,6 +267,33 @@ func _pick_hint() -> String:
 		return "Остановитесь, чтобы подобрать ящик"
 	return "Подбираю: %d%%" % roundi(picking / PICK_TIME * 100.0) if picking > 0.0 else "Держите G: подобрать ящик, рядом %d" % near
 
+## Предупредить о мосте впереди, который машину не выдержит или уже обрушен.
+func _bridge_hint() -> String:
+	if finished:
+		return ""
+	var nose := -vehicle.global_basis.z
+	for bridge: Bridge in _weak_bridges:
+		if bridge.state != Bridge.State.FALLEN and bridge.holds(vehicle.total_mass()):
+			continue
+		for end: Vector3 in bridge.ends():
+			var way := end - vehicle.global_position
+			var across := bridge.global_position - end
+			if Vector2(way.x, way.z).length() > BRIDGE_NEAR or absf(way.y) > BRIDGE_UNDER or nose.dot(way.normalized()) < 0.5 or nose.dot(across.normalized()) < 0.5:
+				continue
+			if bridge.state == Bridge.State.FALLEN:
+				return "Мост обрушен, ищите объезд. Его починят, когда вы остановитесь в посёлке"
+			return "Мост держит %s, у вас %s" % [Bridge.tons(bridge.limit), Bridge.tons(vehicle.total_mass(), true)]
+	return ""
+
+## Пока игрок стоит в посёлке, обрушенные мосты чинят.
+func _repair_bridges(aloud: bool) -> void:
+	var broken := _weak_bridges.filter(func(bridge): return bridge.state == Bridge.State.FALLEN)
+	for bridge: Bridge in broken:
+		bridge.repair()
+	if broken and aloud:
+		Sound.play("garage/plough")
+		hud.notice("Мост починили" if broken.size() == 1 else "Мосты починили")
+
 func _on_expired(order: Order) -> void:
 	Sound.play("ui/warning")
 	hud.notice("Срок вышел: %s, %s. Премия тает" % [order.to.title, order.goods.to_lower()])
@@ -344,6 +375,7 @@ func _rebuild(new_build: BuildData) -> void:
 		dispatcher.attach(vehicle.cargo)
 	else:
 		dispatcher.setup(track.settlements(), vehicle.cargo)
+		_repair_bridges(false)
 		checkpoint = route[0]
 		last_stop = checkpoint.global_transform
 		next_point = 1
@@ -367,6 +399,7 @@ func _physics_process(delta: float) -> void:
 		horde.guard(town.global_position, GUARD)
 		if not garage.visible and vehicle.speed_kmh() <= STOP_SPEED:
 			_note_stop()
+			_repair_bridges(true)
 	ride.driving = not (garage.visible or finished or orders.visible or map.visible or cheats.visible)
 	if not ride.driving:
 		vehicle.throttle = 0.0
@@ -386,6 +419,10 @@ func _physics_process(delta: float) -> void:
 func _process(_delta: float) -> void:
 	if hud.visible:
 		hud.pick_hint = _pick_hint()
+		var warning := _bridge_hint()
+		if warning and not hud.bridge_hint:
+			Sound.play("ui/warning")
+		hud.bridge_hint = warning
 		hud.show_state(vehicle, time, next_checkpoint(), camera, horde)
 		if dispatcher.towns:
 			hud.show_delivery(vehicle, dispatcher, camera, STOP_SPEED, orders.visible, career)

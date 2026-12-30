@@ -18,6 +18,7 @@ const CALM := Color("ffc266")
 const LATE := Color("ff6a4d")
 const KEYS := "WASD или стрелки: езда · Пробел: ручник · Мышь: осмотреться · M: карта\nR: %s · Backspace: заново · %s"
 var pick_hint := ""          # про упавшие ящики рядом, пишет main.gd
+var bridge_hint := ""        # про мост впереди, который машину не держит, пишет main.gd
 var _notice := ""
 var _notice_until := 0
 
@@ -82,7 +83,7 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 ## home - куда вернёт R.
 func _hint(vehicle: Vehicle, home: String) -> String:
 	if not vehicle.is_lying():
-		return "\n".join([_stuck_hint(vehicle, home), pick_hint].filter(func(line): return line != ""))
+		return "\n".join([bridge_hint, _stuck_hint(vehicle, home), pick_hint].filter(func(line): return line != ""))
 	return "Машина упала. Заново нажмите и держите руль %s и газ (%s + W)" % (["вправо", "D"] if vehicle.righting_side() > 0.0 else ["влево", "A"])
 
 func _stuck_hint(vehicle: Vehicle, home: String) -> String:

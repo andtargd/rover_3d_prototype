@@ -4,6 +4,7 @@ extends "res://tests/approaches.gd"
 
 const APART := 90.0          # м от третьего города до прямой между двумя другими
 const DETOUR := 1.25         # во столько раз дольше заехать по пути в третий город
+const SHORTCUT := 1.15       # тем, кто срезает болотом: Солёный Брод им ближе к Эстакаде, но заезд туда всё равно крюк
 
 func _run() -> void:
 	main = load("res://main.tscn").instantiate()
@@ -85,7 +86,7 @@ func _check_detour(net: RoadNet, title: String, skill: RoadNet.Skill) -> void:
 			if ratio < least:
 				least = ratio
 				who = "%s - %s - %s" % [net.towns[pair[0]].title, net.towns[c].title, net.towns[pair[1]].title]
-	check(through == 0 and least >= DETOUR, "%s: путей через третий город %d, самый выгодный заезд по пути дольше в %.2f раза (%s)" % [title, through, least, who])
+	check(through == 0 and least >= (SHORTCUT if skill.swamp > 0.5 else DETOUR), "%s: путей через третий город %d, самый выгодный заезд по пути дольше в %.2f раза (%s)" % [title, through, least, who])
 
 ## Лучшая дорога в город зависит от машины.
 func _check_choice(net: RoadNet, skills: Array) -> void:

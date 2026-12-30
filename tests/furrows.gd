@@ -17,6 +17,7 @@ func _run() -> void:
 	main.select_route(main.TEST_GROUND)
 	await physics_frame
 	await _check_depths()
+	await _check_heal()
 	await _check_window()
 	main.select_route(main.SANDBOX)
 	await physics_frame
@@ -25,8 +26,8 @@ func _run() -> void:
 
 ## Глубина канавки на карте - та, на которую провалилось колесо, рядом земля не тронута.
 func _check_depths() -> void:
-	for spot: Array in [["неглубокий песок", -46.0, 0.04], ["глубокий песок", 0.0, 0.14]]:
-		await _ride(Vector3(spot[1], 0, 32), 180.0, 2.5)
+	for spot: Array in [["неглубокий песок", -46.0, 0.04, 32], ["глубокий песок", 0.0, 0.14, 32], ["болото", 42.0, 0.2, 53]]:
+		await _ride(Vector3(spot[1], 0, spot[3]), 180.0, 2.5)
 		var rear := car.wheels.filter(func(wheel): return wheel.is_rear)
 		var behind := car.global_basis.z * 1.5
 		var deep: Array = rear.map(func(wheel): return _depth(wheel.global_position + behind))
@@ -34,6 +35,23 @@ func _check_depths() -> void:
 		check(_depth(car.global_position + behind) == 0.0, "%s: между колёсами ровно" % spot[0])
 		check(_depth(car.global_position - car.global_basis.z * 5.0) == 0.0, "%s: впереди машины следа нет" % spot[0])
 		check(view._net.visible, "%s: мелкая сетка видна" % spot[0])
+
+## В болоте след затягивается сам: сперва мельчает, потом пропадает.
+func _check_heal() -> void:
+	await _ride(Vector3(42, 0, 53), 180.0, 2.5)
+	car.freeze = true
+	car.set_physics_process(false)
+	var spot: Vector3 = car.wheels.filter(func(wheel): return wheel.is_rear)[0].global_position + car.global_basis.z * 1.5
+	var was := _depth(spot)
+	var heal: float = main.track.surface_at(spot).heal
+	Engine.time_scale = 6.0
+	await create_timer(heal * 0.5).timeout
+	await _read()
+	var half := _depth(spot)
+	await create_timer(heal * 0.7).timeout
+	await _read()
+	Engine.time_scale = 1.0
+	check(was > 0.15 and half < was * 0.75 and half > 0.02 and _depth(spot) < 0.01, "след в болоте затягивается: %.2f, через %.0f с %.2f, потом %.2f м" % [was, heal * 0.5, half, _depth(spot)])
 
 ## Карта едет за машиной: оставшееся в ней не сдвигается, въехавшее с другого края - чистое.
 func _check_window() -> void:

@@ -16,6 +16,10 @@ extends Resource
 @export var idle_drag := Vector3.ZERO
 ## На сколько колесо проваливается, м: x - мото, y - легковое, z - джип. Просвет меньше на столько же.
 @export var sink := Vector3.ZERO
+## Мокрая: блестит, стоят лужи и трава, вместо пыли летят брызги.
+@export var wet := false
+## За сколько секунд затягивается след колеса; 0 - остаётся.
+@export var heal := 0.0
 @export_group("")
 
 @export var dust := Color(0.72, 0.52, 0.36, 0.6)

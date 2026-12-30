@@ -41,7 +41,7 @@ func key(code: Key) -> void:
 func _files() -> void:
 	print("== Файлы")
 	var code := ""
-	for folder in ["", "audio", "delivery", "garage", "ui", "vehicle", "zombies"]:
+	for folder in ["", "audio", "delivery", "garage", "track", "ui", "vehicle", "zombies"]:
 		for file in DirAccess.get_files_at("res://" + folder):
 			if file.ends_with(".gd"):
 				code += FileAccess.get_file_as_string("res://".path_join(folder).path_join(file))
@@ -53,14 +53,14 @@ func _files() -> void:
 		code += "\"wheels/roll_%s\"" % ground
 	var names: Array = main.sound._files.keys()
 	var idle := names.filter(func(n): return not code.contains("\"%s\"" % n))
-	check(names.size() == 79 and idle.is_empty(), "звуков %d, не используются: %s" % [names.size(), idle])
+	check(names.size() == 83 and idle.is_empty(), "звуков %d, не используются: %s" % [names.size(), idle])
 	var pattern := RegEx.create_from_string("\"((?:engine|wheels|crash|cargo|zombie|plough|garage|delivery|route|ambience|ui)/[a-z_]+[a-z])\"")
 	var wrong := pattern.search_all(code).map(func(m): return m.get_string(1)).filter(func(n): return n not in names)
 	check(wrong.is_empty(), "в коде нет имён без файла: %s" % [wrong])
 	await wait(3.0)
-	check(main.sound._queue.is_empty() and main.sound._streams.size() == 130, "загружено файлов: %d" % main.sound._streams.size())
+	check(main.sound._queue.is_empty() and main.sound._streams.size() == 136, "загружено файлов: %d" % main.sound._streams.size())
 	var loops: Array = main.sound._streams.keys().filter(func(p): return main.sound._streams[p].loop)
-	check(loops.size() == 19, "петель: %d" % loops.size())
+	check(loops.size() == 21, "петель: %d" % loops.size())
 	# В браузере петли узнаются по длительности: у разовых звуков она не должна совпасть.
 	var spans := loops.map(func(p): return roundi(main.sound._streams[p].get_length() * 1000.0))
 	var same: Array = main.sound._streams.keys().filter(func(p): return p not in loops and roundi(main.sound._streams[p].get_length() * 1000.0) in spans)
@@ -97,6 +97,13 @@ func _ride() -> void:
 	await spawn(APC, 0, 40, 180)
 	await drive(0.4, 1, 0)
 	print("       трогается в песке: буксование %.2f" % level("wheels/spin_sand"))
+	await spawn(APC, 42, 56, 180)
+	await drive(2.5, 1, 0)
+	levels(["wheels/roll_swamp"], "болото")
+	await spawn(0, 42, 56, 180)
+	await drive(2.5, 1, 0)
+	levels(["wheels/spin_swamp"], "буксует в болоте")
+	check(car.wheels.any(func(wheel): return wheel.earth.wet), "под колёсами болото")
 	await spawn(0, 0, 0)
 	car.global_position.y += 2.5
 	Sound.heard.clear()
@@ -294,6 +301,13 @@ func _delivery() -> void:
 	push(8.0)
 	await wait(0.7)
 	levels(["wheels/roll_bridge"], "мост")
+	Sound.heard.clear()
+	bridge.limit = 1000.0
+	bridge.carry(950.0)
+	heard(["crash/bridge_creak"], "мост скрипит под пределом")
+	bridge.carry(1100.0)
+	await wait(1.8)
+	heard(["crash/bridge_fall"], "мост рухнул")
 	car.place(Vector3(68, main.track.ground(68, 77), 77), Basis(Vector3.UP, -PI / 2.0))
 	push(12.0)
 	car.handbrake = true

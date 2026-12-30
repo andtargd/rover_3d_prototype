@@ -30,6 +30,48 @@ static func make(wheel: WheelData) -> CPUParticles3D:
 	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return dust
 
+## Брызги болота: комья грязи летят вверх и падают обратно.
+static func splash(wheel: WheelData) -> CPUParticles3D:
+	var drops := CPUParticles3D.new()
+	drops.mesh = _puff()
+	drops.amount = 26
+	drops.lifetime = 0.7
+	drops.emitting = false
+	drops.local_coords = false
+	drops.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	drops.emission_sphere_radius = wheel.width * 0.6
+	drops.direction = Vector3.UP
+	drops.spread = 42.0
+	drops.initial_velocity_min = 1.5
+	drops.initial_velocity_max = 4.2
+	drops.gravity = Vector3(0, -9.8, 0)
+	drops.scale_amount_min = wheel.radius * 0.14
+	drops.scale_amount_max = wheel.radius * 0.6
+	drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return drops
+
+## Ржавчина и пыль, что сыплются с настила перегруженного моста. area - ширина и длина моста, м.
+static func crumbs(area: Vector2) -> CPUParticles3D:
+	var crumbs := CPUParticles3D.new()
+	crumbs.mesh = _puff()
+	crumbs.amount = 60
+	crumbs.lifetime = 1.2
+	crumbs.emitting = false
+	crumbs.one_shot = true
+	crumbs.explosiveness = 0.7
+	crumbs.local_coords = false
+	crumbs.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	crumbs.emission_box_extents = Vector3(area.x / 2.0, 0.1, area.y / 2.0)
+	crumbs.direction = Vector3.DOWN
+	crumbs.spread = 12.0
+	crumbs.initial_velocity_max = 0.6
+	crumbs.gravity = Vector3(0, -4.0, 0)
+	crumbs.scale_amount_min = 0.12
+	crumbs.scale_amount_max = 0.5
+	crumbs.color = Color(0.55, 0.36, 0.24, 0.8)
+	crumbs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return crumbs
+
 ## Дым из мотора повреждённой машины.
 static func smoke() -> CPUParticles3D:
 	var smoke := CPUParticles3D.new()

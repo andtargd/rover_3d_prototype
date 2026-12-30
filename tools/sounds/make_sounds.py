@@ -149,6 +149,21 @@ def _(rng, i):
     return soft + noise(rng, n, 60, 220, -3) * 0.6 + noise(rng, n, 3000, 9000, -2) * 0.10 * (1 + 0.8 * wobble(rng, n, 5, 50))
 
 
+@sound("wheels/roll_swamp", "Качение по болоту: жижа чавкает и хлюпает под колёсами", loop=True, db=-23)
+def _(rng, i):
+    n = secs(5)
+    mud = noise(rng, n, 90, 700, -5, 1) * (1 + 0.6 * wobble(rng, n, 6, 34))
+    x = mud * 0.5
+    for k in range(46):                              # пузыри и чмоканье: короткий тон ползёт вверх
+        m = secs(rng.uniform(0.05, 0.14))
+        t = times(m)
+        low = rng.uniform(150, 420)
+        tone = np.sin(2 * np.pi * (low * t + low * rng.uniform(1.5, 4.0) * t * t / t[-1] / 2))
+        smack = band(tone + rng.standard_normal(m) * 0.5, 120, 2400) * np.sin(np.pi * t / t[-1]) ** 1.5
+        x[(secs(k * 5 / 46 + rng.normal(0, 0.03)) + np.arange(m)) % n] += smack * rng.uniform(0.8, 2.6)
+    return x + grains(rng, n, 160, 900, 5200, 0.004) * 1.1
+
+
 @sound("wheels/roll_salt", "Качение по соляной корке: сухой хруст", loop=True, db=-24)
 def _(rng, i):
     n = secs(5)
@@ -203,6 +218,15 @@ def _(rng, i):
     pulse = 0.55 + 0.45 * np.sin(2 * np.pi * 44 * np.arange(n) / n) ** 2
     spray = noise(rng, n, 900, 8000, -2, 1) * pulse * (1 + 0.3 * wobble(rng, n, 5, 60))
     return spray + noise(rng, n, 80, 600, -4) * pulse * 0.9
+
+
+@sound("wheels/spin_swamp", "Колёса буксуют в болоте: грязь летит комьями", loop=True, db=-21)
+def _(rng, i):
+    n = secs(4)
+    pulse = 0.4 + 0.6 * np.sin(2 * np.pi * 26 * np.arange(n) / n) ** 2
+    slop = noise(rng, n, 120, 1500, -4, 1) * pulse * (1 + 0.4 * wobble(rng, n, 4, 40))
+    drops = grains(rng, n, 260, 700, 4800, 0.005)
+    return slop + drops / drops.std() * 0.55 * pulse
 
 
 @sound("wheels/handbrake_on", "Ручник затянут (нажат пробел)", KEN, db=-20)
@@ -260,6 +284,28 @@ def _(rng, i):
     base = [118, 146, 97][i]
     ring = modes(rng, n, [base * k for k in (1, 1.59, 2.14, 2.65, 3.5, 4.6, 6.1)], 0.34, [1, 0.9, 0.7, 0.6, 0.45, 0.3, 0.2], 0.03)
     return mix((sample(f"impact_plate_medium_00{i}", 0.6), 1.0, 0), (ring / np.abs(ring).max(), 0.5, 0), (sample(f"impact_tin_medium_00{i}", 0.45), 0.5, 0.01), *shards(rng, 3, 0.08, 0.4))
+
+
+@sound("crash/bridge_creak", "Мост на пределе: настил скрипит, но держит", MIX, count=3, db=-15)
+def _(rng, i):
+    n = secs(1.3)
+    t = times(n)
+    u = t / t[-1]
+    pitch = [92, 74, 108][i] * (1 + 0.35 * np.sin(np.pi * u) + 0.05 * wobble(rng, n, 2, 9))   # железо трётся рывками
+    turn = np.cumsum(pitch) / SR
+    stick = (turn % 1.0) ** 6 * (1 + 0.6 * wobble(rng, n, 5, 30))
+    groan = peaks(stick - stick.mean(), [(310 + 40 * i, 3.0, 9), (690, 2.6, 11), (1270, 1.8, 12), (2300, 1.0, 10)])
+    groan = band(groan, 120, 5200) * np.sin(np.pi * u) ** 0.7
+    return mix((groan / np.abs(groan).max(), 0.8, 0), (sample(f"impact_plate_medium_00{i}", 0.55), 0.35, 0.55 + 0.1 * i), (sample(f"impact_metal_medium_00{i + 1}", 0.5), 0.2, 0.2))
+
+
+@sound("crash/bridge_fall", "Мост рухнул: листы сыплются на дно каньона", MIX, db=-9)
+def _(rng, i):
+    n = secs(2.6)
+    dust = noise(rng, n, 60, 900, -4) * np.interp(times(n), [0, 0.7, 1.0, 2.6], [0.05, 0.3, 1.0, 0])
+    falls = [(sample(f"impact_plate_heavy_00{k % 5}", rng.uniform(0.42, 0.6)), rng.uniform(0.6, 1.0), 0.75 + 0.09 * k + rng.uniform(0, 0.05)) for k in range(9)]
+    return mix((sample("impact_metal_heavy_002", 0.45), 1.0, 0), (sample("impact_plate_heavy_001", 0.5), 0.9, 0.06), *falls,
+               (dust, 0.16, 0), *shards(rng, 12, 0.8, 1.6, 0.6, 1.3))
 
 
 @sound("crash/scrape", "Борт или навеска трётся о скалу", loop=True, db=-20)

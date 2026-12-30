@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://track/debris.gd" id="debris"]
 [ext_resource type="Resource" path="res://data/surfaces/scree.tres" id="scree"]
 [ext_resource type="Script" path="res://track/highway.gd" id="highway"]
+[ext_resource type="Resource" path="res://data/surfaces/swamp.tres" id="swamp"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 sky_top_color = Color(0.45, 0.36, 0.38, 1)
@@ -138,7 +139,7 @@ point_count = 3
 
 [sub_resource type="Curve3D" id="CanyonNorth"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, -2, 0.8, -8, 0, -6, -140, 1.924, -0.802, 8.018, -2.076, 0.865, -8.649, -6, -3.6, -164, 2.237, -0.655, 8.627, -2.433, 0.712, -9.383, -12, -1, -190, 2.667, -0.5, 9.333, 0, 0, 0, -20, 0.5, -218),
+"points": PackedVector3Array(0, 0, 0, -2, 0.8, -8, 0, -6, -140, 1.924, -0.802, 8.018, -2.076, 0.865, -8.649, -6, -3.6, -164, 2.237, -0.655, 8.627, -1.6, 0.4, -5.4, -12, -1, -190, 1.333, -0.267, 5.379, 0, 0, 0, -16, -0.2, -206.138),
 "tilts": PackedFloat32Array(0, 0, 0, 0)
 }
 point_count = 4
@@ -310,6 +311,27 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
 }
 point_count = 6
+
+[sub_resource type="Curve3D" id="Swamp"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 2, -0.667, 12, 368, 3.5, 2, -0.966, 0.29, -12.142, 1.374, -0.412, 17.277, 374, 1.5, 38, 1.356, 0.017, -17.283, -1.324, -0.017, 16.883, 375, 1.4, 90, 4.107, -0.123, -16.428, -2.584, 0.078, 10.335, 366, 1.4, 140, 3.667, -0.2, -10, 0, 0, 0, 355, 2, 170),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="SwampLow"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -16.667, 0, -2, 362, 1.4, 87, 16.645, 0, 2.175, -12.691, 0, -1.658, 300, 1.4, 80, 12.638, 0.035, 2.019, -11.365, -0.032, -1.815, 262, 1.4, 74.5, 11.164, 0.175, 2.791, -12.223, -0.192, -3.056, 228, 1.2, 68.5, 12, 0.3, 3.833, 0, 0, 0, 192, 0.3, 57),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="SwampEast"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 24.667, 403, 1.4, 16, 0, 0, -24.667, 0, 0, 24.667, 403, 1.4, 90, 0, 0, -24.667, 0, 0, 0, 403, 1.4, 164),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
 
 [node name="Wasteland" type="Node3D"]
 script = ExtResource("1")
@@ -602,6 +624,29 @@ surface = ExtResource("packed")
 width = 4.0
 shoulder = 5.0
 
+[node name="Swamp" type="Path3D" parent="Roads"]
+curve = SubResource("Swamp")
+script = ExtResource("2")
+surface = ExtResource("swamp")
+width = 50.0
+shoulder = 7.0
+
+[node name="SwampLow" type="Path3D" parent="Roads"]
+curve = SubResource("SwampLow")
+script = ExtResource("2")
+surface = ExtResource("swamp")
+width = 50.0
+shoulder = 7.0
+wild = true
+
+[node name="SwampEast" type="Path3D" parent="Roads"]
+curve = SubResource("SwampEast")
+script = ExtResource("2")
+surface = ExtResource("swamp")
+width = 36.0
+shoulder = 7.0
+wild = true
+
 [node name="Gates" type="Node3D" parent="."]
 
 [node name="KordonGate" type="Node3D" parent="Gates"]
@@ -677,6 +722,7 @@ script = ExtResource("6")
 length = 24.0
 width = 6.0
 pillars = false
+limit = 2500.0
 
 [node name="BridgeMiddle" type="StaticBody3D" parent="Bridges"]
 position = Vector3(0, 0, 0)
@@ -693,6 +739,7 @@ script = ExtResource("6")
 length = 24.0
 width = 4.0
 pillars = false
+limit = 2000.0
 
 [node name="Overpass" type="StaticBody3D" parent="Bridges"]
 position = Vector3(-125, 0, -12)
@@ -701,6 +748,7 @@ script = ExtResource("6")
 length = 24.0
 width = 5.0
 pillars = false
+limit = 1200.0
 
 [node name="Signs" type="Node3D" parent="."]
 
@@ -906,6 +954,20 @@ rotation_degrees = Vector3(0, -1.3, 0)
 script = ExtResource("signpost")
 text = "К КАНЬОНУ\nглубокий песок\nподъёмы 17°"
 color = Color(0.88, 0.65, 0.28, 1)
+
+[node name="ToSwamp" type="Node3D" parent="Signs"]
+position = Vector3(362.5, 0, 23)
+rotation_degrees = Vector3(0, -170.8, 0)
+script = ExtResource("signpost")
+text = "СОЛЁНЫЙ БРОД\nболото\n170 м"
+color = Color(0.44, 0.54, 0.31, 1)
+
+[node name="ToSwampBack" type="Node3D" parent="Signs"]
+position = Vector3(367.1, 0, 161.6)
+rotation_degrees = Vector3(0, -20.1, 0)
+script = ExtResource("signpost")
+text = "ЭСТАКАДА\nболото\n170 м"
+color = Color(0.44, 0.54, 0.31, 1)
 
 [node name="Wrecks" type="Node3D" parent="."]
 
@@ -1218,7 +1280,7 @@ title = "Эстакада"
 color = Color(0.62, 0.45, 0.85, 1)
 style = 6
 hardship = 0.1
-approach = "Хайвей с прыжками, дорога в объезд, щель 2,1 м"
+approach = "Хайвей с прыжками, дорога в объезд, щель 2,1 м, из Брода через болото"
 
 [node name="Brod" type="Node3D" parent="Settlements"]
 position = Vector3(320, 0.5, 270)
@@ -1227,7 +1289,7 @@ title = "Солёный Брод"
 color = Color(0.3, 0.72, 0.42, 1)
 style = 3
 hardship = 0.0
-approach = "Дорога в объезд, напрямую по соли, щель 2,1 м"
+approach = "Дорога в объезд, напрямую по соли, щель 2,1 м, из Эстакады через болото"
 
 [node name="Barhany" type="Node3D" parent="Settlements"]
 position = Vector3(0, 7, 355)

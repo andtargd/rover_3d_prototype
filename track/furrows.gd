@@ -13,6 +13,9 @@ const NEAR := 24             # м, сторона мелкой сетки
 const CELL := 0.1            # м, её клетка
 const REACH := 0.2           # м: на столько насыпанный край шире колеса
 const OVERLAP := 0.04        # м: полосы заходят друг на друга, чтобы в повороте не было щелей
+const HEAL_STEP := 1.0       # с: затягивающийся след перерисовывают чуть мельче раз в столько
+const FRESH_CELL := 0.3      # м: клетка, в которой новый след не даёт старому рисоваться поверх себя
+const FRESH_LAG := 1.5       # с: передние и задние колёса одной машины - ещё один след
 const WARM_UP := 1.5         # с: сетка видна с начала, чтобы её шейдер собрался в гараже, а не рывком в песке
 
 var ground := ShaderMaterial.new()   # материал всего рельефа
@@ -31,6 +34,9 @@ var _points := PackedVector2Array()
 var _uvs := PackedVector2Array()
 var _marks := PackedColorArray()
 var _indices := PackedInt32Array()
+var _soft: Array[Array] = []         # следы в болоте по порядку: [когда перерисовать, когда затянется, за сколько, откуда, куда, ширина, глубины]
+var _fresh := {}                     # клетка FRESH_CELL -> когда здесь проехали в последний раз
+var _clock := 0.0
 
 func _init(side: int) -> void:
 	_tints = Image.create(side, side, false, Image.FORMAT_RGBA8)
@@ -94,12 +100,47 @@ func follow(at: Vector3) -> void:
 		for material: ShaderMaterial in [ground, _fine]:
 			material.set_shader_parameter("near_box", corners)
 
-## Продавить канавку по прямой. wide - ширина колеса, глубина в начале и в конце, м.
-func press(from: Vector3, to: Vector3, wide: float, deep_from: float, deep_to: float) -> void:
+## Продавить канавку по прямой. wide - ширина колеса, глубина в начале и в конце, м; heal - за сколько секунд она затянется, 0 - останется.
+func press(from: Vector3, to: Vector3, wide: float, deep_from: float, deep_to: float, heal := 0.0) -> void:
+	_last = Vector2(to.x, to.z)
+	_stamp_line(from, to, wide, deep_from, deep_to)
+	if heal > 0.0:
+		_soft.append([_clock + HEAL_STEP, _clock + heal, heal, from, to, wide, Vector2(deep_from, deep_to)])
+		var cell := _fresh_cell(to)
+		for x in [-1, 0, 1]:
+			for z in [-1, 0, 1]:
+				_fresh[cell + Vector2i(x, z)] = _clock
+
+func _fresh_cell(at: Vector3) -> Vector2i:
+	return Vector2i(roundi(at.x / FRESH_CELL), roundi(at.z / FRESH_CELL))
+
+## Болото затягивает следы: каждый рисуется поверх себя всё мельче. Перерисованный уходит в конец очереди, поэтому она всегда по времени.
+## Старый след под новым ждёт, пока затянется новый: иначе он раз в секунду проступал бы поверх.
+func _heal() -> void:
+	var middle := Vector2(_slot) * SLOT
+	while not _soft.is_empty() and _soft[0][0] <= _clock:
+		var mark: Array = _soft.pop_front()
+		var at := Vector2(mark[4].x, mark[4].z)
+		# Уехал за край карты: там уже лежат чужие следы. Метр запаса - на ширину колеса.
+		if maxf(absf(at.x - middle.x), absf(at.y - middle.y)) > SPAN / 2.0 - 1.0:
+			continue
+		var newest: float = _fresh.get(_fresh_cell(mark[4]), 0.0)
+		if newest > mark[1] - mark[2] + FRESH_LAG and newest + mark[2] > _clock:
+			mark[0] = _clock + HEAL_STEP
+			_soft.append(mark)
+			continue
+		var left := clampf((mark[1] - _clock) / mark[2], 0.0, 1.0)
+		_stamp_line(mark[3], mark[4], mark[5], mark[6].x * left, mark[6].y * left)
+		if left > 0.0:
+			mark[0] = _clock + HEAL_STEP
+			_soft.append(mark)
+	if _soft.is_empty():
+		_fresh.clear()
+
+func _stamp_line(from: Vector3, to: Vector3, wide: float, deep_from: float, deep_to: float) -> void:
 	var a := Vector2(from.x, from.z)
 	var b := Vector2(to.x, to.z)
 	var way := (b - a).normalized()
-	_last = b
 	var scale_to := SIZE / SPAN
 	var reach := wide / 2.0 + REACH
 	var side := way.orthogonal() * reach
@@ -128,6 +169,8 @@ func _clear_new(slot: Vector2i) -> void:
 		_uvs.clear()
 		_marks.clear()
 		_indices.clear()
+		_soft.clear()
+		_fresh.clear()
 		press(Vector3.ZERO, Vector3.RIGHT * 0.1, 0.1, 0.0, 0.0) # пустой: шейдер отпечатка собирается сейчас, а не на первом песке
 		_last = Vector2.INF
 		return
@@ -140,6 +183,8 @@ func _clear_new(slot: Vector2i) -> void:
 
 func _process(delta: float) -> void:
 	_warm -= delta
+	_clock += delta
+	_heal()
 	if _wipes.is_empty() and _points.is_empty():
 		return
 	_eraser.queue_redraw()

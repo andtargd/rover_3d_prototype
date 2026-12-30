@@ -34,8 +34,16 @@ func _ready() -> void:
 func _prepare() -> void:
 	pass
 
+## Трава на мокрых участках.
 func _decorate() -> void:
-	pass
+	for zone in _zones:
+		if zone.surface.wet:
+			var spots := PackedVector2Array()
+			for x in range(int(-zone.size.x / 2.0), int(zone.size.x / 2.0)):
+				for z in range(int(-zone.size.y / 2.0), int(zone.size.y / 2.0)):
+					var at := zone.to_global(Vector3(x, 0, z))
+					spots.append(Vector2(at.x, at.z))
+			add_child(Reeds.new(self, spots, PackedVector2Array()))
 
 func _shape(_x: float, _z: float) -> float:
 	return 0.0
@@ -176,6 +184,8 @@ func _make_chunk(from_x: int, from_z: int, width: int, depth: int, material: Mat
 func _color(point: Vector3, normal: Vector3) -> Color:
 	for zone in _zones:
 		if zone.contains(to_global(point)):
+			if zone.surface.wet:
+				return Color(zone.tint, 0.0) # нулевая прозрачность - знак шейдеру: мокро
 			# Рябь, чтобы глубокий песок читался издалека.
 			return zone.tint.darkened(0.12 if int(floorf(point.z / 2.0)) % 2 else 0.0)
 	var sand := Color("a87a52").lerp(Color("bd9063"), _noise.get_noise_2d(point.x * 3.0, point.z * 3.0) + 0.5)

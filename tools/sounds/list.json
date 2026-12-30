@@ -169,6 +169,19 @@
   ]
  },
  {
+  "path": "wheels/roll_swamp",
+  "when": "Качение по болоту: жижа чавкает и хлюпает под колёсами",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "wheels/roll_swamp.ogg",
+    "seconds": 5.0
+   }
+  ]
+ },
+ {
   "path": "wheels/roll_salt",
   "when": "Качение по соляной корке: сухой хруст",
   "origin": "синтез",
@@ -242,6 +255,19 @@
   "files": [
    {
     "file": "wheels/spin_sand.ogg",
+    "seconds": 4.0
+   }
+  ]
+ },
+ {
+  "path": "wheels/spin_swamp",
+  "when": "Колёса буксуют в болоте: грязь летит комьями",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "wheels/spin_swamp.ogg",
     "seconds": 4.0
    }
   ]
@@ -374,6 +400,40 @@
    {
     "file": "crash/debris_3.ogg",
     "seconds": 1.06
+   }
+  ]
+ },
+ {
+  "path": "crash/bridge_creak",
+  "when": "Мост на пределе: настил скрипит, но держит",
+  "origin": "Kenney + синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "crash/bridge_creak_1.ogg",
+    "seconds": 1.45
+   },
+   {
+    "file": "crash/bridge_creak_2.ogg",
+    "seconds": 1.72
+   },
+   {
+    "file": "crash/bridge_creak_3.ogg",
+    "seconds": 1.64
+   }
+  ]
+ },
+ {
+  "path": "crash/bridge_fall",
+  "when": "Мост рухнул: листы сыплются на дно каньона",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "crash/bridge_fall.ogg",
+    "seconds": 2.59
    }
   ]
  },

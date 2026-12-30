@@ -8,7 +8,7 @@ const DEPTHS := {
 	2: {"HillSand": "deep_sand", "Ravine": "deep_sand"},
 	4: {"Canyon": "shallow_sand", "HillSand": "deep_sand"},
 	5: {"Canyon": "shallow_sand", "HillSand": "deep_sand", "BrodSand": "shallow_sand", "RzhavkaSand": "deep_sand"},
-	6: {"Canyon": "shallow_sand", "HillSand": "deep_sand", "WestSand": "shallow_sand", "BarhanyEast": "shallow_sand", "BarhanySand": "deep_sand"},
+	6: {"Canyon": "shallow_sand", "HillSand": "deep_sand", "WestSand": "shallow_sand", "BarhanyEast": "shallow_sand", "BarhanySand": "deep_sand", "Swamp": "swamp"},
 }
 const SIGN_NEAR := 35.0      # м от начала песка до таблички: у городов она стоит за домами
 const SANDS := ["-HillSand", "BarhanySand", "WestSand", "-BarhanyEast"] # «Пустошь», минус - с другого конца
@@ -116,7 +116,7 @@ func _check_signs() -> void:
 		await physics_frame
 		var found := {}
 		for road: Road in main.track.find_children("*", "Road"):
-			if road.surface.is_soft():
+			if road.surface.is_soft() and not road.wild:
 				found[String(road.name)] = road.surface.key()
 		check(found == DEPTHS[index], "%s: глубины %s" % [main.ROUTES[index], found])
 		if index == 2: # у маршрутов свои надписи и одно направление

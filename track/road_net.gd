@@ -30,6 +30,7 @@ class Skill:
 	var deep := 0.0
 	var swamp := 0.0
 	var heavy := false
+	var mass := 0.0          # кг с грузом: мосты держат не всякую
 	var scree := false       # заезжает на осыпь
 	var dunes := false       # переваливает барханы
 	var jump := 0.0          # какую скорость наберёт перед провалом
@@ -39,6 +40,7 @@ class Skill:
 		var plan := Blueprint.new(build)
 		var master := Master.new(plan, boxes)
 		width = plan.width
+		mass = master.mass
 		heavy = master.mass > 1300.0
 		speed = snappedf(minf(_reach(master, Master.PACKED, 0.0, 0.0, RUNWAY) * 0.98, CRUISE), 0.1)
 		shallow = _through(master, Master.SHALLOW)
@@ -72,6 +74,7 @@ class Skill:
 	static func ideal() -> Skill:
 		var skill := Skill.new(preload("res://data/builds/tuktuk.tres"), 0)
 		skill.speed = CRUISE
+		skill.mass = 0.0
 		skill.shallow = CRUISE
 		skill.deep = CRUISE
 		skill.swamp = CRUISE
@@ -82,16 +85,17 @@ class Skill:
 		return skill
 
 	func key() -> String:
-		return " ".join([width <= 1.7, width <= 2.1, speed, shallow, deep, swamp, heavy, scree, dunes, jump > 20.6])
+		return " ".join([width <= 1.7, width <= 2.1, speed, shallow, deep, swamp, heavy, scree, dunes, jump > 20.6, roundi(mass)])
 
 func _init(track: Track) -> void:
 	towns = track.settlements()
-	var lines: Array = []    # [точки, дорога или null]
+	var lines: Array = []    # [точки, дорога или мост]
 	for road: Road in track.find_children("*", "Road"):
-		lines.append([road.points(), road])
+		if not road.wild:
+			lines.append([road.points(), road])
 	for bridge: Bridge in track.find_children("*", "Bridge"):
 		var reach := bridge.global_basis.z * bridge.length / 2.0
-		lines.append([PackedVector3Array([bridge.global_position - reach, bridge.global_position + reach]), null])
+		lines.append([PackedVector3Array([bridge.global_position - reach, bridge.global_position + reach]), bridge])
 	var hard := track.find_children("*", "Ridge")
 	var hordes := track.find_children("*", "ZombieGroup").filter(func(group): return group.count >= 8)
 	# Узлы - концы дорог и места, где к дороге подходит конец другой.
@@ -126,7 +130,7 @@ func _init(track: Track) -> void:
 	for town in towns:
 		_town_nodes.append(_node(town.global_position))
 
-func _add_edge(points: PackedVector3Array, road: Road, hard: Array, hordes: Array) -> void:
+func _add_edge(points: PackedVector3Array, line: Node3D, hard: Array, hordes: Array) -> void:
 	if points.size() < 2:
 		return
 	var length := 0.0
@@ -134,7 +138,11 @@ func _add_edge(points: PackedVector3Array, road: Road, hard: Array, hordes: Arra
 	var limit := 0.0
 	for i in points.size() - 1:
 		length += points[i].distance_to(points[i + 1])
-	if road:
+	var road := line as Road
+	if line is Bridge:
+		kind = "bridge"
+		limit = line.limit
+	else:
 		var face := 0.0
 		for i in points.size() - 1:
 			var way := points[i + 1] - points[i]
@@ -169,9 +177,10 @@ func _node(at: Vector3) -> int:
 ## Секунд на ребро; INF - этой машине не проехать.
 func cost(edge: Array, skill: Skill) -> float:
 	var length: float = edge[2]
-	if edge[3] != "jump" and edge[4] > 0.0 and skill.width > edge[4]:
+	if edge[3] not in ["jump", "bridge"] and edge[4] > 0.0 and skill.width > edge[4]:
 		return INF
 	match edge[3]:
+		"bridge": return length / skill.speed if edge[4] <= 0.0 or skill.mass <= edge[4] + Bridge.SPARE else INF
 		"jump": return length / 16.0 if skill.jump > edge[4] * 1.01 else INF
 		"shallow": return length / skill.shallow if skill.shallow > 0.5 else INF
 		"deep": return length / skill.deep if skill.deep > 0.5 else INF

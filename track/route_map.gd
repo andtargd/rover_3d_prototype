@@ -8,6 +8,8 @@ const ROADSIDE_WIDTH := 4.0  # м от края твёрдой дороги: з�
 const DUNES := 2.2           # размах дюн, м
 const ROAD_NOISE := 0.35     # плавная волна на дороге, м
 const BUMP_FREQUENCY := 0.32
+const SWAMP_RANK := 1.16     # болото считается чуть дальше края любой дороги, поэтому её полотно и обочина ложатся поверх
+const SWAMP_SHARE := 0.05    # и высоту дороги рядом почти не меняет
 
 # Наследники меняют это в _init().
 var map_half := 105
@@ -43,7 +45,9 @@ func _prepare() -> void:
 	_hills = _filled(total, 0.0)
 	for hill in hills:
 		_raise_hill(hill)
-	for road in find_children("*", "Road"):
+	# Болото первым: дороги, которые к нему подходят, лежат на насыпи во всю ширину.
+	var roads := find_children("*", "Road")
+	for road in roads.filter(func(road): return road.surface.wet) + roads.filter(func(road): return not road.surface.wet):
 		_lay_road(road)
 
 func _filled(size: int, value: float) -> PackedFloat32Array:
@@ -63,6 +67,7 @@ func _lay_road(road: Road) -> void:
 		_surfaces.append(road.surface)
 		_looks.append(road.surface.key())
 	var kind := _surfaces.find(road.surface)
+	var wet := road.surface.wet
 	var side := half * 2 + 1
 	var radius := road.width / 2.0
 	var reach := radius + road.shoulder
@@ -96,17 +101,18 @@ func _lay_road(road: Road) -> void:
 					height[cell] = lerpf(a.y, b.y, t) + clampf(offset.dot(right), -radius, radius) * bank
 	for cell in distance:
 		var weight := smoothstep(reach, radius, distance[cell])
-		var share := weight * weight * weight
+		var share := weight * weight * weight * (SWAMP_SHARE if wet else 1.0)
 		_mass[cell] += share
 		_level[cell] += share * height[cell]
 		_cover[cell] = maxf(_cover[cell], weight)
 		var relative: float = distance[cell] / radius
-		if relative < _near[cell]:
-			_near[cell] = relative
+		var rank := SWAMP_RANK + (relative if relative > 1.0 else 0.0) if wet else relative
+		if rank < _near[cell]:
+			_near[cell] = rank
 			_bumps[cell] = road.bumps * smoothstep(1.3, 0.9, relative)
 			if relative <= 1.0:
 				_surface[cell] = kind
-		if _near[cell] > 1.0 and distance[cell] <= side_reach:
+		if _near[cell] > 1.0 and distance[cell] < side_reach:
 			_surface[cell] = _surfaces.find(ROADSIDE)
 
 func _cell(x: float, z: float) -> int:
@@ -145,7 +151,9 @@ func _color(point: Vector3, normal: Vector3) -> Color:
 			# Светлее дюн, но не до белого, как соль; рябь мелкая, через метр.
 			return Color("cdb07c").lerp(Color("d8bd8b"), tone).darkened(0.09 if int(point.z + point.x * 0.4) % 2 else 0.0)
 		"swamp":
-			return Color("3f4030").lerp(Color("56543a"), tone)
+			# Нулевая прозрачность - знак шейдеру: мокро. Склон на краю карты сухой: вода на нём не стоит.
+			var dry := smoothstep(0.97, 0.88, normal.y)
+			return Color(Color("33352a").lerp(Color("4a4a35"), tone).lerp(Color("c27a45"), dry), dry)
 		"roadside":
 			return Color("b98a5c").lerp(Color("c89a6a"), tone).lerp(Color("8f5c3c"), smoothstep(0.95, 0.8, normal.y))
 	var ripple := 0.1 if int(floorf((point.z + point.x * 0.4) / 2.0)) % 2 else 0.0
@@ -157,6 +165,7 @@ func _color(point: Vector3, normal: Vector3) -> Color:
 func _decorate() -> void:
 	for bridge in find_children("*", "Bridge"):
 		bridge.fit(self)
+	_grow_reeds()
 	var random := RandomNumberGenerator.new()
 	random.seed = 11
 	var placed: Array[Vector3] = []
@@ -179,10 +188,36 @@ func _decorate() -> void:
 			node.kind = random.randi() % Debris.Kind.size()
 		node.position = Vector3(at.x, ground(at.x, at.z) - 0.1, at.z)
 		node.rotation = Vector3(random.randf_range(-0.1, 0.1), random.randf_range(-PI, PI), random.randf_range(-0.1, 0.1))
+		if _surfaces[_surface[_cell(at.x, at.z)]].wet: # в болоте растёт трава, а камень отброшен только здесь, чтобы остальные не сдвинулись
+			node.free()
+			continue
 		add_child(node)
 		if scatter_view > 0.0:
 			for view in node.find_children("*", "MeshInstance3D", true, false):
 				view.visibility_range_end = scatter_view
+
+## Трава в болоте. На середине дороги её меньше: видно, где ехать.
+func _grow_reeds() -> void:
+	for kind in _surfaces.size():
+		if not _surfaces[kind].wet:
+			continue
+		var side := half * 2 + 1
+		var spots := PackedVector2Array()
+		var cell := _surface.find(kind)
+		while cell >= 0:
+			@warning_ignore("integer_division")
+			spots.append(Vector2(cell % side - half, cell / side - half))
+			cell = _surface.find(kind, cell + 1)
+		add_child(Reeds.new(self, spots, _ways(_surfaces[kind])))
+
+## Точки дорог с этой поверхностью, кроме простых низин.
+func _ways(surface: SurfaceData) -> PackedVector2Array:
+	var list := PackedVector2Array()
+	for road: Road in find_children("*", "Road"):
+		if road.surface == surface and not road.wild:
+			for point in road.points():
+				list.append(Vector2(point.x, point.z))
+	return list
 
 ## Проходит ли рядом с точкой дорога поперёк хайвея: опору там ставить нельзя. Дорога вдоль полотна не мешает.
 func crossed(highway: Node3D, at: Vector3, reach: float) -> bool:

@@ -32,6 +32,8 @@ const WAYS := [
 	[6, ["CanyonSouth", "BarhanySand"], DUNES],
 	[6, ["BarhanyRound"], ALL],
 	[6, ["BarhanySlit"], NARROW],
+	[6, ["Swamp"], [4, 6, 8]],                # полный привод на больших колёсах, кузов не полный
+	[6, ["-Swamp"], [4, 6, 8]],
 	[6, ["RzhavkaRoad"], ALL],
 	[6, ["BarhanyRound:2", "RzhavkaRound"], ALL],
 	[6, ["RzhavkaSlit"], NARROW],

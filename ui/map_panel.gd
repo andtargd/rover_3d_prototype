@@ -8,7 +8,8 @@ const STEEP := Color("ff6a4d")
 const GATE := Color("ff9d3c")
 const DECK := Color("9fb4c4")
 const DEAD := Color("d8402c")
-const LEGEND := [["дорога", Color("b98a5e")], ["неглубокий песок", Color("f0dc9c")], ["глубокий песок", Color("e0a548")], ["болото", Color("6f8a4e")], ["соль", Color("f2ede4")], ["крутая осыпь", STEEP], ["щель, м", GATE], ["хайвей", DECK], ["зомби", DEAD]]
+const LOAD := Color("b3261e")
+const LEGEND := [["дорога", Color("b98a5e")], ["неглубокий песок", Color("f0dc9c")], ["глубокий песок", Color("e0a548")], ["болото", Color("6f8a4e")], ["соль", Color("f2ede4")], ["крутая осыпь", STEEP], ["щель, м", GATE], ["предел моста, т", LOAD], ["хайвей", DECK], ["зомби", DEAD]]
 const STEEP_FROM := 24.0     # градусов, круче дорога рисуется красной
 const HORDE := 5             # группа от стольких зомби отмечена на карте
 const MARGIN := 46.0
@@ -43,12 +44,13 @@ func open(new_track: Track, new_vehicle: Vehicle, new_dispatcher: Dispatcher) ->
 ## Собрать линии дорог один раз: крутые куски отдельно, чтобы их было видно.
 func _survey() -> void:
 	_roads.clear()
-	for road: Road in track.find_children("*", "Road"):
+	var roads := track.find_children("*", "Road")
+	for road: Road in roads.filter(func(road): return road.surface.wet) + roads.filter(func(road): return not road.surface.wet): # болото - пятно под дорогами
 		var points := road.points()
 		var line := PackedVector2Array()
 		for point in points:
 			line.append(Vector2(point.x, point.z))
-		_roads.append([line, LINES.get(road.surface.key(), LINES.packed), minf(road.width, 16.0)])
+		_roads.append([line, LINES.get(road.surface.key(), LINES.packed), road.width / 0.7 if road.surface.wet else minf(road.width, 16.0)])
 		for i in points.size() - 1:
 			var way := points[i + 1] - points[i]
 			if absf(way.y) > Vector2(way.x, way.z).length() * tan(deg_to_rad(STEEP_FROM)):
@@ -71,6 +73,10 @@ func _paint() -> void:
 	for bridge: Bridge in track.find_children("*", "Bridge"):
 		var reach := bridge.global_basis.z * bridge.length / 2.0
 		_sheet.draw_line(spot.call(bridge.global_position - reach), spot.call(bridge.global_position + reach), LINES.packed.lightened(0.2), 4.0, true)
+		if bridge.state == Bridge.State.FALLEN:
+			var at: Vector2 = spot.call(bridge.global_position)
+			for way: Vector2 in [Vector2(11, 11), Vector2(11, -11)]:
+				_sheet.draw_line(at - way, at + way, DEAD, 4.0, true)
 	for highway: Highway in track.find_children("*", "Highway"):
 		var from := 0.0
 		for i in highway.gaps.size() + 1:
@@ -87,6 +93,15 @@ func _paint() -> void:
 		var wing := Vector2(ridge.global_basis.x.x, ridge.global_basis.x.z) * ridge.wings * zoom
 		_sheet.draw_line(at - wing, at + wing, GATE, 3.0, true)
 		_text(font, at + Vector2(8, -6), ("%.1f" % ridge.gap).replace(".", ","), 14, GATE)
+	for bridge: Bridge in track.find_children("*", "Bridge"):
+		if bridge.limit > 0.0:
+			# Тот же круглый знак, что стоит у въезда.
+			var text := Bridge.tons(bridge.limit).trim_suffix(" т")
+			var at: Vector2 = spot.call(bridge.global_position) + Vector2(20, -20)
+			_sheet.draw_circle(at, 14.0, LOAD)
+			_sheet.draw_circle(at, 11.0, Color("efe6d6"))
+			var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			_sheet.draw_string(font, at + Vector2(-wide / 2.0, 5.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("1c1410"))
 	for town in track.settlements():
 		_paint_town(font, spot.call(town.global_position), town)
 	_paint_car(spot.call(vehicle.global_position))

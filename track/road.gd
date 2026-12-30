@@ -12,6 +12,9 @@ extends Path3D
 ## Неровности на дороге: полная высота кочек, м.
 @export var bumps := 0.0
 
+## Не дорога, а просто такое место: расчёт дорог его не видит, табличек там нет.
+@export var wild := false
+
 const STEP := 2.5
 
 func points() -> PackedVector3Array:

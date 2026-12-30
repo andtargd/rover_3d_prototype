@@ -32,13 +32,17 @@ var load_force := 0.0
 var compression := 0.0
 var sliding := false
 var surface: SurfaceData
-var on_bridge := false      # для звука: под колесом железный настил
+var earth: SurfaceData      # что под колесом на самом деле: в своей колее surface - уже колея, а летит и чавкает по-прежнему болото
+var deck: Bridge            # мост под колесом
+var on_bridge: bool:        # для звука: под колесом железный настил
+	get: return deck != null
 var sunk := 0.0             # м, на столько колесо сейчас провалилось
 
 var _bristle := Vector2.ZERO # деформация шины в пятне контакта: x - вбок, y - вдоль
 var _spin: Node3D
 var _wide := 0.2            # ширина всех колёс на ступице
 var _dust: CPUParticles3D
+var _splash: CPUParticles3D # вместо пыли там, где мокро
 var _query := PhysicsRayQueryParameters3D.new()
 var _furrow := Vector4(INF, 0, 0, 0) # докуда нарисован след, w - его глубина там
 var _before := Vector4(INF, 0, 0, 0) # где колесо было шаг назад: на экране оно едет с опозданием, и след не должен его обгонять
@@ -72,6 +76,8 @@ func setup(wheel_data: WheelData, axle: AxleData, bare := false) -> void:
 	if DisplayServer.get_name() != "headless":
 		_dust = Dust.make(data)
 		add_child(_dust)
+		_splash = Dust.splash(data)
+		add_child(_splash)
 
 ## Проставка между колесом и бортом: труба с фланцем.
 func add_spacer(length: float, color: Color, flange: Color) -> void:
@@ -130,13 +136,14 @@ func simulate(body: RigidBody3D, track: Node, dt: float, drive_force: float, bra
 	var contact: Vector3 = hit.position
 	var normal: Vector3 = hit.normal
 	surface = track.surface_at(contact)
+	earth = surface
 	var soil: bool = hit.collider.is_in_group(Track.SOIL)
 	var depth := surface.sink[data.size_class()] if soil else 0.0
 	sunk = move_toward(sunk, depth, (body.linear_velocity.length() * SINK_RATE + SINK_STILL) * dt)
 	compression = travel + data.radius - (contact - hub).dot(-up) - sunk
 	if Ruts.fits(surface) and ruts.leads(contact, ruts.way):
 		surface = ruts.ground
-	on_bridge = hit.collider is Bridge
+	deck = hit.collider as Bridge
 
 	var com := body.global_transform * body.center_of_mass
 	var velocity := body.linear_velocity + body.angular_velocity.cross(contact - com)
@@ -219,7 +226,7 @@ func _draw_furrow(furrows: Furrows, contact: Vector3, forward: Vector3) -> void:
 	# Боком колесо пашет полосу шире: на длину той части, что в песке.
 	var along := absf(a.direction_to(b).dot(forward))
 	var length := 2.0 * sqrt(maxf(sunk * (2.0 * data.radius - sunk), 0.0))
-	furrows.press(a, b, _wide * along + length * sqrt(maxf(1.0 - along * along, 0.0)), _furrow.w, to.w)
+	furrows.press(a, b, _wide * along + length * sqrt(maxf(1.0 - along * along, 0.0)), _furrow.w, to.w, earth.heal)
 	_furrow = to
 
 func _lift_furrow() -> void:
@@ -233,8 +240,11 @@ func _place_visual(distance: float) -> void:
 func _update_dust(speed: float) -> void:
 	if not _dust:
 		return
-	_dust.emitting = speed > 2.5
-	if _dust.emitting:
-		_dust.position.y = _spin.position.y - data.radius * 0.8
-		_dust.speed_scale = clampf(speed / 8.0, 0.6, 1.4)
-		_dust.color = surface.dust
+	var wet := earth != null and earth.wet
+	_dust.emitting = speed > 2.5 and not wet
+	_splash.emitting = speed > 2.0 and wet
+	for spray: CPUParticles3D in [_dust, _splash]:
+		if spray.emitting:
+			spray.position.y = _spin.position.y - data.radius * 0.8
+			spray.speed_scale = clampf(speed / 8.0, 0.6, 1.4)
+			spray.color = earth.dust
