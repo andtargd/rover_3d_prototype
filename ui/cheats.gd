@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Читы для проверки игры, клавиша F1: жетоны, все детали, ремонт, бессмертие, зомби, дальность колеи, тяга крюка, прыжок в посёлок.
+## Читы для проверки игры, клавиша F1: жетоны, все детали, ремонт, бессмертие, зомби, дальность колеи, крюк-кошка и её тяга, прыжок в посёлок.
 ## Только в отладочном запуске (из редактора): в выпущенной сборке клавиша молчит.
 ## Окно ничего не меняет само, всё делает main.gd.
 
@@ -9,6 +9,7 @@ signal repair_pressed
 signal immortal_toggled(on: bool)
 signal zombies_pressed
 signal ruts_chosen(keep: int)
+signal hook_toggled(on: bool)
 signal winch_changed(force: float, speed: float)
 signal town_pressed(town: Settlement)
 signal closed
@@ -25,6 +26,8 @@ var _repair := Button.new()
 var _zombies := Button.new()
 var _towns := HBoxContainer.new()
 var _towns_title := Label.new()
+var _hook := Button.new()
+var _winch := VBoxContainer.new() # ползунки: видны, только когда крюк включён
 var _force := HSlider.new()
 var _force_title := Label.new()
 var _speed := HSlider.new()
@@ -83,9 +86,17 @@ func _ready() -> void:
 		choice.set_pressed_no_signal(keep == Ruts.keep)
 		far.add_child(choice)
 	list.add_child(HSeparator.new())
-	_add_slider(list, _force, _force_title, FORCES, 0.05)
-	_add_slider(list, _speed, _speed_title, SPEEDS, 0.5)
-	list.add_child(_button(_usual, "Вернуть обычную тягу крюка", func():
+	var hook_row := HBoxContainer.new()
+	list.add_child(hook_row)
+	hook_row.add_child(_button(_hook, "", func(): pass))
+	_hook.toggle_mode = true
+	_hook.toggled.connect(func(on: bool):
+		_name_winch()
+		hook_toggled.emit(on))
+	list.add_child(_winch)
+	_add_slider(_winch, _force, _force_title, FORCES, 0.05)
+	_add_slider(_winch, _speed, _speed_title, SPEEDS, 0.5)
+	hook_row.add_child(_button(_usual, "Обычная тяга", func():
 		_force.value = _usual_winch.x
 		_speed.value = _usual_winch.y))
 	list.add_child(HSeparator.new())
@@ -110,14 +121,18 @@ func open(career: Career, towns: Array[Settlement], driving: bool) -> void:
 			_towns.add_child(_button(Button.new(), town.title, func(): town_pressed.emit(town)))
 	show()
 
-## Поставить ползунки так, как крюк тянет сейчас.
+## Показать, включён ли крюк, и поставить ползунки так, как он тянет сейчас.
 func show_winch(grapple: Node3D) -> void:
+	_hook.set_pressed_no_signal(grapple.enabled)
 	_usual_winch = Vector2(grapple.WINCH_FORCE, grapple.WINCH_SPEED)
 	_force.set_value_no_signal(grapple.winch_force)
 	_speed.set_value_no_signal(grapple.winch_speed)
 	_name_winch()
 
 func _name_winch() -> void:
+	_hook.text = "Крюк-кошка: %s" % ("включена" if _hook.button_pressed else "выключена")
+	_winch.visible = _hook.button_pressed
+	_usual.visible = _hook.button_pressed
 	_force_title.text = ("Сила крюка: %.2f веса машины" % _force.value).replace(".", ",")
 	_speed_title.text = ("Скорость крюка: до %.1f м/с" % _speed.value).replace(".", ",")
 	_usual.disabled = Vector2(_force.value, _speed.value).is_equal_approx(_usual_winch)

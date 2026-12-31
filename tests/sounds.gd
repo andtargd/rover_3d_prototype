@@ -316,6 +316,7 @@ func _delivery() -> void:
 
 func _hook() -> void:
 	print("== Крюк")
+	main.vehicle.grapple.turn(true) # по умолчанию его нет
 	main.select_route(main.TEST_GROUND)
 	await physics_frame
 	await spawn(JEEP, 0, 0)

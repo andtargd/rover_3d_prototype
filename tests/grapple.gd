@@ -17,6 +17,7 @@ func _run() -> void:
 	root.add_child(main)
 	await physics_frame
 	main.set_physics_process(false)
+	main.vehicle.grapple.turn(true) # по умолчанию крюка нет, его включают в читах
 	main.select_route(main.TEST_GROUND)
 	await physics_frame
 	var args := OS.get_cmdline_user_args()

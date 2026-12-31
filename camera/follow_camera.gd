@@ -19,6 +19,7 @@ const OVER_ROOF := deg_to_rad(13.0) # на столько взгляд подн�
 const PITCH_RANGE := Vector2(0.05, 1.35) # наклон взгляда сверху, рад
 
 var target: RigidBody3D
+var aiming := false          # на машине есть крюк: взгляд выше и чуть дальше, чтобы прицел не упирался в крышу
 var mouse_look := false:          # идёт заезд: мышь управляет камерой, курсор скрыт
 	set(value):
 		mouse_look = value
@@ -30,9 +31,9 @@ var _idle := 0.0
 var _yaw := 0.0
 var _focus := Vector3.ZERO
 
-## От длинной машины камера стоит дальше: тук-тук 7 м, БТР 8 м.
+## От длинной машины камера стоит дальше: тук-тук 6 м, БТР 7 м. С крюком - ещё на метр.
 func keep_off(length: float) -> void:
-	distance = 5.6 + length * 0.5
+	distance = (5.6 if aiming else 4.6) + length * 0.5
 	height = distance / 2.0
 
 func snap() -> void:
@@ -116,4 +117,5 @@ func _update(delta: float) -> void:
 	if hit and hit.position.y < pivot.y + height:
 		wanted.y = maxf(wanted.y, hit.position.y + clearance)
 	look_at_from_position(wanted, pivot)
-	rotate_object_local(Vector3.RIGHT, OVER_ROOF)
+	if aiming:
+		rotate_object_local(Vector3.RIGHT, OVER_ROOF)

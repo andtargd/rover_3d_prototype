@@ -89,7 +89,7 @@ func _leave(title: String, from: Vector3, sure: bool) -> void:
 	var hint: String = main.hud._hint(car, "в посёлок")
 	var deep := _far(from)
 	var loaded := car.cargo.count()
-	var promised := hint.begins_with("Завязли. S - назад по своей колее, мышь и левая кнопка - крюк, R - в посёлок")
+	var promised := hint.begins_with("Завязли. S - назад по своей колее, R - в посёлок")
 	var time := await drive(BACK, -1, 0, func(): return car.wheels.all(func(wheel):
 		return wheel.grounded and not wheel.surface.is_soft() and wheel.surface != car.ruts.ground))
 	tried += 1

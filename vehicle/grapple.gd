@@ -31,6 +31,7 @@ const DARK := Color("2b2623")
 const RUST := Color("7a4326")
 const ROPE := Color("cbb48a")
 
+static var enabled := false          # крюк включают в читах (F1), до перезапуска игры: без него игра идёт так, будто его нет
 static var winch_force := WINCH_FORCE # их крутят в читах (F1), до перезапуска игры
 static var winch_speed := WINCH_SPEED
 
@@ -67,6 +68,13 @@ func setup(vehicle: Vehicle) -> void:
 	_ball.shape = shape
 	_ball.collision_mask = 1 | 4
 	_make_view()
+	visible = enabled
+
+## Включить или убрать крюк: и на этой машине, и на всех следующих.
+func turn(on: bool) -> void:
+	enabled = on
+	visible = on
+	reset()
 
 ## Расстояние от турели до зацепа под прицелом, м; -1 - зацепиться не за что.
 func gap() -> float:
@@ -85,12 +93,12 @@ func prey() -> String:
 	return "ящик" if target.body is RigidBody3D else "зомби" if target.body is Zombie else ""
 
 func can_shoot() -> bool:
-	return state == State.READY and _reload <= 0.0 and car.health > 0.0 and not car.is_lying() and not car.on_stands()
+	return enabled and state == State.READY and _reload <= 0.0 and car.health > 0.0 and not car.is_lying() and not car.on_stands()
 
 ## Навести: from и way - откуда и куда смотрит прицел. Крюк летит из турели, поэтому найденное проверяем ещё и оттуда.
 func aim(from: Vector3, way: Vector3) -> void:
 	target = {}
-	if state != State.READY:
+	if not enabled or state != State.READY:
 		return
 	_ray.exclude = _own_boxes()
 	var muzzle := _muzzle()
@@ -163,6 +171,8 @@ func reset() -> void:
 
 ## Шаг физики: вызывает машина раньше, чем считает колёса.
 func tick(delta: float) -> void:
+	if not enabled:
+		return
 	_reload = maxf(_reload - delta, 0.0)
 	pulling = false
 	if state == State.HOLD and (not _still_there() or car.health <= 0.0 or hook_at.distance_to(_muzzle()) > TOO_FAR):

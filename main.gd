@@ -208,6 +208,9 @@ func _connect_cheats() -> void:
 	cheats.immortal_toggled.connect(func(on: bool): vehicle.immortal = on)
 	cheats.zombies_pressed.connect(horde.kill_all)
 	cheats.ruts_chosen.connect(_keep_ruts)
+	cheats.hook_toggled.connect(func(on: bool):
+		vehicle.grapple.turn(on)
+		_set_camera())
 	cheats.winch_changed.connect(func(force: float, speed: float):
 		vehicle.grapple.winch_force = force
 		vehicle.grapple.winch_speed = speed)
@@ -248,7 +251,7 @@ func _jump_to(town: Settlement) -> void:
 	_return_to_checkpoint()
 	cheats.close()
 
-## Крюк-кошка: левая кнопка стреляет, а если крюк держится - тянет, пока нажата. Правая отцепляет.
+## Крюк-кошка, если включена в читах: левая кнопка стреляет, а если крюк держится - тянет, пока нажата. Правая отцепляет.
 func _on_click(button: int) -> void:
 	if not ride.driving:
 		return
@@ -420,8 +423,12 @@ func _return_to_checkpoint() -> void:
 	horde.release_all()
 	vehicle.place(last_stop.origin, last_stop.basis)
 	camera.target = vehicle
-	camera.keep_off(vehicle.plan.reach + vehicle.plan.back)
+	_set_camera()
 	camera.snap()
+
+func _set_camera() -> void:
+	camera.aiming = vehicle.grapple.enabled
+	camera.keep_off(vehicle.plan.reach + vehicle.plan.back)
 
 func _physics_process(delta: float) -> void:
 	var town := dispatcher.town_at(vehicle.global_position)

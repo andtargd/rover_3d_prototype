@@ -17,7 +17,7 @@ const NOTICE_TIME := 4.0
 const HURRY := 15.0          # с до конца срока: часы краснеют
 const CALM := Color("ffc266")
 const LATE := Color("ff6a4d")
-const KEYS := "WASD или стрелки: езда · Пробел: ручник · Левая кнопка мыши: крюк · M: карта\nR: %s · Backspace: заново · %s"
+const KEYS := "WASD или стрелки: езда · Пробел: ручник · %s · M: карта\nR: %s · Backspace: заново · %s"
 var pick_hint := ""          # про упавшие ящики рядом, пишет main.gd
 var bridge_hint := ""        # про мост впереди, который машину не держит, пишет main.gd
 var _notice := ""
@@ -46,7 +46,7 @@ func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camer
 	_orders.hide()
 	_prompt.text = _hint(vehicle, "к последним флажкам")
 	_prompt.visible = _prompt.text != ""
-	_keys.text = KEYS % ["на колёса у последних флажков", "1–9: машина · Tab: гараж"]
+	_keys.text = KEYS % [_mouse(vehicle), "на колёса у последних флажков", "1–9: машина · Tab: гараж"]
 	if vehicle.cargo.count() == 0 and not vehicle.cargo.strapped:
 		_cargo.text = "Груз потерян. Подберите ящики или Backspace: заново\n" + _cargo.text
 	if vehicle.health < vehicle.build.frame.body.health or horde.killed > 0 or not horde.zombies.is_empty():
@@ -82,7 +82,7 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 			_distance.text += "\n" + rush[0].hurry()
 			_distance.modulate = CALM if rush[0].rest() > HURRY else LATE
 	var town := dispatcher.town_at(vehicle.global_position)
-	_keys.text = KEYS % ["в последний посёлок", "Tab: гараж" if town else "Tab: гараж в Кордоне, заказы сбросятся"]
+	_keys.text = KEYS % [_mouse(vehicle), "в последний посёлок", "Tab: гараж" if town else "Tab: гараж в Кордоне, заказы сбросятся"]
 	var text := _hint(vehicle, "в посёлок")
 	if Time.get_ticks_msec() < _notice_until:
 		text = _notice
@@ -91,6 +91,9 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 		text += "E: заказы, %s" % town.title if vehicle.speed_kmh() <= stop_speed else "Остановитесь, чтобы открыть заказы"
 	_prompt.text = text
 	_prompt.visible = text != "" and not trading
+
+func _mouse(vehicle: Vehicle) -> String:
+	return "Левая кнопка мыши: крюк" if vehicle.grapple.enabled else "Мышь: осмотреться"
 
 ## home - куда вернёт R.
 func _hint(vehicle: Vehicle, home: String) -> String:
@@ -109,6 +112,8 @@ func _stuck_hint(vehicle: Vehicle, home: String) -> String:
 	if not vehicle.is_stuck():
 		return ""
 	var out: String = {-1: "S - назад по своей колее, ", 1: "W - вперёд по своей колее, "}.get(vehicle.way_out(), "")
+	if not vehicle.grapple.enabled:
+		return "Завязли. %sR - %s" % [out, home]
 	return "Завязли. %s и левая кнопка - крюк, R - %s" % [out + "мышь" if out else "Мышь", home]
 
 ## Показать сообщение на несколько секунд.
