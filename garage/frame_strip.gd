@@ -133,17 +133,15 @@ func _portrait(build: BuildData, track: Node) -> Node3D:
 	car.pose()
 	var view := Node3D.new()
 	for child in car.get_children():
-		if child is MeshInstance3D or child is Wheel:
+		if child is MeshInstance3D or child is Wheel or child == car.driver:
 			car.remove_child(child)
 			view.add_child(child)
 	car.free()
 	return view
 
 func _add_man(z: float) -> void:
-	var man := Node3D.new()
+	var man := Chassis.DRIVER.new()
 	man.position.z = z
+	man.rotation.y = PI / 2.0 # лицом к камере
+	(man.skeleton.get_child(0) as MeshInstance3D).material_override = Look.flat(Color.LIGHT_GRAY) # светлый силуэт, как у купленных рам
 	_shot.add_child(man)
-	Look.box(man, Vector3(0.3, 0.85, 0.2), Vector3(0, 0.42, 0), Color.GRAY)
-	Look.box(man, Vector3(0.42, 0.62, 0.26), Vector3(0, 1.15, 0), Color.LIGHT_GRAY)
-	Look.box(man, Vector3(0.12, 0.6, 0.12), Vector3(-0.2, 1.12, 0.12), Color.GRAY)
-	Look.box(man, Vector3(0.24, 0.28, 0.24), Vector3(0, 1.66, 0), Color.WHITE)

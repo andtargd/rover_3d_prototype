@@ -11,6 +11,7 @@ const STRAP := Color("d9902f")  # стяжные ремни: ими держит
 const GLASS := Color("20262a")
 const WOOD := Color("9a7146")   # козлы
 const TAIL_LAMP := Color("9c2f22")
+const DRIVER := preload("res://vehicle/driver.gd")
 
 static var _car: Vehicle
 static var _plan: Blueprint
@@ -266,23 +267,16 @@ static func _cab() -> void:
 		"apc": _apc_cab()
 	_shift = Vector3.ZERO
 
-## Водитель ростом 1,8 м, сидит: seat - высота и z сиденья, wheel - где руки.
-static func _driver(seat: Vector3, hands: Vector3) -> void:
-	var coat := Color("8a7350")
-	var skin := Color("c08a62")
-	_box(Vector3(0.5, 0.08, 0.46), seat + Vector3(0, -0.05, 0), DARK)
-	_box(Vector3(0.48, 0.6, 0.08), seat + Vector3(0, 0.26, 0.24), DARK, 0.12)
-	_box(Vector3(0.4, 0.56, 0.24), seat + Vector3(0, 0.3, 0.06), coat)
-	_box(Vector3(0.24, 0.28, 0.25), seat + Vector3(0, 0.75, 0.04), skin)
-	_box(Vector3(0.27, 0.13, 0.28), seat + Vector3(0, 0.88, 0.05), Color("5a3b28"))
-	_box(Vector3(0.22, 0.07, 0.04), seat + Vector3(0, 0.78, -0.1), GLASS) # очки
-	for side in [-1.0, 1.0]:
-		var shoulder := seat + Vector3(side * 0.24, 0.5, 0.02)
-		_beam(shoulder, Vector3(seat.x + side * 0.16, hands.y, hands.z), 0.1, coat.darkened(0.1))
-		var knee := seat + Vector3(side * 0.13, 0.1, -0.44)
-		_beam(seat + Vector3(side * 0.11, 0.06, 0.0), knee, 0.15, Color("4a4334"))
-		_beam(knee, knee + Vector3(0, -0.42, -0.1), 0.12, Color("4a4334"))
-	_beam(Vector3(seat.x - 0.2, hands.y, hands.z), Vector3(seat.x + 0.2, hands.y, hands.z), 0.04, DARK) # руль
+## Водитель с сиденьем и рулём. seat - верх сиденья, hands - высота и z середины руля, mount - где колонка руля уходит в панель, feet - высота пола и z щиколоток,
+## lean - наклон спины назад, tilt - наклон руля от вертикали; bars - руль как у мотоцикла.
+static func _driver(seat: Vector3, hands: Vector2, mount: Vector2, feet: Vector2, lean: float, tilt: float, bars := false) -> void:
+	var driver := DRIVER.new()
+	_box(Vector3(0.46, 0.08, 0.44), seat + Vector3(0, -0.04, -0.02), DARK)
+	var back := Basis(Vector3.RIGHT, lean) * Vector3(0, 0.27, DRIVER.SEAT_BACK + 0.03)
+	_box(Vector3(0.46, 0.56, 0.06), seat + Vector3(0, DRIVER.HIPS_UP, 0) + back, DARK, lean)
+	driver.sit(_at(seat), _at(Vector3(seat.x, hands.x, hands.y)), _at(Vector3(seat.x, mount.x, mount.y)), _at(Vector3(seat.x, feet.x, feet.y)), lean, tilt, bars)
+	_car.add_child(driver)
+	_car.driver = driver
 
 # Рамы
 
@@ -312,7 +306,7 @@ static func _tuktuk_cab() -> void:
 	_box(Vector3(1.06, 0.05, 0.8), Vector3(0, 1.73, -0.14), _paint)
 	_box(Vector3(0.36, 0.06, 0.4), Vector3(0.2, 1.78, -0.1), RUST)
 	_wall(Vector3(1.0, 1.32, 0.78), Vector3(0, 1.08, -0.3))
-	_driver(Vector3(0, 0.7, -0.14), Vector3(0, 1.08, -0.52))
+	_driver(Vector3(0, 0.7, -0.08), Vector2(1.1, -0.48), Vector2(0.72, -0.66), Vector2(0.45, -0.42), 0.06, 1.1, true)
 
 static func _jeep() -> void:
 	# Рама-лестница.
@@ -353,7 +347,7 @@ static func _jeep_cab() -> void:
 	_beam(Vector3(-0.7, 1.97, 0.5), Vector3(0.7, 1.97, 0.5), 0.07, DARK)
 	_pair(Vector3(0.7, 1.95, -0.36), Vector3(0.7, 1.97, 0.5), 0.06, DARK)
 	_wall(Vector3(1.56, 1.2, 1.14), Vector3(0, 1.38, 0.03))
-	_driver(Vector3(-0.36, 1.0, 0.14), Vector3(0, 1.36, -0.32))
+	_driver(Vector3(-0.36, 1.0, 0.14), Vector2(1.4, -0.3), Vector2(1.28, -0.54), Vector2(0.8, -0.42), 0.14, 0.45)
 	_box(Vector3(0.36, 0.42, 0.3), Vector3(0.4, 1.02, 0.3), RUST)
 
 ## Капот на высоте y от from до to. Мал мотор - капот снят, велик - в капоте дыра.
@@ -397,7 +391,7 @@ static func _kei_cab() -> void:
 	_box(Vector3(1.3, 0.06, 1.14), Vector3(0, 1.85, -0.75), _paint.lightened(0.1))
 	_box(Vector3(1.24, 0.3, 0.56), Vector3(0, 0.67, -0.5), DARK) # ящик над мотором
 	_wall(Vector3(1.36, 1.34, 1.36), Vector3(0, 1.18, -0.87))
-	_driver(Vector3(-0.32, 0.87, -0.56), Vector3(0, 1.22, -1.02))
+	_driver(Vector3(-0.32, 0.82, -0.5), Vector2(1.21, -0.9), Vector2(0.6, -1.53), Vector2(0.53, -1.1), 0.08, 0.8)
 	_box(Vector3(0.4, 0.26, 0.4), Vector3(0.34, 0.95, -0.5), RUST)
 
 static func _sedan() -> void:
@@ -437,7 +431,7 @@ static func _sedan_cab() -> void:
 	_box(Vector3(1.3, 0.5, 0.06), Vector3(0, 0.72, 0.86), DARK, 0.12)
 	_wall(Vector3(1.44, 0.6, 1.62), Vector3(0, 0.66, 0.08))
 	_wall(Vector3(1.24, 0.58, 1.1), Vector3(0, 1.23, 0.2))
-	_driver(Vector3(-0.34, 0.52, 0.14), Vector3(0, 0.92, -0.34))
+	_driver(Vector3(-0.34, 0.5, 0.16), Vector2(0.94, -0.23), Vector2(0.86, -0.64), Vector2(0.39, -0.52), 0.24, 0.4)
 	_box(Vector3(0.34, 0.3, 0.34), Vector3(0.36, 0.56, 0.2), RUST)
 
 static func _muscle() -> void:
@@ -485,7 +479,7 @@ static func _muscle_cab() -> void:
 	_box(Vector3(1.38, 0.05, 0.46), Vector3(0, 1.4, 0.05), _paint.lightened(0.06))
 	_wall(Vector3(1.64, 0.6, 0.92), Vector3(0, 0.62, -0.2))
 	_wall(Vector3(1.38, 0.5, 0.6), Vector3(0, 1.17, -0.02))
-	_driver(Vector3(-0.4, 0.42, 0.0), Vector3(0, 0.84, -0.42))
+	_driver(Vector3(-0.4, 0.42, 0.0), Vector2(0.86, -0.37), Vector2(0.83, -0.55), Vector2(0.35, -0.7), 0.3, 0.35)
 	_box(Vector3(0.34, 0.24, 0.34), Vector3(0.4, 0.47, 0.0), RUST)
 
 static func _buggy() -> void:
@@ -525,7 +519,7 @@ static func _buggy_cab() -> void:
 	_box(Vector3(0.96, 0.2, 0.05), Vector3(0, 0.82, -0.66), _paint.darkened(0.12))
 	_wall(Vector3(1.16, 0.5, 0.82), Vector3(0, 0.68, -0.29))
 	_wall(Vector3(1.0, 0.6, 0.6), Vector3(0, 1.22, -0.18))
-	_driver(Vector3(0, 0.54, -0.1), Vector3(0, 0.96, -0.52))
+	_driver(Vector3(0, 0.5, -0.14), Vector2(0.95, -0.54), Vector2(0.88, -0.65), Vector2(0.45, -0.78), 0.2, 0.4)
 
 static func _pickup() -> void:
 	# Длинная лестница; под третью ось в ней есть подушки.
@@ -563,7 +557,7 @@ static func _pickup_cab() -> void:
 	_box(Vector3(1.46, 0.06, 0.64), Vector3(0, 1.85, -0.43), _paint.lightened(0.08))
 	_wall(Vector3(1.6, 0.74, 1.0), Vector3(0, 0.92, -0.64))
 	_wall(Vector3(1.46, 0.6, 0.78), Vector3(0, 1.58, -0.52))
-	_driver(Vector3(-0.36, 0.84, -0.42), Vector3(0, 1.22, -0.88))
+	_driver(Vector3(-0.36, 0.81, -0.4), Vector2(1.21, -0.84), Vector2(1.12, -1.06), Vector2(0.58, -0.95), 0.12, 0.45)
 	_box(Vector3(0.36, 0.4, 0.34), Vector3(0.4, 0.82, -0.4), RUST)
 
 static func _bus() -> void:
@@ -600,7 +594,7 @@ static func _bus_cab() -> void:
 	_box(Vector3(2.2, 0.06, 1.3), Vector3(0, 2.88, -0.6), _paint.lightened(0.12))
 	_box(Vector3(1.5, 0.2, 0.06), Vector3(0, 2.74, -1.2), DARK) # табличка с маршрутом
 	_wall(Vector3(2.24, 1.96, 1.36), Vector3(0, 1.94, -0.66))
-	_driver(Vector3(-0.6, 1.38, -0.42), Vector3(0, 1.78, -0.9))
+	_driver(Vector3(-0.6, 1.38, -0.36), Vector2(1.76, -0.75), Vector2(1.05, -1.3), Vector2(0.98, -0.92), 0.06, 0.95)
 
 static func _apc() -> void:
 	var side_color := _paint
@@ -645,4 +639,4 @@ static func _apc_cab() -> void:
 	_grille(Vector3(0.76, 1.9, -0.6), Vector3(0.72, 2.08, -0.5), 9)
 	_box(Vector3(1.56, 0.05, 0.8), Vector3(0, 2.1, -0.16), _paint.darkened(0.1))
 	_wall(Vector3(1.6, 1.26, 0.94), Vector3(0, 1.49, -0.2))
-	_driver(Vector3(-0.38, 1.16, 0.0), Vector3(0, 1.52, -0.44))
+	_driver(Vector3(-0.38, 1.09, 0.0), Vector2(1.5, -0.43), Vector2(1.38, -0.66), Vector2(0.89, -0.5), 0.1, 0.5)

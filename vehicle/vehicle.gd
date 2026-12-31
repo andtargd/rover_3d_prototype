@@ -60,6 +60,7 @@ var _let_go := false         # руль или газ отпускали, ког
 var ruts := Ruts.new()
 ## Крюк-кошка. Не preload: при загрузке игры он потянул бы за собой карту раньше, чем готов скрипт поверхностей, и земля осталась бы без них.
 var grapple: Node3D = load("res://vehicle/grapple.gd").new()
+var driver: Node3D           # driver.gd, сажает его chassis.gd
 var _rut_turn := 0.0         # куда колея поворачивает отпущенный руль
 var _stuck := Vector2.ZERO   # сколько секунд буксует в песке: x - газом вперёд, y - назад
 var _flight := 0.0           # сколько секунд машина ничего не касается
@@ -195,6 +196,7 @@ func _physics_process(delta: float) -> void:
 		limit = maxf(limit, SLIDE_STEER)
 	var turn := steer_input if steer_input != 0.0 else _rut_turn
 	_steer = move_toward(_steer, -turn * limit, STEER_RATE * delta)
+	driver.steer(_steer / MAX_STEER, delta)
 
 	# Газ против движения - это тормоз.
 	_gas = move_toward(_gas, throttle, GAS_RATE * delta) if throttle * _gas >= 0.0 else 0.0
