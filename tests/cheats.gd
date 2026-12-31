@@ -28,6 +28,10 @@ func _run() -> void:
 	check(main.BUILDS.all(func(build): return Career.new().cost(build) == 0) and career.money == 5000, "сохранены, жетоны не потрачены")
 	_key(KEY_F1)
 	check(not panel.visible and not main.camera.mouse_look, "F1 закрывает, в гараже курсор свободен")
+	_key(KEY_QUOTELEFT)
+	check(panel.visible, "Ё тоже открывает")
+	_key(KEY_QUOTELEFT)
+	check(not panel.visible, "и закрывает")
 
 	print("== В заезде")
 	main._leave_garage()

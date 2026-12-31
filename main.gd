@@ -26,6 +26,7 @@ const SANDBOX := 4
 const DELIVERY := 5
 const WASTELAND := 6    # от DELIVERY и дальше - карты с заказами, прогресс у них общий
 const STOP_SPEED := 5.0 # км/ч, быстрее заказы не открыть
+const CHEAT_KEYS := [KEY_F1, KEY_QUOTELEFT] # вторая (Ё, под Esc) - если F1 забрал себе браузер или ноутбук
 const PICK_TIME := 0.6    # с, столько держать G на каждый ящик
 const BRIDGE_NEAR := 60.0 # м до слабого моста, с которых о нём предупреждают
 const BRIDGE_UNDER := 4.5 # м: ниже настила на столько - машина едет под мостом
@@ -43,7 +44,7 @@ var horde := Horde.new()
 var sound := Sound.new()
 var ride := RideSound.new()        # мотор, колёса, удары, ветер
 var map := MapPanel.new()          # карта по M
-var cheats := CHEATS.new()         # читы по F1, только в отладочном запуске
+var cheats := CHEATS.new()         # читы по F1 или Ё: в отладочном запуске и в браузере
 var dispatcher := Dispatcher.new() # заказы; работает на карте с посёлками
 var career := Career.new()         # жетоны и купленные детали на карте доставки
 var checkpoint: Checkpoint
@@ -478,7 +479,7 @@ func _axis(plus: Key, plus_alt: Key, minus: Key, minus_alt: Key) -> float:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.pressed or event.echo:
 		return
-	if event.physical_keycode == KEY_F1 and OS.is_debug_build():
+	if event.physical_keycode in CHEAT_KEYS and (OS.is_debug_build() or OS.has_feature("web")):
 		toggle_cheats()
 		return
 	if cheats.visible:
