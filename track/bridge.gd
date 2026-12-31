@@ -181,6 +181,10 @@ func _make_sign() -> Node3D:
 	post.top_level = true
 	add_child(post)
 	Look.box(post, Vector3(0.12, 3.0, 0.12), Vector3(0, 1.2, 0), Color("4a3326"))
+	var body := StaticBody3D.new() # твёрдая, как указатели; отдельно от моста, чтобы не падала вместе с ним
+	post.add_child(body)
+	Look.collider(body, Vector3(0.12, 3.0, 0.12), Vector3(0, 1.2, 0))
+	Look.collider(body, Vector3(1.3, 1.3, 0.12), Vector3(0, 2.6, 0.1))
 	for ring: Array in [[0.8, 0.08, RED], [0.64, 0.12, WHITE]]:
 		var disc := CylinderMesh.new()
 		disc.top_radius = ring[0]

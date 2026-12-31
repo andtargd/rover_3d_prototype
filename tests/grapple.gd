@@ -2,7 +2,7 @@ extends "res://tests/stage1.gd"
 ## Крюк-кошка: за что цепляется, когда отцепляется, вытаскивает ли завязшую машину, возит ли ящики, сбивает ли зомби. Правила - docs/tz_6_grapple.md.
 ## godot --headless --path . --fixed-fps 60 --script res://tests/grapple.gd -- 0
 ## Аргумент: 0-8 - готовая машина в песке и болоте, 9 - правила, 10 - прицел и кнопки, 11 - полный кузов,
-## 12 - ящики, 13 - ящик со дна каньона, 14 - зомби, 15 - сила из читов, без него - всё.
+## 12 - ящики, 13 - ящик со дна каньона, 14 - зомби, 15 - сила из читов, 16 - опоры на картах, 17-19 - болото на одной лебёдке: седан, автобус, тук-тук, без него - всё.
 
 const Grapple := preload("res://vehicle/grapple.gd")
 const PULL := 25.0           # с на лебёдке: столько до столба хватает любой
@@ -20,7 +20,7 @@ func _run() -> void:
 	main.select_route(main.TEST_GROUND)
 	await physics_frame
 	var args := OS.get_cmdline_user_args()
-	for part in ([int(args[0])] if args else range(16)):
+	for part in ([int(args[0])] if args else range(20)):
 		match part:
 			9: await _rules()
 			10: await _buttons()
@@ -29,6 +29,10 @@ func _run() -> void:
 			13: await _canyon()
 			14: await _zombies()
 			15: await _tuning()
+			16: await _anchors()
+			17: await _cross(2)
+			18: await _cross(7)
+			19: await _cross(0)
 			_: await _pull_out(part)
 	quit(failed)
 
@@ -362,6 +366,114 @@ func _zombies() -> void:
 	await drive(1.0, 0, 0)
 	hook.aim(_muzzle() + Vector3(0, 1, 1), Vector3(0, -0.4, -1).normalized())
 	check(zombie.state == Zombie.State.HANG and hook.prey() == "", "висящего на машине не замечает")
+
+## Опора не дальше 28 м, которую турель видит. way - куда едет машина: тогда опора должна быть впереди; ноль - любая.
+func _anchor(eye: Vector3, way: Vector3) -> bool:
+	for body: StaticBody3D in solids:
+		if body.global_position.distance_to(eye) > 40.0:
+			continue
+		for up: float in [0.8, 1.6, 2.4]:
+			var at := body.global_position + Vector3.UP * up
+			var hit := hook._cast(eye, at + eye.direction_to(at) * 0.5) # щит таблички чуть дальше её середины
+			if hit and hook._holds(hit.collider) and eye.distance_to(hit.position) < 28.0 and (not way or (hit.position - eye).dot(way) > 5.0):
+				return true
+	return false
+
+var solids: Array = []
+
+func _anchors() -> void:
+	print("== Опоры на «Пустоши»")
+	main.select_route(main.WASTELAND)
+	await physics_frame
+	await physics_frame
+	main.restart(main.BUILDS[JEEP])
+	main.horde.clear()
+	hook = main.vehicle.grapple
+	solids = main.track.find_children("*", "StaticBody3D", true, false).filter(func(body): return not body.is_in_group(Track.SOIL))
+	# Любая опора - на всю ширину дороги; опора впереди - на полосе посередине, с обоих концов.
+	for plan: Array in [["Swamp", 24.0, false], ["HillSand", 4.0, false], ["Swamp", 10.0, true], ["HillSand", 4.0, true]]:
+		var points: PackedVector3Array = main.track.get_node("Roads/" + plan[0]).points()
+		for back in [false, true]:
+			var bad := []
+			var total := 0
+			for i in range(1, points.size() - 1, 2):
+				var way := (points[i + 1] - points[i - 1]).normalized()
+				var side := way.cross(Vector3.UP)
+				for shift: float in [-plan[1], -plan[1] / 2.0, 0.0, plan[1] / 2.0, plan[1]]:
+					var at := points[i] + side * shift
+					var surface: String = main.track.surface_at(Vector3(at.x, -1000, at.z)).key()
+					var last := points[0] if back else points[-1]
+					if surface != ("swamp" if plan[0] == "Swamp" else "deep_sand") or plan[2] and at.distance_to(last) < 20.0: # выезд рядом
+						continue
+					if plan[2] and solids.any(func(body): return Vector2(body.global_position.x - at.x, body.global_position.z - at.z).length() < 6.0):
+						continue # вплотную к опоре: она сама закрывает следующую, на шаг в сторону уже видно
+					total += 1
+					if not _anchor(Vector3(at.x, main.track.ground(at.x, at.z) + 1.8, at.z), (-way if back else way) if plan[2] else Vector3.ZERO):
+						bad.append(at.round())
+			check(bad.is_empty() and total > 50, "%s%s: %s видна из %d мест, нет в %d %s" % [plan[0], " обратно" if back else "", "опора впереди" if plan[2] else "любая опора", total, bad.size(), bad.slice(0, 5)])
+	for map: int in range(main.ROUTES.size()):
+		main.select_route(map)
+		await physics_frame
+		var signs: Array = main.track.find_children("*", "Signpost", true, false)
+		check(signs.all(func(post): return post.find_children("*", "StaticBody3D", true, false).size() == 1), "%s: твёрдых табличек %d" % [main.ROUTES[map], signs.size()])
+		var wrong := signs.filter(_on_road).map(func(post): return post.name)
+		check(wrong.is_empty(), "%s: на полотне не стоит ни одна %s" % [main.ROUTES[map], wrong])
+	main.select_route(main.TEST_GROUND)
+	await physics_frame
+
+## Заходит ли щит таблички на дорогу. Болото шириной 50 м не в счёт: там едут посередине.
+func _on_road(post: Signpost) -> bool:
+	var half := 0.0
+	for shape: CollisionShape3D in post.find_children("*", "CollisionShape3D", true, false):
+		half = maxf(half, (shape.shape as BoxShape3D).size.x / 2.0)
+	for road: Road in main.track.find_children("*", "Road"):
+		if road.surface.wet:
+			continue
+		var points := road.points()
+		for k in 5:
+			var spot := post.to_global(Vector3(lerpf(-half, half, k / 4.0), 0, 0))
+			for i in points.size() - 1:
+				var near := Geometry2D.get_closest_point_to_segment(Vector2(spot.x, spot.z), Vector2(points[i].x, points[i].z), Vector2(points[i + 1].x, points[i + 1].z))
+				if near.distance_to(Vector2(spot.x, spot.z)) < road.width / 2.0 - 0.1:
+					return true
+	return false
+
+## Всё болото на лебёдке, без газа: от опоры к опоре.
+func _cross(index: int) -> void:
+	print("== Болото на лебёдке: ", main.BUILDS[index].title)
+	main.select_route(main.WASTELAND)
+	await physics_frame
+	main.restart(main.BUILDS[index])
+	main.horde.clear()
+	car = main.vehicle
+	hook = car.grapple
+	var points: PackedVector3Array = main.track.get_node("Roads/Swamp").points()
+	var way := points[4] - points[2]
+	car.place(Vector3(points[3].x, main.track.ground(points[3].x, points[3].z), points[3].z), Basis(Vector3.UP, atan2(-way.x, -way.z)))
+	await drive(1.0, 0, 0)
+	var props: Array = main.track.get_node("Anchors").get_children().filter(func(node): return node.name.begins_with("Swamp"))
+	props.append(main.track.get_node("Signs/ToSwampBack"))
+	props.sort_custom(func(a, b): return a.global_position.z < b.global_position.z)
+	var time := 1.0
+	var jumps := 0
+	var lean := [0.0]
+	for prop: Node3D in props:
+		if prop.global_position.z < car.global_position.z + 6.0:
+			continue
+		await _shoot(prop.global_position + Vector3.UP * 1.9)
+		if hook.state != Grapple.State.HOLD:
+			continue # дерево загораживает: следующее
+		hook.winding = true
+		time += 0.8 + await drive(25.0, 0, 0, func():
+			lean[0] = maxf(lean[0], rad_to_deg(car.global_basis.y.angle_to(Vector3.UP)))
+			return Vector2(hook.hook_at.x - car.global_position.x, hook.hook_at.z - car.global_position.z).length() < 5.0)
+		hook.release()
+		jumps += 1
+		time += await drive(0.6, 0, 0)
+	check(car.global_position.z > 150.0 and lean[0] < 35.0 and car.cargo.count() == car.cargo.capacity or car.cargo.capacity > 4 and car.global_position.z > 150.0,
+		"до z=%.0f за %.0f с, зацепов %d, крен %.0f°, земля: %s" % [car.global_position.z, time, jumps, lean[0], car.surface_name()])
+	main.select_route(main.TEST_GROUND)
+	await physics_frame
 
 ## Ползунки в читах: чем больше сила и скорость, тем быстрее машина у столба.
 func _tuning() -> void:

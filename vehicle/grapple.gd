@@ -80,7 +80,7 @@ func holds_box() -> bool:
 
 ## Что под прицелом, если это не опора: для подписи рядом с ним.
 func prey() -> String:
-	if target.is_empty():
+	if target.is_empty() or not is_instance_valid(target.body):
 		return ""
 	return "ящик" if target.body is RigidBody3D else "зомби" if target.body is Zombie else ""
 
@@ -112,6 +112,7 @@ func fire() -> void:
 		return
 	hook_at = _muzzle()
 	_body = null
+	Sound.play("hook/shot")
 	if target:
 		_body = target.body
 		_local = _body.to_local(target.at)
@@ -125,14 +126,29 @@ func fire() -> void:
 
 ## Отцепить: крюк возвращается в турель.
 func release() -> void:
+	if state == State.HOLD:
+		Sound.play("hook/release")
+	_wind_back()
+
+func _wind_back() -> void:
 	if state == State.FLY or state == State.HOLD:
 		state = State.BACK
 		_body = null
 
 ## Крюк никого не удержал: следующий выстрел не сразу.
 func _miss() -> void:
-	release()
+	_wind_back()
 	_reload = RELOAD
+
+## Тащит ли лебёдка ящик.
+func towing() -> bool:
+	return holds_box() and not idle
+
+## Звук попадания: по тому, из чего цель.
+func _clang() -> String:
+	if _body is RigidBody3D or _body is Debris and _body.is_wooden() or _body.get_parent() is Signpost:
+		return "hook/wood"
+	return "hook/metal" if _body is Debris or _body is Bridge else "hook/stone"
 
 ## Машину переставили: крюк сразу в турели.
 func reset() -> void:
@@ -185,7 +201,9 @@ func _fly(delta: float) -> void:
 			state = State.HOLD
 			_closest = INF
 			_stuck = 0.0
+			Sound.at(_clang(), _hook)
 		else:
+			Sound.play("hook/miss")
 			_miss()
 
 ## Тянуть машину к зацепу. Сила приложена на высоте центра масс, а не к турели: за крышу любая машина легла бы набок.
@@ -208,7 +226,7 @@ func _drag(box: RigidBody3D, delta: float) -> void:
 	box.sleeping = false
 	if car.box_near(box):
 		if car.can_load():
-			release()
+			_wind_back()
 			box_caught.emit(box)
 		else: # места нет или машина лежит: ящик остаётся рядом, а не влетает в борт
 			box.linear_velocity = box.linear_velocity.limit_length(1.0)

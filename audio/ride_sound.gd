@@ -84,6 +84,7 @@ func _physics_process(delta: float) -> void:
 	_since_crash += delta
 	_digging -= delta
 	_motor()
+	_winch()
 	_wheels()
 	_contacts()
 	_cargo()
@@ -146,6 +147,13 @@ func _motor() -> void:
 	_mix(_engine + "_run", ENGINE * _ignition * minf(0.85 * gas + 0.2 * speed, 1.0), _tone * (0.6 + 0.9 * revs))
 	if _vehicle.health < Vehicle.SMOKE_BELOW:
 		_mix("engine/damaged", ENGINE * _ignition * lerpf(1.0, 0.4, _vehicle.health / Vehicle.SMOKE_BELOW), 0.9 + 0.3 * revs)
+
+## Лебёдка крюка: под машиной гудит ниже и громче, с ящиком - легко.
+func _winch() -> void:
+	if _vehicle.grapple.pulling:
+		_mix("hook/winch", 1.0, clampf(0.8 + _vehicle.linear_velocity.length() * 0.08, 0.8, 1.6))
+	elif _vehicle.grapple.towing():
+		_mix("hook/winch", 0.5, 1.4)
 
 func _wheels() -> void:
 	var speed := _vehicle.linear_velocity.length()

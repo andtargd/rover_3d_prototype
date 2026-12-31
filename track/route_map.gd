@@ -190,7 +190,7 @@ func _decorate() -> void:
 			node.color = Color("8c5536").lerp(Color("6f4a3a"), random.randf())
 		else:
 			node = Debris.new()
-			node.kind = random.randi() % Debris.Kind.size()
+			node.kind = random.randi() % Debris.SCATTERED
 		node.position = Vector3(at.x, ground(at.x, at.z) - 0.1, at.z)
 		node.rotation = Vector3(random.randf_range(-0.1, 0.1), random.randf_range(-PI, PI), random.randf_range(-0.1, 0.1))
 		if _surfaces[_surface[_cell(at.x, at.z)]].wet: # в болоте растёт трава, а камень отброшен только здесь, чтобы остальные не сдвинулись

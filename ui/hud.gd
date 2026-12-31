@@ -109,7 +109,7 @@ func _stuck_hint(vehicle: Vehicle, home: String) -> String:
 	if not vehicle.is_stuck():
 		return ""
 	var out: String = {-1: "S - назад по своей колее, ", 1: "W - вперёд по своей колее, "}.get(vehicle.way_out(), "")
-	return "Завязли. %sR - %s" % [out, home]
+	return "Завязли. %s и левая кнопка - крюк, R - %s" % [out + "мышь" if out else "Мышь", home]
 
 ## Показать сообщение на несколько секунд.
 func notice(text: String) -> void:

@@ -270,7 +270,7 @@ text = "НА ГОРУ\nглубокий песок\n90 м"
 color = Color(0.88, 0.65, 0.28, 1)
 
 [node name="ToHillSandDown" type="Node3D" parent="Signs"]
-position = Vector3(95.223, 0, -88.537)
+position = Vector3(92.9, 0, -89.5)
 rotation_degrees = Vector3(0, 76.776, 0)
 script = ExtResource("signpost")
 text = "СПУСК\nглубокий песок\n90 м"

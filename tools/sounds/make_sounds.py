@@ -694,6 +694,67 @@ def _(rng, i):
     return mix((sample("if_question_003"), 1.0, 0))
 
 
+# ---------------------------------------------------------------- крюк
+
+@sound("hook/shot", "Крюк выстрелил: хлопок и свист разматывающегося троса", MIX, count=2, db=-13)
+def _(rng, i):
+    n = secs(0.5)
+    puff = noise(rng, secs(0.16), 150, 2600, -4) * decay(secs(0.16), 0.03, 0.001)
+    reel = grains(rng, n, 420, 1500, 7000, 0.0015, False, np.linspace(1, 0.35, n)) * np.interp(times(n), [0, 0.04, 0.35, 0.5], [0, 1, 0.6, 0])
+    whizz = noise(rng, n, 1200, 5200, -2) * np.interp(times(n), [0, 0.03, 0.5], [0, 1, 0])
+    return mix((puff / np.abs(puff).max(), 1.0, 0), (sample(f"impact_metal_medium_00{i}", 0.8), 0.6, 0), (sample(f"impact_punch_medium_00{i}", 0.8), 0.6, 0),
+               (reel / np.abs(reel).max(), 0.3, 0.03), (whizz / np.abs(whizz).max(), 0.16, 0.03))
+
+
+@sound("hook/stone", "Крюк впился в скалу, бетон или дом", MIX, count=2, db=-13)
+def _(rng, i):
+    n = secs(0.5)
+    grit = grains(rng, n, 380, 900, 6000, 0.003, False, np.exp(-np.linspace(0, 6, n)))
+    return mix((sample(f"impact_mining_00{i}", 0.85), 1.0, 0), (sample(f"impact_metal_medium_00{i + 2}", 0.9), 0.5, 0), (grit / np.abs(grit).max(), 0.3, 0.03))
+
+
+@sound("hook/metal", "Крюк зацепился за железо: остов, труба, мачта, мост", MIX, count=2, db=-13)
+def _(rng, i):
+    n = secs(0.9)
+    base = [212, 178][i]
+    ring = modes(rng, n, [base * k for k in (1, 1.59, 2.14, 2.9, 4.1)], 0.22, [1, 0.8, 0.7, 0.5, 0.3], 0.03)
+    return mix((sample(f"impact_metal_heavy_00{i + 1}", 0.8), 1.0, 0), (ring / np.abs(ring).max(), 0.4, 0), (sample(f"impact_metal_light_00{i}", 0.9), 0.35, 0.07))
+
+
+@sound("hook/wood", "Крюк воткнулся в ящик, дерево, столб или табличку", MIX, count=2, db=-13)
+def _(rng, i):
+    n = secs(0.18)
+    crack = noise(rng, n, 700, 5000, -2) * decay(n, 0.02, 0.0005)
+    return mix((sample(f"impact_plank_medium_00{i + 2}", 0.8), 1.0, 0), (sample(f"impact_wood_heavy_00{i + 2}", 0.95), 0.8, 0), (crack / np.abs(crack).max(), 0.4, 0))
+
+
+@sound("hook/miss", "Промах: крюк ни за что не зацепился, трос сматывается", MIX, db=-18)
+def _(rng, i):
+    parts = [(sample(f"impact_metal_light_00{k % 5}", 1.7 + 0.03 * k)[:secs(0.035)], 0.5 - 0.02 * k, 0.12 + 0.03 * k) for k in range(12)]
+    return mix((sample("impact_soft_medium_001", 0.8), 0.8, 0), *parts, (sample("impact_generic_light_002", 0.7), 0.6, 0.5))
+
+
+@sound("hook/release", "Крюк отцепился: щелчок замка, трос хлестнул", MIX, db=-16)
+def _(rng, i):
+    n = secs(0.25)
+    whip = noise(rng, n, 1000, 8000, -1) * decay(n, 0.03, 0.004)
+    return mix((sample("impact_metal_light_003", 1.0), 0.9, 0), (sample("impact_metal_medium_004", 1.1), 0.4, 0.03), (whip / np.abs(whip).max(), 0.4, 0.05))
+
+
+@sound("hook/winch", "Лебёдка тянет машину или ящик: гул мотора, шестерни, скрип троса", loop=True, db=-20)
+def _(rng, i):
+    n = secs(3.5)
+    t = np.arange(n) / n
+    load = 1 + 0.12 * wobble(rng, n, 2, 12)
+    turn = 2 * np.pi * (round(96 * 3.5) * t + 0.4 * wobble(rng, n, 1, 5))   # целое число оборотов: шва нет
+    hum = sum(np.sin(turn * k + rng.uniform(0, 6.28)) / k ** 0.8 for k in range(1, 9))
+    hum = peaks(hum, [(290, 1.6, 3), (760, 1.2, 4)]) * load
+    teeth = (0.5 + 0.5 * np.sin(2 * np.pi * round(24 * 3.5) * t)) ** 8
+    gear = noise(rng, n, 900, 5000, -2) * teeth
+    creak = noise(rng, n, 500, 2400, -2) * np.clip(wobble(rng, n, 3, 9), 0, 1) ** 2
+    return hum / hum.std() + gear / gear.std() * 0.45 + creak / creak.std() * 0.22
+
+
 # ---------------------------------------------------------------- сборка
 
 def render(job):

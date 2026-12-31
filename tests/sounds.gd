@@ -1,6 +1,6 @@
 extends "res://tests/zombies.gd"
 ## Звуки: каждый файл используется, и каждое событие звучит.
-## godot --headless --path . --fixed-fps 60 --script res://tests/sounds.gd -- 0 7
+## godot --headless --path . --fixed-fps 60 --script res://tests/sounds.gd -- 0 8
 ## Аргументы: номер части и число частей. Проверки независимы, части запускать одновременно.
 
 func _run() -> void:
@@ -13,7 +13,7 @@ func _run() -> void:
 	main.set_physics_process(false)
 	main.select_route(main.TEST_GROUND)
 	await physics_frame
-	var checks := [_files, _ride, _crashes, _undead, _ploughs, _delivery, _shop]
+	var checks := [_files, _ride, _crashes, _undead, _ploughs, _delivery, _shop, _hook]
 	for i in checks.size():
 		if i % parts == part:
 			await checks[i].call()
@@ -53,14 +53,14 @@ func _files() -> void:
 		code += "\"wheels/roll_%s\"" % ground
 	var names: Array = main.sound._files.keys()
 	var idle := names.filter(func(n): return not code.contains("\"%s\"" % n))
-	check(names.size() == 83 and idle.is_empty(), "звуков %d, не используются: %s" % [names.size(), idle])
-	var pattern := RegEx.create_from_string("\"((?:engine|wheels|crash|cargo|zombie|plough|garage|delivery|route|ambience|ui)/[a-z_]+[a-z])\"")
+	check(names.size() == 90 and idle.is_empty(), "звуков %d, не используются: %s" % [names.size(), idle])
+	var pattern := RegEx.create_from_string("\"((?:engine|wheels|crash|cargo|zombie|plough|garage|delivery|route|ambience|ui|hook)/[a-z_]+[a-z])\"")
 	var wrong := pattern.search_all(code).map(func(m): return m.get_string(1)).filter(func(n): return n not in names)
 	check(wrong.is_empty(), "в коде нет имён без файла: %s" % [wrong])
 	await wait(3.0)
-	check(main.sound._queue.is_empty() and main.sound._streams.size() == 136, "загружено файлов: %d" % main.sound._streams.size())
+	check(main.sound._queue.is_empty() and main.sound._streams.size() == 147, "загружено файлов: %d" % main.sound._streams.size())
 	var loops: Array = main.sound._streams.keys().filter(func(p): return main.sound._streams[p].loop)
-	check(loops.size() == 21, "петель: %d" % loops.size())
+	check(loops.size() == 22, "петель: %d" % loops.size())
 	# В браузере петли узнаются по длительности: у разовых звуков она не должна совпасть.
 	var spans := loops.map(func(p): return roundi(main.sound._streams[p].get_length() * 1000.0))
 	var same: Array = main.sound._streams.keys().filter(func(p): return p not in loops and roundi(main.sound._streams[p].get_length() * 1000.0) in spans)
@@ -313,6 +313,64 @@ func _delivery() -> void:
 	car.handbrake = true
 	await drive(0.7, 0, 1)
 	levels(["wheels/roll_salt", "wheels/skid_salt"], "соль")
+
+func _hook() -> void:
+	print("== Крюк")
+	main.select_route(main.TEST_GROUND)
+	await physics_frame
+	await spawn(JEEP, 0, 0)
+	car.handbrake = true
+	var props := [["hook/stone", Rock.new()], ["hook/metal", Debris.new()], ["hook/wood", Debris.new()], ["hook/wood", Signpost.new()]]
+	props[2][1].kind = Debris.Kind.TREE
+	props[3][1].text = "ПРОВЕРКА"
+	for plan: Array in props:
+		var prop: Node3D = plan[1]
+		main.track.add_child(prop)
+		prop.position = Vector3(0, main.track.ground(0, -15), -15)
+		await wait(1.2)
+		Sound.heard.clear()
+		var high := 1.9 if prop is Signpost else 0.8
+		_aim_at(prop.global_position + Vector3.UP * high)
+		car.grapple.fire()
+		await wait(0.6)
+		heard(["hook/shot", plan[0]], "выстрел и попадание, %s" % plan[0])
+		car.grapple.release()
+		heard(["hook/release"], "отцепился")
+		prop.queue_free()
+	await wait(1.2)
+	Sound.heard.clear()
+	_aim_at(Vector3(0, main.track.ground(0, -15), -15))
+	car.grapple.fire()
+	await wait(0.8)
+	heard(["hook/shot", "hook/miss"], "промах")
+	check(not Sound.heard.has("hook/release"), "после промаха замок не щёлкает")
+	await spawn(JEEP, 0, 40, 180)
+	_aim_at(main.track.get_node("HookSand").global_position + Vector3.UP * 2.0)
+	car.grapple.fire()
+	await wait(0.6)
+	check(level("hook/winch") < 0.05, "держится, не тянет: лебёдка молчит")
+	car.grapple.winding = true
+	await wait(0.6)
+	levels(["hook/winch"], "тянет машину")
+	car.grapple.winding = false
+	await wait(0.8)
+	check(level("hook/winch") < 0.05, "отпустил: замолчала")
+	await spawn(JEEP, 0, 0)
+	car.handbrake = true
+	var box := car.cargo.boxes[0]
+	box.global_position = Vector3(8, main.track.ground(8, -14) + 0.3, -14)
+	await wait(1.0)
+	Sound.heard.clear()
+	_aim_at(box.global_position)
+	car.grapple.fire()
+	await wait(0.9)
+	levels(["hook/winch"], "тянет ящик")
+	await wait(2.5)
+	heard(["hook/wood", "cargo/load"], "ящик пойман и лёг в кузов")
+
+func _aim_at(at: Vector3) -> void:
+	var from: Vector3 = car.grapple.to_global(Vector3.UP * 0.3)
+	car.grapple.aim(from, from.direction_to(at))
 
 func _shop() -> void:
 	print("== Гараж")

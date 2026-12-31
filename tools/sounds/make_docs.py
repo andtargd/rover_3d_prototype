@@ -7,7 +7,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.join(HERE, "..", "..", "docs")
 ITEMS = json.load(open(os.path.join(HERE, "list.json"), encoding="utf-8"))
-GROUPS = dict(engine="Моторы", wheels="Колёса и подвеска", crash="Столкновения", cargo="Груз", zombie="Зомби", plough="Навеска",
+GROUPS = dict(engine="Моторы", wheels="Колёса и подвеска", crash="Столкновения", cargo="Груз", zombie="Зомби", plough="Навеска", hook="Крюк",
               garage="Гараж и покупки", delivery="Доставка", route="Маршруты", ambience="Фон", ui="Интерфейс")
 total = sum(len(i["files"]) for i in ITEMS)
 
@@ -24,7 +24,7 @@ Ogg Vorbis, моно, 44,1 кГц. У петель в настройках им�
 - `audio/ride_sound.gd`: петли мотора, колёс, скрежета и ветра, удары кузова, ремни. Только читает состояние машины, на езду не влияет.
   Громкость мотора - `ENGINE`, пороги ударов - `LIGHT`, `MEDIUM`, `HEAVY` в км/ч.
 - Зомби, навеска, гараж, заказы и маршруты вызывают `Sound` в своих скриптах.
-- Проверка: `tests/sounds.gd -- 0 7` (часть 0 из 7). Следит, что каждый файл используется и каждое событие звучит.
+- Проверка: `tests/sounds.gd -- 0 8` (часть 0 из 8). Следит, что каждый файл используется и каждое событие звучит.
 """
 
 SOURCES = """

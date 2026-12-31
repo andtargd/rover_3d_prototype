@@ -658,21 +658,21 @@ text = "НА ГОРУ\nглубокий песок\n90 м"
 color = Color(0.88, 0.65, 0.28, 1)
 
 [node name="ToHillSandDown" type="Node3D" parent="Signs"]
-position = Vector3(95.223, 0, -88.537)
+position = Vector3(92.9, 0, -89.5)
 rotation_degrees = Vector3(0, 76.776, 0)
 script = ExtResource("signpost")
 text = "СПУСК\nглубокий песок\n90 м"
 color = Color(0.88, 0.65, 0.28, 1)
 
 [node name="SignBrodSandBack" type="Node3D" parent="Signs"]
-position = Vector3(207.1, 0, 176.1)
+position = Vector3(199.5, 0, 171.7)
 rotation_degrees = Vector3(0, 70.0, 0)
 script = ExtResource("signpost")
 text = "К КОЛЬЦУ\nнеглубокий песок"
 color = Color(0.94, 0.86, 0.61, 1)
 
 [node name="SignRzhavkaSandBack" type="Node3D" parent="Signs"]
-position = Vector3(-179.3, 0, 216.0)
+position = Vector3(-175.9, 0, 221.8)
 rotation_degrees = Vector3(0, -56.6, 0)
 script = ExtResource("signpost")
 text = "К КОЛЬЦУ\nглубокий песок"

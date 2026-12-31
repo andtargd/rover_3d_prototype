@@ -1289,5 +1289,112 @@
     "seconds": 0.32
    }
   ]
+ },
+ {
+  "path": "hook/shot",
+  "when": "Крюк выстрелил: хлопок и свист разматывающегося троса",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "hook/shot_1.ogg",
+    "seconds": 0.52
+   },
+   {
+    "file": "hook/shot_2.ogg",
+    "seconds": 0.52
+   }
+  ]
+ },
+ {
+  "path": "hook/stone",
+  "when": "Крюк впился в скалу, бетон или дом",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "hook/stone_1.ogg",
+    "seconds": 0.71
+   },
+   {
+    "file": "hook/stone_2.ogg",
+    "seconds": 0.66
+   }
+  ]
+ },
+ {
+  "path": "hook/metal",
+  "when": "Крюк зацепился за железо: остов, труба, мачта, мост",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "hook/metal_1.ogg",
+    "seconds": 0.83
+   },
+   {
+    "file": "hook/metal_2.ogg",
+    "seconds": 0.81
+   }
+  ]
+ },
+ {
+  "path": "hook/wood",
+  "when": "Крюк воткнулся в ящик, дерево, столб или табличку",
+  "origin": "Kenney + синтез",
+  "count": 2,
+  "loop": false,
+  "files": [
+   {
+    "file": "hook/wood_1.ogg",
+    "seconds": 0.5
+   },
+   {
+    "file": "hook/wood_2.ogg",
+    "seconds": 0.5
+   }
+  ]
+ },
+ {
+  "path": "hook/miss",
+  "when": "Промах: крюк ни за что не зацепился, трос сматывается",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "hook/miss.ogg",
+    "seconds": 0.7
+   }
+  ]
+ },
+ {
+  "path": "hook/release",
+  "when": "Крюк отцепился: щелчок замка, трос хлестнул",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "hook/release.ogg",
+    "seconds": 0.31
+   }
+  ]
+ },
+ {
+  "path": "hook/winch",
+  "when": "Лебёдка тянет машину или ящик: гул мотора, шестерни, скрип троса",
+  "origin": "синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "hook/winch.ogg",
+    "seconds": 3.5
+   }
+  ]
  }
 ]
