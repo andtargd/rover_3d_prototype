@@ -32,6 +32,7 @@ func _ready() -> void:
 func show_aim(grapple: Node3D, driving: bool) -> void:
 	_crosshair.visible = driving and grapple.can_shoot()
 	_crosshair.gap = grapple.gap()
+	_crosshair.word = grapple.prey()
 
 func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camera3D, horde: Horde) -> void:
 	var build := vehicle.build
@@ -94,9 +95,15 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 ## home - куда вернёт R.
 func _hint(vehicle: Vehicle, home: String) -> String:
 	if not vehicle.is_lying():
-		var way_out := "Держите левую кнопку мыши: тянуть · Правая: отцепить" if vehicle.grapple.holding() else _stuck_hint(vehicle, home)
+		var way_out := _hook_hint(vehicle) if vehicle.grapple.holding() else _stuck_hint(vehicle, home)
 		return "\n".join([bridge_hint, way_out, pick_hint].filter(func(line): return line != ""))
 	return "Машина упала. Заново нажмите и держите руль %s и газ (%s + W)" % (["вправо", "D"] if vehicle.righting_side() > 0.0 else ["влево", "A"])
+
+func _hook_hint(vehicle: Vehicle) -> String:
+	if not vehicle.grapple.holds_box():
+		return "Держите левую кнопку мыши: тянуть · Правая: отцепить"
+	var full := vehicle.cargo.count() >= vehicle.cargo.capacity
+	return ("Ящик едет к машине, но места в кузове нет" if full else "Ящик едет в кузов") + " · Правая кнопка мыши: отцепить"
 
 func _stuck_hint(vehicle: Vehicle, home: String) -> String:
 	if not vehicle.is_stuck():

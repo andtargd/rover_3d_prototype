@@ -364,14 +364,18 @@ func _steer_flight(delta: float) -> void:
 
 ## Упавшие ящики, до которых можно дотянуться, ближний первым. На боку и в полном кузове подбирать некуда.
 func boxes_nearby() -> Array[RigidBody3D]:
-	var found: Array[RigidBody3D] = []
-	if health <= 0.0 or cargo.count() >= cargo.capacity:
-		return found
-	found = cargo.fallen().filter(func(box): return _reach_to(box) < PICK_REACH)
-	if found.is_empty() or _tilt() > PICK_TILT:
+	var found: Array[RigidBody3D] = cargo.fallen().filter(box_near)
+	if found.is_empty() or not can_load():
 		return []
 	found.sort_custom(func(a, b): return _reach_to(a) < _reach_to(b))
 	return found
+
+## Есть ли куда положить ящик: в кузове свободно, машина стоит на колёсах.
+func can_load() -> bool:
+	return health > 0.0 and cargo.count() < cargo.capacity and _tilt() <= PICK_TILT
+
+func box_near(box: RigidBody3D) -> bool:
+	return _reach_to(box) < PICK_REACH
 
 ## Расстояние от борта до ящика.
 func _reach_to(box: RigidBody3D) -> float:

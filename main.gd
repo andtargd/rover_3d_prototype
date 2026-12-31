@@ -208,6 +208,9 @@ func _connect_cheats() -> void:
 	cheats.immortal_toggled.connect(func(on: bool): vehicle.immortal = on)
 	cheats.zombies_pressed.connect(horde.kill_all)
 	cheats.ruts_chosen.connect(_keep_ruts)
+	cheats.winch_changed.connect(func(force: float, speed: float):
+		vehicle.grapple.winch_force = force
+		vehicle.grapple.winch_speed = speed)
 	cheats.town_pressed.connect(_jump_to)
 
 ## Сколько метров вокруг машины хранить колею: и вид, и то, как она тянет.
@@ -223,6 +226,7 @@ func toggle_cheats() -> void:
 		cheats.close()
 		return
 	cheats.open(career, dispatcher.towns, not (garage.visible or finished))
+	cheats.show_winch(vehicle.grapple)
 	_aim()
 
 ## Жетоны и детали поменялись: обновить окна, где они видны.
@@ -274,9 +278,13 @@ func _pick_up(delta: float, held: bool) -> void:
 	if picking < PICK_TIME:
 		return
 	picking = 0.0
-	vehicle.cargo.pick_up(near[0])
+	_load_box(near[0])
+
+## Упавший ящик снова в кузове: подобран с G или приехал на крюке.
+func _load_box(box: RigidBody3D) -> void:
+	vehicle.cargo.pick_up(box)
 	Sound.play("cargo/load")
-	var order := dispatcher.on_box_picked(near[0])
+	var order := dispatcher.on_box_picked(box)
 	if order:
 		hud.notice("Заказ снова в силе: %s, %s" % [order.to.title, order.goods.to_lower()])
 
@@ -391,6 +399,7 @@ func _rebuild(new_build: BuildData) -> void:
 	add_child(vehicle)
 	vehicle.broken.connect(_on_broken)
 	vehicle.cargo.box_lost.connect(_on_box_lost)
+	vehicle.grapple.box_caught.connect(_load_box)
 	horde.setup(track, vehicle)
 	if parked:
 		dispatcher.attach(vehicle.cargo)
@@ -422,6 +431,7 @@ func _physics_process(delta: float) -> void:
 			_note_stop()
 			_repair_bridges(true)
 	ride.driving = not (garage.visible or finished or orders.visible or map.visible or cheats.visible)
+	vehicle.grapple.idle = not ride.driving
 	if not ride.driving:
 		vehicle.throttle = 0.0
 		vehicle.steer_input = 0.0

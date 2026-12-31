@@ -1,5 +1,5 @@
 extends Control
-## Прицел крюка-кошки в центре экрана: серый - цепляться не за что, зелёный - зацепится, рядом метры.
+## Прицел крюка-кошки в центре экрана: серый - цепляться не за что, зелёный - зацепится, рядом метры или кто там: ящик, зомби.
 ## Подключается через preload, без class_name.
 
 const IDLE := Color(1.0, 0.97, 0.9, 0.55)
@@ -11,6 +11,12 @@ var gap := -1.0:             # м до зацепа, -1 - не за что
 	set(value):
 		if roundi(value) != roundi(gap):
 			gap = value
+			queue_redraw()
+
+var word := "":              # вместо метров
+	set(value):
+		if value != word:
+			word = value
 			queue_redraw()
 
 func _init() -> void:
@@ -28,5 +34,6 @@ func _draw() -> void:
 	if gap >= 0.0:
 		var font := get_theme_default_font()
 		var at := Vector2(RADIUS + 14.0, 7.0)
-		draw_string_outline(font, at, "%d м" % roundi(gap), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, EDGE)
-		draw_string(font, at, "%d м" % roundi(gap), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, color)
+		var text := word if word else "%d м" % roundi(gap)
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, EDGE)
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, color)

@@ -30,6 +30,7 @@ func setup(new_track: Track, new_vehicle: Vehicle) -> void:
 	clear()
 	track = new_track
 	vehicle = new_vehicle
+	vehicle.grapple.horde = self
 	hull = vehicle.hull()
 	front = hull.position.z + (vehicle.build.plough.depth if vehicle.build.plough else -INF)
 	_make_slots()

@@ -363,6 +363,15 @@ func fall(flight: Vector3) -> void:
 	velocity = flight
 	_enter(State.FALL)
 
+## На ногах и не на машине: таких сбивает крюк.
+func upright() -> bool:
+	return state in [State.STAND, State.NOTICE, State.RUN]
+
+## Сбит крюком: через down_time встанет.
+func hooked(flight: Vector3) -> void:
+	Sound.at("zombie/hit", self)
+	fall(flight)
+
 func die(flight: Vector3) -> void:
 	Sound.at("zombie/kill", self)
 	_let_go()

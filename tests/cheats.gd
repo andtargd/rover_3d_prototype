@@ -51,6 +51,11 @@ func _run() -> void:
 	check(Ruts.keep == 40, "колея хранится в 40 м")
 	_press_button("160")
 	check(Ruts.keep == 160, "и снова в 160 м")
+	check(is_equal_approx(panel._force.value, 0.7) and _button("Вернуть обычную тягу крюка").disabled, "ползунок стоит на обычной силе крюка")
+	panel._force.value = 1.5
+	check(is_equal_approx(main.vehicle.grapple.winch_force, 1.5) and "1,50" in panel._force_title.text, "«%s»" % panel._force_title.text)
+	_press_button("Вернуть обычную тягу крюка")
+	check(is_equal_approx(main.vehicle.grapple.winch_force, 0.7), "обычная сила вернулась")
 	_press_button("Убить всех зомби")
 	check(main.horde.zombies.all(func(z): return z.state == Zombie.State.DEAD), "все мертвы")
 	_press_button(order.to.title)

@@ -2,6 +2,8 @@ extends Node3D
 ## Крюк-кошка: турель на машине, прицел, полёт крюка, трос и лебёдка. Концепт: docs/tz_6_grapple.md.
 ## Без class_name: новое имя класса не видно игре, пока редактор не пересмотрит проект. Как его загружать - сказано в vehicle.gd.
 
+signal box_caught(box: RigidBody3D) # ящик подъехал, и в кузове есть место: грузит main.gd
+
 enum State { READY, FLY, HOLD, BACK }
 
 const REACH := 30.0          # м от турели, дальше крюк не долетит
@@ -11,6 +13,12 @@ const RELOAD := 1.0          # с после промаха
 const HELP := 0.5            # м от линии прицела: предмет ближе засчитывается, хотя прицел чуть мимо
 const WINCH_SPEED := 2.5     # м/с: к этой скорости тяга падает до нуля, на деле выходит около 2
 const WINCH_FORCE := 0.7     # тяга в долях веса машины с грузом
+const BOX_SPEED := 6.0       # м/с, ящик догоняет машину с такой скоростью, даже если она едет
+const BOX_ACCEL := 40.0      # м/с², сильнее трос ящик не дёргает
+const BOX_STEP := 0.6        # м: на столько вперёд смотрим, не поднимается ли земля перед ящиком
+const BOX_RISE := 0.3        # м, на столько ящик приподнят над этой землёй
+const BOX_STUCK := 3.0       # с без движения к машине: ящик застрял, крюк его отпускает
+const KNOCK := Vector2(3.0, 2.0) # м/с: сбитый зомби отлетает по ходу крюка и вверх
 const NEAR := 3.0            # м до зацепа: ближе лебёдка не тянет
 const UNDER := 2.0           # м по горизонтали: под высоким зацепом тоже, иначе машину потянуло бы вверх
 const PIVOT := 0.3           # м от крыши до ствола
@@ -23,10 +31,15 @@ const DARK := Color("2b2623")
 const RUST := Color("7a4326")
 const ROPE := Color("cbb48a")
 
+static var winch_force := WINCH_FORCE # их крутят в читах (F1), до перезапуска игры
+static var winch_speed := WINCH_SPEED
+
 var car: Vehicle
+var horde: Horde             # кого можно сбить, ставит сама орда
 var state := State.READY
 var winding := false         # игрок держит кнопку лебёдки: выставляет main.gd (или тест)
-var pulling := false         # лебёдка сейчас тянет
+var idle := false            # открыто окно: ящик на тросе ждёт. Выставляет main.gd
+var pulling := false         # лебёдка сейчас тянет машину
 var target := {}             # за что зацепится выстрел: {at, body}; пусто - не за что
 var hook_at := Vector3.ZERO  # где сейчас крюк
 
@@ -36,6 +49,8 @@ var _body: Node3D            # за что держится
 var _local := Vector3.ZERO   # и где, в координатах этого предмета
 var _reload := 0.0
 var _sag := 0.0
+var _closest := INF          # м: ближе ящик на этом тросе ещё не подъезжал
+var _stuck := 0.0            # сколько секунд он не приближается
 var _turret := Node3D.new()
 var _barrel := Node3D.new()
 var _hook := Node3D.new()
@@ -46,11 +61,11 @@ var _ball := PhysicsShapeQueryParameters3D.new()
 func setup(vehicle: Vehicle) -> void:
 	car = vehicle
 	position = car.plan.hook_base()
-	_ray.collision_mask = 1
+	_ray.collision_mask = 1 | 4 # карта и ящики
 	var shape := SphereShape3D.new()
 	shape.radius = HELP
 	_ball.shape = shape
-	_ball.collision_mask = 1
+	_ball.collision_mask = 1 | 4
 	_make_view()
 
 ## Расстояние от турели до зацепа под прицелом, м; -1 - зацепиться не за что.
@@ -60,6 +75,15 @@ func gap() -> float:
 func holding() -> bool:
 	return state == State.HOLD
 
+func holds_box() -> bool:
+	return state == State.HOLD and _body is RigidBody3D
+
+## Что под прицелом, если это не опора: для подписи рядом с ним.
+func prey() -> String:
+	if target.is_empty():
+		return ""
+	return "ящик" if target.body is RigidBody3D else "зомби" if target.body is Zombie else ""
+
 func can_shoot() -> bool:
 	return state == State.READY and _reload <= 0.0 and car.health > 0.0 and not car.is_lying() and not car.on_stands()
 
@@ -68,12 +92,15 @@ func aim(from: Vector3, way: Vector3) -> void:
 	target = {}
 	if state != State.READY:
 		return
+	_ray.exclude = _own_boxes()
 	var muzzle := _muzzle()
 	from += way * maxf((muzzle - from).dot(way), 0.0) # то, что между камерой и машиной, не мешает
 	var hit := _cast(from, from + way * REACH)
 	_goal = hit.position if hit else from + way * REACH
 	_aimed = true
-	var found := {"at": hit.position, "body": hit.collider} if hit and _holds(hit.collider) else _find_near(from, way)
+	var found := _find_zombie(from, _goal, Zombie.RADIUS)
+	if found.is_empty():
+		found = {"at": hit.position, "body": hit.collider} if hit and _holds(hit.collider) else _find_near(from, way)
 	if found:
 		found = _check_line(muzzle, found)
 	if found and muzzle.distance_to(found.at) <= REACH:
@@ -102,6 +129,11 @@ func release() -> void:
 		state = State.BACK
 		_body = null
 
+## Крюк никого не удержал: следующий выстрел не сразу.
+func _miss() -> void:
+	release()
+	_reload = RELOAD
+
 ## Машину переставили: крюк сразу в турели.
 func reset() -> void:
 	state = State.READY
@@ -127,7 +159,10 @@ func tick(delta: float) -> void:
 				_fly(delta)
 		State.HOLD:
 			hook_at = _body.to_global(_local)
-			pulling = winding and _pull()
+			if _body is RigidBody3D:
+				_drag(_body, delta)
+			else:
+				pulling = winding and _pull()
 		State.BACK:
 			hook_at = hook_at.move_toward(_muzzle(), FLY_SPEED * delta + car.linear_velocity.length() * delta)
 			if hook_at.distance_to(_muzzle()) < 0.5:
@@ -138,14 +173,20 @@ func tick(delta: float) -> void:
 func _fly(delta: float) -> void:
 	if _body:
 		_goal = _body.to_global(_local)
+	var before := hook_at
 	hook_at = hook_at.move_toward(_goal, FLY_SPEED * delta)
-	if hook_at.distance_to(_goal) > 0.01:
-		return
-	if _body:
-		state = State.HOLD
-	else:
-		state = State.BACK
-		_reload = RELOAD
+	var met := _find_zombie(before, hook_at, Zombie.RADIUS) # и того, кто выбежал под трос сам
+	if met:
+		var way := before.direction_to(_goal)
+		met.body.hooked(Vector3(way.x, 0, way.z).normalized() * KNOCK.x + Vector3.UP * KNOCK.y)
+		_miss()
+	elif hook_at.distance_to(_goal) <= 0.01:
+		if _body and not _body is Zombie:
+			state = State.HOLD
+			_closest = INF
+			_stuck = 0.0
+		else:
+			_miss()
 
 ## Тянуть машину к зацепу. Сила приложена на высоте центра масс, а не к турели: за крышу любая машина легла бы набок.
 func _pull() -> bool:
@@ -156,21 +197,85 @@ func _pull() -> bool:
 	if not car.wheels.any(func(wheel): return wheel.grounded): # висеть и летать на тросе нельзя
 		return false
 	way = way.normalized()
-	var share := clampf(WINCH_SPEED - car.linear_velocity.dot(way), 0.0, 1.0)
-	car.apply_force(way * share * WINCH_FORCE * car.total_mass() * 9.8, at - car.global_position)
+	var share := clampf(winch_speed - car.linear_velocity.dot(way), 0.0, 1.0)
+	car.apply_force(way * share * winch_force * car.total_mass() * 9.8, at - car.global_position)
 	return true
 
+## Тащить ящик к машине. Он лёгкий: кнопку держать не нужно, машину он не дёргает.
+func _drag(box: RigidBody3D, delta: float) -> void:
+	if idle:
+		return
+	box.sleeping = false
+	if car.box_near(box):
+		if car.can_load():
+			release()
+			box_caught.emit(box)
+		else: # места нет или машина лежит: ящик остаётся рядом, а не влетает в борт
+			box.linear_velocity = box.linear_velocity.limit_length(1.0)
+			release()
+		return
+	var way := _muzzle() - box.global_position
+	var far := way.length()
+	if far < _closest - 0.2:
+		_closest = far
+		_stuck = 0.0
+	_stuck += delta
+	if _stuck > BOX_STUCK:
+		release()
+		return
+	way /= far
+	var flat := Vector2(way.x, way.z)
+	if car.track is Track and flat.length() > 0.05: # перед ящиком откос: тянуть вдоль него, а не в него
+		var ahead := Vector2(box.global_position.x, box.global_position.z) + flat.normalized() * BOX_STEP
+		var rise: float = car.track.ground(ahead.x, ahead.y) + BOX_RISE - box.global_position.y
+		way.y = maxf(way.y, rise / BOX_STEP * flat.length())
+		way = way.normalized()
+	var wanted := way * (BOX_SPEED + maxf(car.linear_velocity.dot(way), 0.0))
+	box.linear_velocity = box.linear_velocity.move_toward(wanted, BOX_ACCEL * delta)
+
 func _still_there() -> bool:
-	return is_instance_valid(_body) and _body.is_inside_tree() and not (_body is Bridge and _body.state == Bridge.State.FALLEN)
+	if not is_instance_valid(_body) or not _body.is_inside_tree():
+		return false
+	if _body is RigidBody3D: # подобрали с G или заказ уже сдан
+		return _body in car.cargo.fallen()
+	if _body is Zombie:
+		return _body.upright()
+	return not (_body is Bridge and _body.state == Bridge.State.FALLEN)
 
 func _muzzle() -> Vector3:
 	return to_global(Vector3.UP * PIVOT)
 
 # Поиск зацепа
 
-## Держит всё твёрдое, что стоит на карте, кроме самой земли.
+## Держит всё твёрдое, что стоит на карте, кроме самой земли, и упавшие ящики. Остальные ящики поиск не видит: _own_boxes().
 func _holds(body: Object) -> bool:
-	return body is StaticBody3D and not body.is_in_group(Track.SOIL) and not (body is Bridge and body.state == Bridge.State.FALLEN)
+	return body is RigidBody3D or body is StaticBody3D and not body.is_in_group(Track.SOIL) and not (body is Bridge and body.state == Bridge.State.FALLEN)
+
+## Ящики, которых крюк не замечает: те, что в кузове, и те, чей заказ уже сдан.
+func _own_boxes() -> Array[RID]:
+	var fallen := car.cargo.fallen()
+	var list: Array[RID] = []
+	for box in car.cargo.boxes:
+		if not box in fallen:
+			list.append(box.get_rid())
+	return list
+
+## Первый зомби на ногах не дальше reach от отрезка. Тела у зомби нет, поэтому лучом его не найти.
+func _find_zombie(from: Vector3, to: Vector3, reach: float) -> Dictionary:
+	var found := {}
+	if not is_instance_valid(horde):
+		return found
+	var nearest := INF
+	for zombie in horde.zombies:
+		if not zombie.upright():
+			continue
+		var feet := zombie.global_position
+		var pair := Geometry3D.get_closest_points_between_segments(from, to, feet + Vector3.UP * Zombie.RADIUS, feet + Zombie.EYES)
+		var far := from.distance_to(pair[0])
+		if pair[0].distance_to(pair[1]) < reach and far < nearest:
+			nearest = far
+			found = {"at": feet + Zombie.CHEST, "body": zombie}
+	return found
 
 func _cast(from: Vector3, to: Vector3) -> Dictionary:
 	_ray.from = from
@@ -179,7 +284,8 @@ func _cast(from: Vector3, to: Vector3) -> Dictionary:
 
 ## Прицел чуть мимо: ближайший предмет не дальше HELP от его линии, до того места, где она уходит в землю.
 func _find_near(from: Vector3, way: Vector3) -> Dictionary:
-	var skip: Array[RID] = []
+	var zombie := _find_zombie(from, _goal, Zombie.RADIUS + HELP)
+	var skip := _own_boxes()
 	for soil: StaticBody3D in get_tree().get_nodes_in_group(Track.SOIL):
 		skip.append(soil.get_rid())
 	_ball.exclude = skip
@@ -187,15 +293,15 @@ func _find_near(from: Vector3, way: Vector3) -> Dictionary:
 	_ball.motion = _goal - from
 	var space := get_world_3d().direct_space_state
 	var part := space.cast_motion(_ball)[1]
-	if part >= 1.0:
-		return {}
+	if part >= 1.0 or zombie and from.distance_to(zombie.at) < _ball.motion.length() * part:
+		return zombie
 	_ball.transform.origin = from + _ball.motion * part + way * 0.02
 	_ball.motion = Vector3.ZERO
 	var touch := space.get_rest_info(_ball)
 	if touch.is_empty():
-		return {}
+		return zombie
 	var body := instance_from_id(touch.collider_id)
-	return {"at": touch.point, "body": body} if _holds(body) else {}
+	return {"at": touch.point, "body": body} if _holds(body) else zombie
 
 ## Что на пути от турели к зацепу: другой предмет перехватит крюк, холм закроет.
 func _check_line(muzzle: Vector3, found: Dictionary) -> Dictionary:
@@ -259,7 +365,7 @@ func _show(delta: float) -> void:
 	if way.length() > 0.05:
 		way = way.normalized()
 		_hook.global_transform = Transform3D(Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.BACK), hook_at)
-	var slack := tip.distance_to(hook_at) * SLACK if state == State.HOLD and not pulling else 0.0
+	var slack := tip.distance_to(hook_at) * SLACK if state == State.HOLD and not pulling and not holds_box() else 0.0
 	_sag = lerpf(_sag, slack, 1.0 - exp(-8.0 * delta))
 	var from := tip
 	for i in ROPE_PARTS:
