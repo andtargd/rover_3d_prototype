@@ -12,7 +12,7 @@ const FLY_SPEED := 60.0      # м/с
 const RELOAD := 1.0          # с после промаха
 const HELP := 0.5            # м от линии прицела: предмет ближе засчитывается, хотя прицел чуть мимо
 const WINCH_SPEED := 2.5     # м/с: к этой скорости тяга падает до нуля, на деле выходит около 2
-const WINCH_FORCE := 0.7     # тяга в долях веса машины с грузом
+const WINCH_FORCE := 0.7     # тяга в долях веса машины с грузом и телегой
 const BOX_SPEED := 6.0       # м/с, ящик догоняет машину с такой скоростью, даже если она едет
 const BOX_ACCEL := 40.0      # м/с², сильнее трос ящик не дёргает
 const BOX_STEP := 0.6        # м: на столько вперёд смотрим, не поднимается ли земля перед ящиком
@@ -226,7 +226,7 @@ func _pull() -> bool:
 		return false
 	way = way.normalized()
 	var share := clampf(winch_speed - car.linear_velocity.dot(way), 0.0, 1.0)
-	car.apply_force(way * share * winch_force * car.total_mass() * 9.8, at - car.global_position)
+	car.apply_force(way * share * winch_force * car.train_mass() * 9.8, at - car.global_position)
 	return true
 
 ## Тащить ящик к машине. Он лёгкий: кнопку держать не нужно, машину он не дёргает.

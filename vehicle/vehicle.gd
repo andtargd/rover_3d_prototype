@@ -60,6 +60,7 @@ var _let_go := false         # руль или газ отпускали, ког
 var ruts := Ruts.new()
 ## Крюк-кошка. Не preload: при загрузке игры он потянул бы за собой карту раньше, чем готов скрипт поверхностей, и земля осталась бы без них.
 var grapple: Node3D = load("res://vehicle/grapple.gd").new()
+var cart: RigidBody3D        # cart.gd на сцепке, ставит она сама
 var driver: Node3D           # driver.gd, сажает его chassis.gd
 var _rut_turn := 0.0         # куда колея поворачивает отпущенный руль
 var _stuck := Vector2.ZERO   # сколько секунд буксует в песке: x - газом вперёд, y - назад
@@ -100,6 +101,14 @@ func on_stands() -> bool:
 
 func total_mass() -> float:
 	return mass + cargo.load_mass()
+
+## Вместе с телегой на сцепке: столько держит мост.
+func train_mass() -> float:
+	return total_mass() + (cart.mass if cart else 0.0)
+
+## Шар сцепки на карте.
+func ball() -> Vector3:
+	return to_global(plan.hitch())
 
 func speed_kmh() -> float:
 	return linear_velocity.length() * 3.6
@@ -180,6 +189,8 @@ func place(ground: Vector3, heading: Basis) -> void:
 	reset_physics_interpolation()
 	cargo.place()
 	grapple.reset()
+	if cart:
+		cart.follow()
 
 func _physics_process(delta: float) -> void:
 	if health <= 0.0:
@@ -230,14 +241,14 @@ func _physics_process(delta: float) -> void:
 	_count_stuck(delta)
 	_move_links()
 
-## Мост держит машину целиком, даже если на нём пока одна ось.
+## Мост держит машину с телегой целиком, даже если на нём пока одна ось.
 func _press_bridge() -> void:
 	var decks := {}
-	for wheel in wheels:
+	for wheel: Wheel in wheels + (cart.wheels if cart else []):
 		if wheel.deck and wheel.grounded:
 			decks[wheel.deck] = true
 	for deck: Bridge in decks:
-		deck.carry(total_mass())
+		deck.carry(train_mass())
 
 ## Куда машина едет, а стоячая - куда пробует тронуться.
 func _heading() -> Vector2:

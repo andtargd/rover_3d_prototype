@@ -83,6 +83,10 @@ func order_of(box: RigidBody3D) -> Order:
 func held() -> int:
 	return _held.size()
 
+## Какой подъём машина с этим грузом возьмёт с места, если тащит за собой ещё столько кг.
+func climb(towed: float) -> int:
+	return Master.new(_plan, count()).climb(towed)
+
 func load_mass() -> float:
 	var sum := 0.0
 	for box in boxes:

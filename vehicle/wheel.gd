@@ -28,6 +28,7 @@ var driven := false
 var steer_share := 0.0 # доля поворота руля: 1 - целиком, -1 - в обратную сторону, 0 - не рулит
 var is_rear := false
 var ruts: Ruts              # колея машины, одна на все колёса
+var trail := 0              # добавка к номеру следа: у телеги свои
 var room := INF             # м, глубже не провалится: машина села бы днищем и повисла на нём
 
 var grounded := false
@@ -241,7 +242,7 @@ func _draw_furrow(furrows: Furrows, contact: Vector3, forward: Vector3) -> void:
 	# Боком колесо пашет полосу шире: на длину той части, что в песке.
 	var along := absf(a.direction_to(b).dot(forward))
 	var length := 2.0 * sqrt(maxf(sunk * (2.0 * data.radius - sunk), 0.0))
-	furrows.press(a, b, _wide * along + length * sqrt(maxf(1.0 - along * along, 0.0)), _furrow.w, to.w, earth, get_index())
+	furrows.press(a, b, _wide * along + length * sqrt(maxf(1.0 - along * along, 0.0)), _furrow.w, to.w, earth, get_index() + trail)
 	_furrow = to
 
 func _lift_furrow() -> void:

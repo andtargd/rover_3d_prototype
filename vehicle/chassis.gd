@@ -41,6 +41,7 @@ static func build(car: Vehicle) -> void:
 	if _plan.bay.shell:
 		_saloon()
 	_posts()
+	_hitch()
 	_suspension()
 	if "engine" not in _plan.empty:
 		_shafts()
@@ -192,6 +193,12 @@ static func _posts() -> void:
 		var low := _frame.bed_height - 0.3
 		_pair(Vector3(0.3, low, _frame.tail - 0.15), Vector3(0.42, floor_y, _plan.bay_back() - 0.12), 0.07, RUST)
 		_beam(Vector3(-0.42, floor_y, _plan.bay_back() - 0.12), Vector3(0.42, floor_y, _plan.bay_back() - 0.12), 0.07, RUST)
+
+## Шар сцепки на балке под кормой.
+static func _hitch() -> void:
+	var ball := _plan.hitch()
+	Look.beam(_car, Vector3(0, ball.y - 0.05, _frame.tail - 0.4), ball + Vector3.DOWN * 0.05, 0.07, STEEL)
+	Look.box(_car, Vector3.ONE * 0.09, ball, LAMP.darkened(0.35))
 
 ## Отсек: пол и борта по размеру сетки ящиков.
 static func _bay() -> void:

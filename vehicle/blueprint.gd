@@ -174,6 +174,10 @@ func hook_base() -> Vector3:
 		return Vector3(0, rack + 0.1, rack_at - bay.rack_size().y / 2.0 - 0.3)
 	return Vector3(0, frame.level(frame.hood.x), frame.hood.y)
 
+## Шар сцепки: есть у всех рам, на одной высоте от земли, чтобы к телеге подходил любой.
+func hitch() -> Vector3:
+	return Vector3(0, ground + 0.5, back + 0.1)
+
 ## Капота нет, он снят или из него торчит мотор.
 func hook_on_stand() -> bool:
 	return bay.rack != Vector2i.ZERO and (frame.hood == Vector2.ZERO or engine_loose() or engine_excess() > 0.02)

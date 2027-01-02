@@ -7,6 +7,10 @@ extends Track
 const HILL_TOP := 6.0
 const HILL_EDGE := -46.0     # z, где подъёмы выходят на вершину
 
+## Обе для проб, впереди по сторонам от старта, дышлом туда же, куда смотрит машина: проехать мимо и сдать назад.
+func carts() -> Array:
+	return [[0, 8.0, -6.0, 0.0], [1, -8.0, -6.0, 0.0]]
+
 func _shape(x: float, z: float) -> float:
 	return maxf(_hill(x, z), _side_slope(x, z)) + _flat_dunes(x, z) + _rim(x, z)
 

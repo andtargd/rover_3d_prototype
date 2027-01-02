@@ -7,7 +7,7 @@ friction = 0.3
 
 [node name="Vehicle" type="RigidBody3D"]
 collision_layer = 2
-collision_mask = 5
+collision_mask = 13
 physics_material_override = SubResource("material")
 can_sleep = false
 angular_damp = 0.3

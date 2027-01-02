@@ -24,7 +24,7 @@ size = Vector3(0.46, 0.06, 0.46)
 
 [node name="CargoBox" type="RigidBody3D"]
 collision_layer = 4
-collision_mask = 7
+collision_mask = 15
 mass = 37.5
 physics_material_override = SubResource("material")
 can_sleep = false

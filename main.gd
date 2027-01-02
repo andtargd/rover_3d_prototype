@@ -30,6 +30,11 @@ const CHEAT_KEYS := [KEY_F1, KEY_QUOTELEFT] # вторая (Ё, под Esc) - е
 const PICK_TIME := 0.6    # с, столько держать G на каждый ящик
 const BRIDGE_NEAR := 60.0 # м до слабого моста, с которых о нём предупреждают
 const BRIDGE_UNDER := 4.5 # м: ниже настила на столько - машина едет под мостом
+const CART := "res://vehicle/cart.gd" # не preload: причина та же, что у крюка в vehicle.gd
+const CART_NOTE := 3.0    # с, столько висит ответ, почему телега не цепляется
+const CART_TIP := 6.0     # с после T, столько висит совет про тяжёлую
+const CART_FAR := [10.0, 8.0, 12.0] # м от середины двора до оси телеги, которую выдали
+const CART_ROOM := 1.5    # м от неё до машины: можно отъехать и сдать назад
 const GUARD := 34.0     # м, ближе к посёлку зомби не подпускает охрана
 
 @onready var track: Track = $Track
@@ -49,6 +54,7 @@ var dispatcher := Dispatcher.new() # заказы; работает на кар�
 var career := Career.new()         # жетоны и купленные детали на карте доставки
 var checkpoint: Checkpoint
 var last_stop := Transform3D()     # куда ставит R: флажки или место остановки в посёлке
+var last_bend := 0.0               # под каким углом там стояла телега на сцепке, рад
 var parked := false                # гараж открыт во дворе посёлка: заказы и место сохраняются
 var build: BuildData
 var time := 0.0
@@ -59,12 +65,17 @@ var started := false               # часы идут с первого наж�
 var finished := false
 var _weak_bridges: Array = []      # мосты карты, у которых есть предел
 var _winch := false                # левая кнопка мыши нажата в заезде и ещё не отпущена
+var carts: Array = []              # телеги на карте, cart.gd
+var _waiting: Node3D               # телега, которую отцепили на время гаража в посёлке
+var _cart_note := 0.0              # сколько секунд ещё показывать, что телеге мешает скала
+var _cart_tip := 0.0               # сколько секунд ещё показывать совет про тяжёлую телегу
 var picking := 0.0                 # сколько секунд игрок держит G у ящика
 
 func _enter_tree() -> void:
 	add_child(sound) # раньше окон: он озвучивает их кнопки
 
 func _ready() -> void:
+	horde.carts = carts
 	add_child(horde)
 	add_child(ride)
 	add_child(map)
@@ -75,6 +86,8 @@ func _ready() -> void:
 	garage.drive_pressed.connect(_leave_garage)
 	dispatcher.paid.connect(career.earn)
 	dispatcher.expired.connect(_on_expired)
+	dispatcher.cart_taken.connect(_give_cart)
+	dispatcher.cart_gone.connect(_take_cart_away)
 	garage.route_chosen.connect(select_route)
 	garage.reset_pressed.connect(_reset_career)
 	camera.clicked.connect(_on_click)
@@ -120,6 +133,7 @@ func select_route(index: int) -> void:
 	_pick_route()
 	garage.set_routes(ROUTES, route_index)
 	garage.career = career if delivers(index) else null
+	garage.tows = delivers(index) or index == TEST_GROUND
 	garage.aboard = 0
 	garage.choose(next)
 
@@ -143,6 +157,7 @@ func _pick_route() -> void:
 		route = routes[route_index].checkpoints()
 
 func _on_checkpoint(point: Checkpoint) -> void:
+	last_bend = 0.0
 	if track.routes().is_empty():
 		checkpoint = point
 		last_stop = point.global_transform
@@ -249,6 +264,7 @@ func _jump_to(town: Settlement) -> void:
 	orders.hide()
 	map.hide()
 	last_stop = Transform3D(Basis.IDENTITY, Vector3(at.x, track.ground(at.x, at.z), at.z))
+	last_bend = 0.0
 	_return_to_checkpoint()
 	cheats.close()
 
@@ -300,13 +316,163 @@ func _pick_hint() -> String:
 		return "Остановитесь, чтобы подобрать ящик"
 	return "Подбираю: %d%%" % roundi(picking / PICK_TIME * 100.0) if picking > 0.0 else "Держите G: подобрать ящик, рядом %d" % near
 
+## Телега, с которой сейчас можно что-то сделать: упавшую поднять, стоящую прицепить. Ближняя к шару.
+func _near_cart() -> Node3D:
+	var found: Node3D = null
+	for cart in carts:
+		if (cart.can_hitch(vehicle) or cart.can_lift(vehicle)) and (not found
+				or cart.global_position.distance_to(vehicle.ball()) < found.global_position.distance_to(vehicle.ball())):
+			found = cart
+	return found
+
+## T: прицепить или отцепить. Упавшую поднимает _lift_cart, пока T держат.
+func _use_cart() -> void:
+	if finished or vehicle.speed_kmh() > STOP_SPEED:
+		return
+	if vehicle.cart:
+		Sound.at("cart/unhitch", vehicle.cart)
+		vehicle.cart.unhitch()
+		return
+	var cart := _near_cart()
+	if cart and not cart.is_lying():
+		if cart.hitch(vehicle):
+			_cart_note = 0.0
+			_cart_tip = CART_TIP if cart.kind == cart.Kind.HEAVY else 0.0
+		else:
+			_cart_note = CART_NOTE
+			Sound.play("garage/denied")
+
+func _lift_cart(delta: float, held: bool) -> void:
+	_cart_note = maxf(_cart_note - delta, 0.0)
+	_cart_tip = maxf(_cart_tip - delta, 0.0)
+	for cart in carts:
+		cart.held = held
+	var near := _near_cart() if held and vehicle.speed_kmh() <= STOP_SPEED else null
+	if near and near.is_lying():
+		near.lift(vehicle)
+
+func _cart_hint() -> String:
+	if finished:
+		return ""
+	var stopped := vehicle.speed_kmh() <= STOP_SPEED
+	if vehicle.cart:
+		var order := dispatcher.cart_order()
+		if stopped and order and order.cart_body == vehicle.cart and order.to.has_point(vehicle.global_position) and not order.cart_arrived(order.to):
+			return "Телега ещё не во дворе, заезжайте глубже · T: отцепить телегу"
+		if _cart_tip > 0.0:
+			return "Груз высокий: быстрее 30 км/ч рулите плавно, иначе телега ляжет"
+		return "T: отцепить телегу" if stopped else ""
+	for cart in carts:
+		if cart.state == cart.State.MOVING:
+			return "Поднимаю телегу, не отпускайте T" if cart.lifting else "Прицепляю телегу"
+	var near := _near_cart()
+	if not near:
+		return ""
+	if not stopped:
+		return "Остановитесь, чтобы %s телегу" % ("поднять" if near.is_lying() else "прицепить")
+	if near.is_lying():
+		return "Держите T: поднять телегу"
+	if _cart_note > 0.0:
+		return "За машиной телеге не встать, что-то мешает. Подъедьте иначе"
+	return "T: прицепить, %s %d кг" % [near.title().to_lower(), roundi(near.mass)]
+
+## Новый заезд: телеги снова на своих местах.
+func _set_carts() -> void:
+	for spot: Array in track.carts():
+		add_cart(spot[0], Vector3(spot[1], track.ground(spot[1], spot[2]), spot[2]), deg_to_rad(spot[3]))
+
+## Поставить на карту телегу: вид из cart.gd, точка на земле, поворот.
+func add_cart(kind: int, at: Vector3, yaw: float) -> Node3D:
+	var cart: Node3D = load(CART).new()
+	cart.setup(kind, track)
+	add_child(cart)
+	cart.place(at, Basis(Vector3.UP, yaw))
+	cart.set_aside(garage.visible)
+	carts.append(cart)
+	return cart
+
+func _clear_carts() -> void:
+	for cart in carts.duplicate():
+		_remove_cart(cart)
+
+func _remove_cart(cart: Node3D) -> void:
+	carts.erase(cart)
+	remove_child(cart)
+	cart.queue_free()
+
+## Взят заказ на телегу: она уже стоит во дворе.
+func _give_cart(order: Order) -> void:
+	var cart := add_cart(order.cart, order.from.global_position, 0.0)
+	_put_in_yard(cart, order.from)
+	order.cart_body = cart
+	cart.mark(order.to.color)
+	cart.fallen.connect(_on_cart_fallen.bind(order))
+
+## Телега сдана, или от неё отказались.
+func _take_cart_away(order: Order) -> void:
+	if is_instance_valid(order.cart_body):
+		_remove_cart(order.cart_body)
+	order.cart_body = null
+
+func _on_cart_fallen(order: Order) -> void:
+	if order.fell:
+		return
+	order.fell = true
+	Sound.play("ui/warning")
+	hud.notice("Телега упала: %s, теперь заплатят %s" % [order.to.title, Career.amount(order.pay(0))])
+
+## Поставить телегу во дворе дышлом к его середине: подальше от дорог, стен и песка, поближе к шару машины.
+func _put_in_yard(cart: Node3D, town: Settlement) -> void:
+	var middle := town.global_position
+	var axes := PackedVector2Array()
+	for road: Road in track.find_children("*", "Road"):
+		for point in road.points():
+			if Vector2(point.x - middle.x, point.z - middle.z).length() < Settlement.YARD + 3.0:
+				axes.append(Vector2(point.x, point.z))
+	var best := INF
+	var place := Transform3D(Basis.IDENTITY, middle)
+	for far: float in CART_FAR:
+		for i in 24:
+			var heading := Basis(Vector3.UP, i * TAU / 24.0)
+			var at := middle + heading.z * far
+			at.y = track.ground(at.x, at.z)
+			if not cart.has_room(at, heading, vehicle, CART_ROOM):
+				continue
+			# Дышлом туда же, куда смотрит машина: тогда к ней остаётся только сдать назад.
+			var cost := (at - heading.z * 2.4).distance_to(vehicle.ball()) + 3.0 * heading.z.angle_to(vehicle.global_basis.z)
+			if track.surface_at(at).pile() > 0.0:
+				cost += 20.0
+			for axis in axes:
+				if axis.distance_to(Vector2(at.x, at.z)) < 3.0:
+					cost += 20.0
+					break
+			if cost < best:
+				best = cost
+				place = Transform3D(heading, at)
+	cart.place(place.origin, place.basis)
+
+## Машина вернулась туда, где стоит брошенная телега: отодвинуть её вбок.
+func _clear_way() -> void:
+	var side := 1.0
+	for cart in carts:
+		cart.stop()
+		if cart == vehicle.cart or not cart.blocks(vehicle):
+			continue
+		var town := dispatcher.town_at(vehicle.global_position)
+		if town:
+			_put_in_yard(cart, town)
+			continue
+		var at := vehicle.global_position + last_stop.basis.x * side * (vehicle.plan.width / 2.0 + 2.5)
+		side = -side
+		cart.place(Vector3(at.x, track.ground(at.x, at.z), at.z), last_stop.basis)
+
 ## Предупредить о мосте впереди, который машину не выдержит или уже обрушен.
 func _bridge_hint() -> String:
 	if finished:
 		return ""
 	var nose := -vehicle.global_basis.z
 	for bridge: Bridge in _weak_bridges:
-		if bridge.state != Bridge.State.FALLEN and bridge.holds(vehicle.total_mass()):
+		if bridge.state != Bridge.State.FALLEN and bridge.holds(vehicle.train_mass()):
 			continue
 		for end: Vector3 in bridge.ends():
 			var way := end - vehicle.global_position
@@ -315,7 +481,7 @@ func _bridge_hint() -> String:
 				continue
 			if bridge.state == Bridge.State.FALLEN:
 				return "Мост обрушен, ищите объезд. Его починят, когда вы остановитесь в посёлке"
-			return "Мост держит %s, у вас %s" % [Bridge.tons(bridge.limit), Bridge.tons(vehicle.total_mass(), true)]
+			return "Мост держит %s, у вас %s" % [Bridge.tons(bridge.limit), Bridge.tons(vehicle.train_mass(), true)]
 	return ""
 
 ## Пока игрок стоит в посёлке, обрушенные мосты чинят.
@@ -382,6 +548,7 @@ func open_garage() -> void:
 	parked = not finished and dispatcher.town_at(vehicle.global_position) != null
 	if parked:
 		_note_stop()
+		_waiting = vehicle.cart
 	garage.aboard = dispatcher.aboard() if parked else 0
 	garage.open(career.build if delivers(route_index) else build, BUILDS)
 
@@ -390,10 +557,16 @@ func _note_stop() -> void:
 	var at := vehicle.global_position
 	var back := vehicle.global_basis.z
 	last_stop = Transform3D(Basis(Vector3.UP, atan2(back.x, back.z)), Vector3(at.x, track.ground(at.x, at.z), at.z))
+	last_bend = vehicle.cart.bend() if vehicle.cart else 0.0
 
 ## Поставить на старт новую машину; в гараже посёлка - на то же место с тем же грузом.
 func _rebuild(new_build: BuildData) -> void:
 	build = new_build
+	if not parked:
+		_clear_carts()
+		_waiting = null
+	elif vehicle.cart: # телега ждёт во дворе
+		vehicle.cart.unhitch()
 	if vehicle:
 		remove_child(vehicle)
 		vehicle.queue_free()
@@ -412,10 +585,17 @@ func _rebuild(new_build: BuildData) -> void:
 		_repair_bridges(false)
 		checkpoint = route[0]
 		last_stop = checkpoint.global_transform
+		last_bend = 0.0
 		next_point = 1
 		time = 0.0
 		started = false
 		finished = false
+		_set_carts()
+	for cart in carts:
+		cart.set_aside(garage.visible)
+	if _waiting and not garage.visible: # машина готова: телега снова на сцепке
+		_waiting.join(vehicle)
+		_waiting = null
 	ride.setup(vehicle, dispatcher.towns)
 	_return_to_checkpoint()
 	garage.show_vehicle(vehicle)
@@ -423,8 +603,17 @@ func _rebuild(new_build: BuildData) -> void:
 func _return_to_checkpoint() -> void:
 	horde.release_all()
 	vehicle.place(last_stop.origin, last_stop.basis)
+	if vehicle.cart and not vehicle.cart.fit(last_bend):
+		# За машиной стена: во дворе просторно только посередине.
+		var town := dispatcher.town_at(last_stop.origin)
+		if town:
+			var at := town.global_position
+			vehicle.place(Vector3(at.x, track.ground(at.x, at.z), at.z), last_stop.basis)
+			vehicle.cart.fit(0.0)
+	_clear_way()
 	camera.target = vehicle
 	_set_camera()
+	camera.towing = vehicle.cart != null
 	camera.snap()
 
 func _set_camera() -> void:
@@ -438,6 +627,7 @@ func _physics_process(delta: float) -> void:
 		if not garage.visible and vehicle.speed_kmh() <= STOP_SPEED:
 			_note_stop()
 			_repair_bridges(true)
+	camera.towing = vehicle.cart != null
 	ride.driving = not (garage.visible or finished or orders.visible or map.visible or cheats.visible)
 	vehicle.grapple.idle = not ride.driving
 	if not ride.driving:
@@ -447,6 +637,7 @@ func _physics_process(delta: float) -> void:
 		vehicle.grapple.winding = false
 		_winch = false
 		picking = 0.0
+		_lift_cart(delta, false)
 		return
 	_winch = _winch and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	vehicle.grapple.winding = _winch
@@ -459,10 +650,12 @@ func _physics_process(delta: float) -> void:
 	vehicle.steer_input = _axis(KEY_D, KEY_RIGHT, KEY_A, KEY_LEFT)
 	vehicle.handbrake = Input.is_physical_key_pressed(KEY_SPACE)
 	_pick_up(delta, Input.is_physical_key_pressed(KEY_G))
+	_lift_cart(delta, Input.is_physical_key_pressed(KEY_T))
 
 func _process(_delta: float) -> void:
 	if hud.visible:
 		hud.pick_hint = _pick_hint()
+		hud.cart_hint = _cart_hint()
 		var warning := _bridge_hint()
 		if warning and not hud.bridge_hint:
 			Sound.play("ui/warning")
@@ -520,6 +713,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match event.physical_keycode:
 		KEY_TAB: open_garage()
 		KEY_BACKSPACE: restart(build)
+		KEY_T: _use_cart()
 		KEY_R:
 			if not finished:
 				Sound.play("route/respawn")

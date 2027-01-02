@@ -7,6 +7,7 @@ const PACKED := preload("res://data/surfaces/packed.tres")
 const SHALLOW := preload("res://data/surfaces/shallow_sand.tres")
 const DEEP := preload("res://data/surfaces/deep_sand.tres")
 const SWAMP := preload("res://data/surfaces/swamp.tres")
+const CART_WHEEL := preload("res://data/wheels/car.tres") # как у телеги в vehicle/cart.gd
 const STEP := 0.05           # с, шаг прикидки разгона
 const STEEP := 30.0          # самый крутой подъём на маршрутах
 const SLOW := 7.0            # с до 30 км/ч: дольше - мастер ворчит
@@ -82,12 +83,25 @@ func top_speed() -> float:
 			high = speed
 	return low * 3.6 if low > 0.1 else 0.0
 
-## Самый крутой подъём с места, градусов (до 40).
-func climb() -> int:
+## Самый крутой подъём с места, градусов (до 40). towed - сколько кг на сцепке: телега только тянет назад.
+func climb(towed := 0.0) -> int:
 	for angle in range(40, 0, -1):
-		if pull(0.5, deg_to_rad(angle)) > 0.1 and nose > 0.0: # с пустым носом опрокинется назад
+		var slope := deg_to_rad(angle)
+		var drag := towed * GRAVITY * (sin(slope) + PACKED.rolling_for(CART_WHEEL, false) * cos(slope))
+		if (pull(0.5, slope) * mass - drag) / (mass + towed) > 0.1 and nose > 0.0: # с пустым носом опрокинется назад
 			return angle
 	return 0
+
+## Какой подъём берёт с места с телегой. Массы те же, что в vehicle/cart.gd.
+func towing() -> String:
+	var light := climb(250.0)
+	var heavy := climb(500.0)
+	if heavy >= STEEP:
+		return "С любой телегой берёт %d° с места" % STEEP
+	var last := "%d°" % heavy if heavy > 0 else "не тронется"
+	if light >= STEEP:
+		return "С тяжёлой телегой с места " + last
+	return "С лёгкой телегой с места %d°, с тяжёлой %s" % [light, last]
 
 ## Въедет ли на длину way после разгона на runway метров по ровному. С запасом: у подножия подъёма машину подбрасывает.
 func climbs_with_run(angle: float, runway := 15.0, way := 11.0) -> bool:

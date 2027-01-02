@@ -64,6 +64,10 @@ func routes() -> Array[Route]:
 		list.append(node)
 	return list
 
+## Где в начале заезда стоят телеги: [вид из cart.gd, x, z, поворот в градусах].
+func carts() -> Array:
+	return []
+
 ## Посёлки с заказами; есть только на карте доставки.
 func settlements() -> Array[Settlement]:
 	var list: Array[Settlement] = []

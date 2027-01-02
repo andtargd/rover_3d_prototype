@@ -83,6 +83,7 @@ const PLAIN := Color("fff0d9")
 
 var build: BuildData
 var career: Career           # карта доставки: детали покупаются; на других картах пусто
+var tows := false            # на этой карте есть телеги: мастер говорит, какой подъём машина с ними возьмёт
 var aboard := 0              # ящиков взято в посёлке, должны влезть в кузов
 var shelf := Shelf.new()     # полка открытого места
 var saved := SavedBuilds.new()
@@ -326,7 +327,7 @@ func _apply() -> void:
 	if build.is_whole():
 		_donor = build.duplicate()
 		var master := Master.new(Blueprint.new(build), _boxes())
-		_verdict.text = "Мастер: " + master.verdict()
+		_verdict.text = "Мастер: " + master.verdict() + (" %s." % master.towing() if tows else "")
 		_top_speed = "Максимальная скорость %d км/ч с %d %s" % [roundi(master.top_speed()), master.boxes,
 			"ящиком" if master.boxes % 10 == 1 and master.boxes % 100 != 11 else "ящиками"]
 		if not career or career.cost(build) == 0:

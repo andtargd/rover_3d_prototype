@@ -13,6 +13,8 @@ const HEAVY := 35.0
 const CRASH_GAP := 0.25      # с, повторный удар слабее прежнего не звучит
 const BOTTOM := 0.9         # доля хода подвески, с которой слышен отбойник
 const LANDING := 2.5         # м/с вниз, с такого приземления тоже
+const JOLT := 0.2            # м/с за шаг физики: с такого толчка телега гремит, на ровном бывает до 0,15
+const JOLT_GAP := 0.3        # с между ударами: не барабанит
 const TOWN_REACH := 45.0     # м от границы двора, дальше посёлка не слышно
 const GROUNDS := {"packed": "packed", "roadside": "sand", "rut": "sand", "shallow_sand": "sand", "deep_sand": "sand", "swamp": "swamp", "salt": "salt", "scree": "sand"} # файл поверхности -> петля качения
 
@@ -37,6 +39,9 @@ var _in_town := true
 var _bottomed: Array[bool] = []
 var _flying: Array[bool] = []
 var _held := 0
+var _cart: Node3D            # телега, которую везли на прошлом шаге
+var _cart_velocity := Vector3.ZERO
+var _since_jolt := 0.0
 var _boxes := {}             # ящик -> скорость относительно машины на прошлом шаге
 
 class Loop:
@@ -82,10 +87,12 @@ func _physics_process(delta: float) -> void:
 		return
 	_ignition = minf(_ignition + delta / 1.2, 1.0)
 	_since_crash += delta
+	_since_jolt += delta
 	_digging -= delta
 	_motor()
 	_winch()
 	_wheels()
+	_tow()
 	_contacts()
 	_cargo()
 	_events()
@@ -191,6 +198,24 @@ func _wheels() -> void:
 	for slide: String in skid:
 		# Буксует на месте - слышно по газу, на ходу - по скорости.
 		_mix(slide, sqrt(skid[slide]) * clampf(maxf(speed / 8.0, _vehicle.noise() * 0.6), 0.0, 1.0), 0.85 + 0.3 * pace)
+
+## Телега на сцепке: скрипит и стучит на ходу, гремит на кочках и от ударов. Брошенная молчит.
+func _tow() -> void:
+	var cart := _vehicle.cart
+	if not cart:
+		_cart = null
+		return
+	var heavy: float = 0.85 if cart.kind == cart.Kind.HEAVY else 1.0
+	var pace := clampf(cart.linear_velocity.length() / FULL_SPEED, 0.0, 1.0)
+	var down: int = cart.wheels.filter(func(wheel): return wheel.grounded).size()
+	_mix("cart/roll", sqrt(pace) * down / 2.0 if pace > 0.02 else 0.0, heavy * (0.75 + 0.5 * pace))
+	if cart == _cart:
+		var jolt: float = cart.linear_velocity.distance_to(_cart_velocity)
+		if jolt > JOLT and _since_jolt > JOLT_GAP:
+			_since_jolt = 0.0
+			Sound.at("cart/bump", cart, clampf(-13.0 + jolt * 8.0, -12.0, 0.0), heavy)
+	_cart = cart
+	_cart_velocity = cart.linear_velocity
 
 ## Удары и скрежет кузова: колёса стоят на лучах, поэтому касание - это всегда борт, навеска или днище.
 func _contacts() -> void:

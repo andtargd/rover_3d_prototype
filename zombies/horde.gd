@@ -9,6 +9,7 @@ const ROOM := 3.5            # м, ближе к скалам и обломка�
 var track: Track
 var vehicle: Vehicle
 var zombies: Array[Zombie] = []
+var carts: Array = []        # телеги на карте, cart.gd: тот же список, что у main.gd
 var killed := 0
 var hull := AABB()           # габарит машины с колёсами в её координатах
 var slots: Array = []        # [место у борта, наружу] в координатах машины

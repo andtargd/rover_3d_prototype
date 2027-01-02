@@ -19,6 +19,7 @@ const CALM := Color("ffc266")
 const LATE := Color("ff6a4d")
 const KEYS := "WASD или стрелки: езда · Пробел: ручник · %s · M: карта\nR: %s · Backspace: заново · %s"
 var pick_hint := ""          # про упавшие ящики рядом, пишет main.gd
+var cart_hint := ""          # про телегу рядом или на сцепке, пишет main.gd
 var bridge_hint := ""        # про мост впереди, который машину не держит, пишет main.gd
 var _notice := ""
 var _crosshair := Crosshair.new()
@@ -36,8 +37,9 @@ func show_aim(grapple: Node3D, driving: bool) -> void:
 
 func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camera3D, horde: Horde) -> void:
 	var build := vehicle.build
-	_build.text = "%s: %s\nМасса с грузом %d кг, центр масс %.2f м над землёй" % [
-		build.title + (" + " + build.plough.title.to_lower() if build.plough else ""), build.character, roundi(vehicle.total_mass()),
+	_build.text = "%s: %s\nМасса с %s %d кг, центр масс %.2f м над землёй" % [
+		build.title + (" + " + build.plough.title.to_lower() if build.plough else ""), build.character,
+		"телегой" if vehicle.cart else "грузом", roundi(vehicle.train_mass()),
 		vehicle.rest_height(vehicle.loaded_center())]
 	_build.text = _build.text.replace(".", ",")
 	_drive.text = "%d км/ч" % roundi(vehicle.speed_kmh())
@@ -65,6 +67,9 @@ func show_state(vehicle: Vehicle, time: float, target: Checkpoint, camera: Camer
 func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, stop_speed: float, trading: bool, career: Career) -> void:
 	var lines: Array[String] = ["Жетоны: %d" % career.money]
 	for order in dispatcher.active:
+		if order.is_cart():
+			lines.append("%s: %s, %s, %s" % [order.to.title, order.goods.to_lower(), _cart_place(order.cart_body, vehicle), Career.amount(order.pay(0))])
+			continue
 		lines.append("%s: %s, %d из %d, %s" % [order.to.title, order.goods.to_lower(), order.left, order.boxes, Career.amount(order.pay(order.left))])
 		if order.urgent():
 			lines[-1] += " · %s%s" % ["" if order.rest() > 0.0 else "−", Order.clock(absf(order.rest()))]
@@ -92,6 +97,14 @@ func show_delivery(vehicle: Vehicle, dispatcher: Dispatcher, camera: Camera3D, s
 	_prompt.text = text
 	_prompt.visible = text != "" and not trading
 
+## Где телега из заказа: «на сцепке», «стоит сзади в 10 м», «лежит справа в 40 м».
+func _cart_place(cart: Node3D, vehicle: Vehicle) -> String:
+	if not is_instance_valid(cart) or cart == vehicle.cart:
+		return "на сцепке"
+	var way := vehicle.to_local(cart.global_position)
+	var side := ("справа" if way.x > 0.0 else "слева") if absf(way.x) > absf(way.z) else ("сзади" if way.z > 0.0 else "впереди")
+	return "%s %s в %d м" % ["лежит" if cart.is_down() else "стоит", side, roundi(way.length())]
+
 func _mouse(vehicle: Vehicle) -> String:
 	return "Левая кнопка мыши: крюк" if vehicle.grapple.enabled else "Мышь: осмотреться"
 
@@ -99,7 +112,7 @@ func _mouse(vehicle: Vehicle) -> String:
 func _hint(vehicle: Vehicle, home: String) -> String:
 	if not vehicle.is_lying():
 		var way_out := _hook_hint(vehicle) if vehicle.grapple.holding() else _stuck_hint(vehicle, home)
-		return "\n".join([bridge_hint, way_out, pick_hint].filter(func(line): return line != ""))
+		return "\n".join([bridge_hint, way_out, pick_hint, cart_hint].filter(func(line): return line != ""))
 	return "Машина упала. Заново нажмите и держите руль %s и газ (%s + W)" % (["вправо", "D"] if vehicle.righting_side() > 0.0 else ["влево", "A"])
 
 func _hook_hint(vehicle: Vehicle) -> String:

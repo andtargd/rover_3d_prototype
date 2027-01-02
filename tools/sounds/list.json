@@ -1396,5 +1396,78 @@
     "seconds": 3.5
    }
   ]
+ },
+ {
+  "path": "cart/hitch",
+  "when": "Дышло встало на шар: тяжёлый лязг и щелчок замка",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "cart/hitch.ogg",
+    "seconds": 0.64
+   }
+  ]
+ },
+ {
+  "path": "cart/unhitch",
+  "when": "Телегу отцепили: замок открылся, опоры встали на землю",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "cart/unhitch.ogg",
+    "seconds": 1.0
+   }
+  ]
+ },
+ {
+  "path": "cart/roll",
+  "when": "Телега едет за машиной: скрип досок и рессор, стук бортов",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": true,
+  "files": [
+   {
+    "file": "cart/roll.ogg",
+    "seconds": 5.3
+   }
+  ]
+ },
+ {
+  "path": "cart/bump",
+  "when": "Телега подскочила на кочке или задела препятствие: груз грохнул о пол",
+  "origin": "Kenney + синтез",
+  "count": 3,
+  "loop": false,
+  "files": [
+   {
+    "file": "cart/bump_1.ogg",
+    "seconds": 0.56
+   },
+   {
+    "file": "cart/bump_2.ogg",
+    "seconds": 0.58
+   },
+   {
+    "file": "cart/bump_3.ogg",
+    "seconds": 0.55
+   }
+  ]
+ },
+ {
+  "path": "cart/fall",
+  "when": "Телега легла на бок: треск досок, груз грохнулся о землю",
+  "origin": "Kenney + синтез",
+  "count": 1,
+  "loop": false,
+  "files": [
+   {
+    "file": "cart/fall.ogg",
+    "seconds": 1.0
+   }
+  ]
  }
 ]

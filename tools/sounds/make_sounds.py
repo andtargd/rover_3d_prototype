@@ -755,6 +755,60 @@ def _(rng, i):
     return hum / hum.std() + gear / gear.std() * 0.45 + creak / creak.std() * 0.22
 
 
+# ---------------------------------------------------------------- телега
+
+@sound("cart/hitch", "Дышло встало на шар: тяжёлый лязг и щелчок замка", MIX, db=-13)
+def _(rng, i):
+    n = secs(0.7)
+    ring = modes(rng, n, [164 * k for k in (1, 1.53, 2.31, 3.2, 4.6)], 0.16, [1, 0.8, 0.6, 0.4, 0.3], 0.03)
+    return mix((sample("impact_metal_heavy_003", 0.7), 1.0, 0), (ring / np.abs(ring).max(), 0.35, 0), (sample("impact_plate_heavy_001", 0.75), 0.4, 0.01),
+               (sample("impact_metal_light_002", 0.9), 0.7, 0.16), (sample("impact_wood_medium_001", 0.7), 0.3, 0.2))
+
+
+@sound("cart/unhitch", "Телегу отцепили: замок открылся, опоры встали на землю", MIX, db=-15)
+def _(rng, i):
+    n = secs(0.25)
+    dust = noise(rng, n, 300, 3000, -4) * decay(n, 0.05, 0.01)
+    return mix((sample("impact_metal_light_001", 0.85), 0.8, 0), (sample("impact_metal_medium_002", 0.75), 0.7, 0.07), (sample("impact_soft_heavy_001", 0.75), 0.9, 0.24),
+               (sample("impact_wood_heavy_004", 0.65), 0.5, 0.25), (dust / np.abs(dust).max(), 0.2, 0.25))
+
+
+@sound("cart/roll", "Телега едет за машиной: скрип досок и рессор, стук бортов", MIX, loop=True, db=-25)
+def _(rng, i):
+    n = secs(5.3)
+    x = noise(rng, n, 60, 420, -4) * 0.05
+    for k in range(17):                              # доски и борта постукивают вразнобой
+        kind = ["wood_light", "wood_medium", "plank_medium", "metal_light"][rng.integers(0, 4)]
+        hit = fade(sample(f"impact_{kind}_00{rng.integers(0, 5)}", rng.uniform(0.65, 0.95))[:secs(0.22)], 0.001, 0.1)
+        at = secs((k + rng.uniform(-0.35, 0.35)) * 5.3 / 17) % n
+        x[(at + np.arange(len(hit))) % n] += hit * rng.uniform(0.15, 0.6)
+    for k in range(5):                               # рессоры и доски скрипят
+        m = secs(rng.uniform(0.25, 0.5))
+        u = np.linspace(0, 1, m)
+        pitch = rng.uniform(150, 260) * (1 + 0.3 * np.sin(np.pi * u) + 0.04 * wobble(rng, m, 2, 9))
+        stick = (np.cumsum(pitch) / SR % 1.0) ** 6
+        creak = band(peaks(stick - stick.mean(), [(520, 2.4, 9), (1150, 2.2, 10), (2100, 1.2, 10)]), 250, 4200) * np.sin(np.pi * u) ** 0.8
+        at = secs((k + rng.uniform(0.1, 0.6)) * 5.3 / 5) % n
+        x[(at + np.arange(m)) % n] += creak / np.abs(creak).max() * rng.uniform(0.1, 0.22)
+    return x
+
+
+@sound("cart/bump", "Телега подскочила на кочке или задела препятствие: груз грохнул о пол", MIX, count=3, db=-15)
+def _(rng, i):
+    return mix((sample(f"impact_wood_heavy_00{i}", 0.7), 1.0, 0), (sample(f"impact_plank_medium_00{i + 1}", 0.7), 0.6, 0.01),
+               (sample(f"impact_metal_medium_00{i}", 0.65), 0.3, 0.03), (sample(f"impact_wood_medium_00{4 - i}", 0.8), 0.45, 0.13))
+
+
+@sound("cart/fall", "Телега легла на бок: треск досок, груз грохнулся о землю", MIX, db=-10)
+def _(rng, i):
+    n = secs(0.6)
+    dust = noise(rng, n, 200, 3000, -4) * decay(n, 0.14, 0.02)
+    crack = noise(rng, secs(0.2), 600, 5000, -2) * decay(secs(0.2), 0.025, 0.0005)
+    return mix((sample("impact_wood_heavy_000", 0.5), 1.0, 0), (sample("impact_soft_heavy_003", 0.55), 1.0, 0.02), (sample("impact_plank_medium_003", 0.55), 0.8, 0.05),
+               (crack / np.abs(crack).max(), 0.35, 0.04), (dust / np.abs(dust).max(), 0.35, 0.05), (sample("impact_wood_heavy_002", 0.65), 0.7, 0.33),
+               (sample("impact_metal_heavy_000", 0.55), 0.4, 0.35), (sample("impact_wood_medium_003", 0.8), 0.45, 0.58), (sample("impact_wood_light_002", 0.8), 0.3, 0.77))
+
+
 # ---------------------------------------------------------------- сборка
 
 def render(job):

@@ -16,9 +16,11 @@ signal clicked(button: int)    # щелчок во время заезда; то
 @export var return_speed := 3.0
 
 const OVER_ROOF := deg_to_rad(13.0) # на столько взгляд поднят над машиной: в центре экрана прицел крюка, а не её крыша
+const TOW := Vector2(3.5, 2.5) # с телегой камера дальше на столько метров, отъезжает с такой скоростью, м/с
 const PITCH_RANGE := Vector2(0.05, 1.35) # наклон взгляда сверху, рад
 
 var target: RigidBody3D
+var towing := false          # за машиной телега: без запаса она закрывала бы дорогу
 var aiming := false          # на машине есть крюк: взгляд выше и чуть дальше, чтобы прицел не упирался в крышу
 var mouse_look := false:          # идёт заезд: мышь управляет камерой, курсор скрыт
 	set(value):
@@ -28,6 +30,7 @@ var _paused := false             # игрок отпустил курсор (Esc
 var _captured := false           # захват сработал хотя бы раз после последнего запроса
 var _look := Vector2.ZERO        # отклонение от обычного вида: поворот и наклон
 var _idle := 0.0
+var _tow := 0.0
 var _yaw := 0.0
 var _focus := Vector3.ZERO
 
@@ -39,6 +42,7 @@ func keep_off(length: float) -> void:
 func snap() -> void:
 	_look = Vector2.ZERO
 	_yaw = _target_yaw()
+	_tow = TOW.x if towing else 0.0
 	_focus = target.global_position
 	_update(0.0)
 	reset_physics_interpolation()
@@ -105,7 +109,8 @@ func _update(delta: float) -> void:
 	var pivot := _focus + Vector3.UP * 1.2
 	var angle := _yaw + _look.x
 	var pitch := atan2(height, distance) + _look.y
-	var reach := Vector2(distance, height).length()
+	_tow = move_toward(_tow, TOW.x if towing else 0.0, TOW.y * delta)
+	var reach := Vector2(distance, height).length() + _tow
 	var flat := cos(pitch) * reach
 	var wanted := _focus + Vector3(sin(angle) * flat, sin(pitch) * reach, cos(angle) * flat)
 

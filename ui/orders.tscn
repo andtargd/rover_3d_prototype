@@ -51,7 +51,7 @@ unique_name_in_owner = true
 [node name="ActiveTitle" type="Label" parent="Root/Panel/Box"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 18
-text = "В кузове"
+text = "Взятые заказы"
 
 [node name="Active" type="VBoxContainer" parent="Root/Panel/Box"]
 unique_name_in_owner = true

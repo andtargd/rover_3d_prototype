@@ -13,6 +13,7 @@ const LEGEND := [["дорога", LINES.packed], ["неглубокий песо
 const STEEP_FROM := 24.0     # градусов, круче дорога рисуется красной
 const HORDE := 5             # группа от стольких зомби отмечена на карте
 const MARGIN := 46.0
+const CartIcon := preload("res://ui/cart_icon.gd")
 
 var track: Track
 var vehicle: Vehicle
@@ -104,6 +105,7 @@ func _paint() -> void:
 			_sheet.draw_string(font, at + Vector2(-wide / 2.0, 5.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("1c1410"))
 	for town in track.settlements():
 		_paint_town(font, spot.call(town.global_position), town)
+	_paint_cart(font, spot)
 	_paint_car(spot.call(vehicle.global_position))
 	var row := Vector2(24, 40)
 	_text(font, row, "Карта (M - закрыть)", 20, Color("fff0d9"))
@@ -124,7 +126,8 @@ func _paint_town(font: Font, at: Vector2, town: Settlement) -> void:
 	var orders := dispatcher.for_town(town) if dispatcher.towns else ([] as Array[Order])
 	var title := town.title
 	if orders:
-		title += " · везём %d" % orders.reduce(func(sum, order): return sum + order.left, 0)
+		var boxes: int = orders.reduce(func(sum, order): return sum + order.left, 0)
+		title += " · везём %s" % " и ".join(([str(boxes)] if boxes else []) + (["телегу"] if orders.any(func(order): return order.is_cart()) else []))
 		for order in orders:
 			if order.urgent():
 				title += ", " + order.hurry()
@@ -134,6 +137,18 @@ func _paint_town(font: Font, at: Vector2, town: Settlement) -> void:
 	# У верхних городов подпись снизу, чтобы не вылезала за лист.
 	var shift := Vector2(-width / 2.0, 32.0 if at.y < _sheet.size.y / 2.0 else -20.0)
 	_text(font, at + shift, title, 16, town.color.lightened(0.45))
+
+## Телега из заказа, если она не на сцепке: цветом города, куда её везут.
+func _paint_cart(font: Font, spot: Callable) -> void:
+	var order := dispatcher.cart_order() if dispatcher.towns else null
+	if not order or not is_instance_valid(order.cart_body) or order.cart_body == vehicle.cart:
+		return
+	var at: Vector2 = spot.call(order.cart_body.global_position)
+	var color := order.to.color.lightened(0.45)
+	if at.distance_to(spot.call(vehicle.global_position)) < 30.0: # рядом с машиной значки легли бы друг на друга
+		at.x += 36.0
+	CartIcon.paint(_sheet, at, color, true)
+	_text(font, at + Vector2(22, 5), "телега лежит" if order.cart_body.is_down() else "телега", 14, color)
 
 func _paint_car(at: Vector2) -> void:
 	var ahead := Vector2(-vehicle.global_basis.z.x, -vehicle.global_basis.z.z).normalized()

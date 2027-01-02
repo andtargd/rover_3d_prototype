@@ -1,6 +1,6 @@
 extends "res://tests/zombies.gd"
 ## Звуки: каждый файл используется, и каждое событие звучит.
-## godot --headless --path . --fixed-fps 60 --script res://tests/sounds.gd -- 0 8
+## godot --headless --path . --fixed-fps 60 --script res://tests/sounds.gd -- 0 9
 ## Аргументы: номер части и число частей. Проверки независимы, части запускать одновременно.
 
 func _run() -> void:
@@ -13,7 +13,7 @@ func _run() -> void:
 	main.set_physics_process(false)
 	main.select_route(main.TEST_GROUND)
 	await physics_frame
-	var checks := [_files, _ride, _crashes, _undead, _ploughs, _delivery, _shop, _hook]
+	var checks := [_files, _ride, _crashes, _undead, _ploughs, _delivery, _shop, _hook, _cart]
 	for i in checks.size():
 		if i % parts == part:
 			await checks[i].call()
@@ -53,14 +53,14 @@ func _files() -> void:
 		code += "\"wheels/roll_%s\"" % ground
 	var names: Array = main.sound._files.keys()
 	var idle := names.filter(func(n): return not code.contains("\"%s\"" % n))
-	check(names.size() == 90 and idle.is_empty(), "звуков %d, не используются: %s" % [names.size(), idle])
-	var pattern := RegEx.create_from_string("\"((?:engine|wheels|crash|cargo|zombie|plough|garage|delivery|route|ambience|ui|hook)/[a-z_]+[a-z])\"")
+	check(names.size() == 95 and idle.is_empty(), "звуков %d, не используются: %s" % [names.size(), idle])
+	var pattern := RegEx.create_from_string("\"((?:engine|wheels|crash|cargo|zombie|plough|garage|delivery|route|ambience|ui|hook|cart)/[a-z_]+[a-z])\"")
 	var wrong := pattern.search_all(code).map(func(m): return m.get_string(1)).filter(func(n): return n not in names)
 	check(wrong.is_empty(), "в коде нет имён без файла: %s" % [wrong])
 	await wait(3.0)
-	check(main.sound._queue.is_empty() and main.sound._streams.size() == 147, "загружено файлов: %d" % main.sound._streams.size())
+	check(main.sound._queue.is_empty() and main.sound._streams.size() == 154, "загружено файлов: %d" % main.sound._streams.size())
 	var loops: Array = main.sound._streams.keys().filter(func(p): return main.sound._streams[p].loop)
-	check(loops.size() == 22, "петель: %d" % loops.size())
+	check(loops.size() == 23, "петель: %d" % loops.size())
 	# В браузере петли узнаются по длительности: у разовых звуков она не должна совпасть.
 	var spans := loops.map(func(p): return roundi(main.sound._streams[p].get_length() * 1000.0))
 	var same: Array = main.sound._streams.keys().filter(func(p): return p not in loops and roundi(main.sound._streams[p].get_length() * 1000.0) in spans)
@@ -313,6 +313,45 @@ func _delivery() -> void:
 	car.handbrake = true
 	await drive(0.7, 0, 1)
 	levels(["wheels/roll_salt", "wheels/skid_salt"], "соль")
+
+func _cart() -> void:
+	print("== Телега")
+	for kind: int in [0, 1]:
+		await spawn(JEEP, 28, 21, 90)
+		main._clear_carts()
+		car.handbrake = true
+		await wait(0.5)
+		var back := car.global_basis.z
+		var at := car.ball() + back * 2.8
+		var cart: Node3D = main.add_cart(kind, Vector3(at.x, main.track.ground(at.x, at.z), at.z), PI / 2.0)
+		await wait(0.5)
+		Sound.heard.clear()
+		main._use_cart()
+		await wait(1.3)
+		heard(["cart/hitch"], cart.title() + ": прицеплена")
+		await wait(0.5)
+		check(level("cart/roll") < 0.01, "стоит - молчит")
+		car.handbrake = false
+		Sound.heard.clear()
+		await drive(3.0, 1, 0)
+		levels(["cart/roll"], "едет, %d км/ч" % roundi(car.speed_kmh()))
+		print("       за 3 с разгона по кочкам грохнула %d раз" % Sound.heard.get("cart/bump", 0))
+		cart.apply_central_impulse(Vector3.UP * cart.mass * 1.5)
+		await wait(0.1)
+		heard(["cart/bump"], "подскочила")
+		car.linear_velocity = Vector3.ZERO
+		cart.linear_velocity = Vector3.ZERO
+		car.handbrake = true
+		await wait(1.0)
+		Sound.heard.clear()
+		main._use_cart()
+		await wait(0.5)
+		heard(["cart/unhitch"], "отцеплена")
+		var side := cart.global_basis.z
+		cart.global_transform = Transform3D(Basis(side, PI / 2.0) * cart.global_basis, cart.global_position + Vector3.UP * 0.5)
+		await wait(2.0)
+		check(Sound.heard.get("cart/fall", 0) == 1, "упала: звук один, а не %d" % Sound.heard.get("cart/fall", 0))
+	main._clear_carts()
 
 func _hook() -> void:
 	print("== Крюк")

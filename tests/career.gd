@@ -429,7 +429,7 @@ func _plan(board: Dispatcher, town: Settlement, aboard: Array[Order], build: Bui
 	for some: bool in [true, false]: # только срочные или всё, что влезет
 		var room: int = (mini(LIGHT, full.boxes) if some else full.boxes) - aboard.reduce(func(sum, order): return sum + order.boxes, 0)
 		var take: Array[Order] = []
-		var list: Array = board.offers(town).filter(func(order): return order.urgent() or not some)
+		var list: Array = board.offers(town).filter(func(order): return not order.is_cart() and (order.urgent() or not some)) # телега - прибавка, в кривую она не входит
 		list.sort_custom(func(a, b): return a.pay(a.boxes) / a.boxes > b.pay(b.boxes) / b.boxes)
 		for order: Order in list:
 			if order.boxes <= room:

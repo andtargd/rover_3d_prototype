@@ -20,6 +20,7 @@ const THINK := 0.1           # с между решениями
 const STEP := 0.29           # с между шагами на бегу: столько же, сколько у ног в _pose
 const NEAR_EAR := 14.0       # м, дальше шагов не слышно
 const IDLE_EAR := 35.0       # м, дальше не слышно хрипа стоящих
+const CART_NEAR := 2.5       # м от оси телеги, дальше она зомби не достанет
 const WAYS := [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2] # рад, куда свернуть перед скалой
 
 var state := State.STAND
@@ -62,7 +63,6 @@ func setup(horde: Horde, zombie_data: ZombieData, number: int) -> void:
 	_voice = randf_range(1.0, 8.0)
 	_think = THINK * (number % 5) / 5.0 # думают не все в один кадр
 	_side = 1.0 if number % 2 else -1.0
-	_ray.collision_mask = 1
 	_make_body(number)
 
 func tick(delta: float) -> void:
@@ -145,7 +145,8 @@ func _in_front() -> bool:
 func _clear_view() -> bool:
 	return _cast(global_position + EYES, _horde.vehicle.global_position + Vector3.UP * 0.5).is_empty()
 
-func _cast(from: Vector3, to: Vector3) -> Dictionary:
+func _cast(from: Vector3, to: Vector3, mask := 1) -> Dictionary:
+	_ray.collision_mask = mask
 	_ray.from = from
 	_ray.to = to
 	return get_world_3d().direct_space_state.intersect_ray(_ray)
@@ -184,7 +185,7 @@ func _is_open(way: Vector3, reach: float) -> bool:
 	var edge := way.cross(Vector3.UP) * RADIUS
 	for shift: Vector3 in [edge, -edge]:
 		var from := global_position + Vector3.UP * 0.7 + shift
-		var hit := _cast(from, from + way * reach)
+		var hit := _cast(from, from + way * reach, 1 | 8) # 8 - телега: её обходят, как скалу
 		if hit and hit.normal.y < 0.5: # пологий склон - не преграда
 			return false
 	return true
@@ -234,6 +235,51 @@ func _pull(car: Vehicle, at: Vector3) -> Vector3:
 	return car.linear_velocity + car.angular_velocity.cross(at - car.to_global(car.center_of_mass))
 
 func _touch() -> void:
+	_touch_car()
+	for cart in _horde.carts:
+		if not (upright() or state == State.FALL):
+			return # уцепился за машину, в навеске или погиб
+		if cart.visible and global_position.distance_to(cart.global_position) < CART_NEAR:
+			_touch_cart(cart)
+
+## Телега сбивает так же, как машина, но прочности это не стоит, и уцепиться за неё нельзя.
+func _touch_cart(cart: Node3D) -> void:
+	var at := global_position + CHEST
+	var box: AABB = cart.hull()
+	var local := cart.to_local(at)
+	var out := local - local.clamp(box.position, box.end)
+	var depth := RADIUS - out.length()
+	if depth <= 0.0:
+		return
+	var pull: Vector3 = cart.speed_at(at)
+	var flat := Vector3(pull.x, 0, pull.z)
+	var normal := cart.global_basis * out
+	if out.length() < 0.001: # уже внутри: телега наехала быстрее, чем за шаг, или её сюда поставили
+		normal = flat if flat.length() > data.grab_speed else global_position - cart.global_position
+		depth = 0.3
+	normal.y = 0.0
+	if normal.length() < 0.001:
+		return
+	normal = normal.normalized()
+	if state == State.FALL:
+		if pull.length() > data.grab_speed:
+			die(pull * 0.3)
+		return
+	var closing := pull.dot(normal)
+	if closing <= data.grab_speed:
+		global_position += normal * depth
+		return
+	var arm := at - cart.global_position
+	arm.y = (cart.to_global(cart.center_of_mass) - cart.global_position).y # толчок не опрокидывает
+	cart.apply_impulse(-normal * data.mass * cart.mass / (data.mass + cart.mass) * closing, arm)
+	var aside := cart.global_basis.x * signf(local.x) * 2.0
+	var flight := pull + normal * 1.5 + aside + Vector3.UP * 2.5
+	if closing >= data.kill_speed:
+		die(flight)
+	else:
+		hooked(flight)
+
+func _touch_car() -> void:
 	var car := _horde.vehicle
 	var local := car.to_local(global_position + CHEST)
 	var hull := _horde.hull
@@ -367,7 +413,7 @@ func fall(flight: Vector3) -> void:
 func upright() -> bool:
 	return state in [State.STAND, State.NOTICE, State.RUN]
 
-## Сбит крюком: через down_time встанет.
+## Сбит крюком или телегой: через down_time встанет.
 func hooked(flight: Vector3) -> void:
 	Sound.at("zombie/hit", self)
 	fall(flight)

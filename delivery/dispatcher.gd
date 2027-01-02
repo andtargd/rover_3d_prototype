@@ -4,6 +4,8 @@ extends RefCounted
 
 signal paid(amount: int)     # за каждый сданный заказ
 signal expired(order: Order) # срок срочного вышел
+signal cart_taken(order: Order) # взят заказ на телегу: поставить её во двор
+signal cart_gone(order: Order)  # телегу сдали или от неё отказались: убрать с карты
 
 const GOODS := ["Вода", "Запчасти", "Лекарства", "Топливо", "Инструменты", "Консервы", "Почта", "Семена", "Батареи", "Ткань"]
 const BOARD := 6             # заказов на доске посёлка
@@ -13,6 +15,7 @@ const BIG_BOXES := Vector2i(6, 10)
 const RUSH := 1              # срочных на доске: под джип, багги и маслкар
 const RUSH_BOXES := Vector2i(1, 3)
 const RUSH_GOODS := ["Лекарства", "Сыворотка", "Почта", "Батареи"]
+const CARTS := 1             # заказов на телегу на доске; срочными они не бывают
 const SLACK := 1.2           # срок во столько раз больше, чем едет быстрый курьер
 
 var net: RoadNet             # дороги карты; без них срочных заказов нет
@@ -80,7 +83,18 @@ func places() -> int:
 	return _cargo.capacity
 
 func can_take(order: Order) -> bool:
-	return order.boxes <= free_places()
+	return cart_order() == null if order.is_cart() else order.boxes <= free_places()
+
+## Взятый заказ на телегу или null. Вторую не взять: за машиной всегда одна.
+func cart_order() -> Order:
+	for order in active:
+		if order.is_cart():
+			return order
+	return null
+
+## Какой подъём машина с её нынешним грузом возьмёт с этой телегой, градусов.
+func climb_with(order: Order) -> int:
+	return _cargo.climb(order.cart_mass())
 
 func take(order: Order) -> void:
 	if not can_take(order) or not _boards[order.from].has(order):
@@ -88,7 +102,10 @@ func take(order: Order) -> void:
 	_boards[order.from].erase(order)
 	active.append(order)
 	order.left = order.boxes
-	_cargo.load_boxes(order.boxes, order)
+	if order.is_cart():
+		cart_taken.emit(order)
+	else:
+		_cargo.load_boxes(order.boxes, order)
 	if not target or order.urgent():
 		target = order.to
 
@@ -105,10 +122,23 @@ func tick(delta: float) -> void:
 func for_town(town: Settlement) -> Array[Order]:
 	return active.filter(func(order): return order.to == town)
 
-## Сдать всё, что адресовано этому посёлку. Возвращает число сданных ящиков.
+## Что из этого можно сдать прямо сейчас: ящики в кузове, а телега должна стоять во дворе.
+func ready_for(town: Settlement) -> Array[Order]:
+	return for_town(town).filter(func(order): return not order.is_cart() or order.cart_arrived(town))
+
+## Отказаться от телеги, где бы она ни лежала. Штрафа нет.
+func refuse(order: Order) -> void:
+	if not order.is_cart() or not active.has(order):
+		return
+	active.erase(order)
+	order.closed = true
+	cart_gone.emit(order)
+	_retarget()
+
+## Сдать всё, что привезли в этот посёлок. Возвращает число сданных ящиков.
 func deliver(town: Settlement) -> int:
 	var sum := 0
-	for order in for_town(town):
+	for order in ready_for(town):
 		var whole := _cargo.unload(order)
 		sum += whole
 		active.erase(order)
@@ -116,6 +146,8 @@ func deliver(town: Settlement) -> int:
 		delivered += 1
 		earned += order.pay(whole)
 		paid.emit(order.pay(whole))
+		if order.is_cart():
+			cart_gone.emit(order)
 	delivered_boxes += sum
 	_retarget()
 	return sum
@@ -175,7 +207,8 @@ func _fill_board(town: Settlement) -> void:
 		var fresh := others.filter(func(other): return not board.any(func(order): return order.to == other))
 		var choice := fresh if fresh else others
 		var rush: bool = net != null and board.filter(func(other): return other.urgent()).size() < RUSH
-		var big: bool = not rush and board.filter(func(other): return other.boxes > BOXES.y).size() < BIG and board.size() >= BOARD - BIG
+		var towed: bool = not rush and not board.any(func(other): return other.is_cart()) and board.size() >= BOARD - CARTS
+		var big: bool = not (rush or towed) and board.filter(func(other): return other.boxes > BOXES.y).size() < BIG and board.size() >= BOARD - CARTS - BIG
 		var goods := RUSH_GOODS if rush else GOODS
 		var size := RUSH_BOXES if rush else BIG_BOXES if big else BOXES
 		var order := Order.new()
@@ -183,6 +216,10 @@ func _fill_board(town: Settlement) -> void:
 		order.boxes = _random.randi_range(size.x, size.y)
 		order.from = town
 		order.to = choice[_random.randi() % choice.size()]
+		if towed:
+			order.cart = _random.randi() % Order.CART_BOXES.size()
+			order.goods = load(Order.CART).KINDS[order.cart].title
+			order.boxes = 0
 		if rush:
 			order.limit = snappedf(net.par(order.from, order.to) * SLACK, 5.0)
 			board.push_front(order)
